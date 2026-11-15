@@ -1,0 +1,424 @@
+{
+  "_meta": {
+    "descripcion": "Traduccion de las delimitaciones textuales del CUR a nombres del callejero oficial (campo nomoficial). Cada poligono se construye con las calles que lo limitan; cada eje, con la calle base cortada por las calles de inicio y fin del tramo.",
+    "callejero": "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/jefatura-de-gabinete-de-ministros/calles/callejero.geojson",
+    "parcelario_cur": "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/secretaria-de-desarrollo-urbano/codigo-urbanistico/codigo-urbanistico.zip"
+  },
+  "_regla_borde": {
+    "version": "B, validada el 13/11/2026",
+    "cortadas_m": 2.0,
+    "sinteticos_m": 40.0,
+    "extremos_eje_m": 20.0,
+    "frente_dudoso_m": 3.0,
+    "descripcion": "Indeterminada solo donde la reconstruccion adivina: parcela atravesada por el borde (2 m), parcela a 40 m o menos de un tramo sintetico (union entre calles que no se cruzan o puente sobre un corte del callejero), parcela en la banda de primer frente dudoso (3 m sobre la tolerancia) o a 20 m o menos del extremo de un tramo de eje. El ADPS sale del campo oficial: sin borde."
+  },
+  "_formato_poligonos": "Lista ordenada de calles en el orden del texto ('comprendido por A, B, C ... hasta su interseccion con A'). Cada calle es una lista de variantes de nomoficial.",
+  "poligonos_emisores_adps": {
+    "_art": "CUR 10.1.3.1.1",
+    "La Boca": [
+      [
+        "DON PEDRO DE MENDOZA AV."
+      ],
+      [
+        "VIEYTES"
+      ],
+      [
+        "QUINQUELA MARTIN, BENITO"
+      ]
+    ],
+    "Pompeya - Parque Patricios": [
+      [
+        "ALCORTA, AMANCIO AV."
+      ],
+      [
+        "BEAZLEY"
+      ],
+      [
+        "RABANAL, FRANCISCO, INTENDENTE AV."
+      ],
+      [
+        "BARCO CENTENERA DEL",
+        "BARCO CENTENERA DEL AV."
+      ],
+      [
+        "TABARE"
+      ],
+      [
+        "LA PLATA AV."
+      ],
+      [
+        "SAENZ AV."
+      ],
+      [
+        "CHICLANA AV."
+      ],
+      [
+        "SANCHEZ DE LORIA",
+        "SANCHEZ DE LORIA AV."
+      ],
+      [
+        "BRASIL",
+        "BRASIL AV."
+      ],
+      [
+        "ALBERTI"
+      ],
+      [
+        "GARCIA, MANUEL"
+      ]
+    ],
+    "Constitucion": [
+      [
+        "GARAY, JUAN DE AV."
+      ],
+      [
+        "LIMA"
+      ],
+      [
+        "CASEROS AV."
+      ],
+      [
+        "COMBATE DE LOS POZOS"
+      ]
+    ],
+    "Barracas": [
+      [
+        "CASEROS AV."
+      ],
+      [
+        "BAIGORRI"
+      ],
+      [
+        "ALCORTA, AMANCIO AV."
+      ],
+      [
+        "PERDRIEL"
+      ],
+      [
+        "TOLL"
+      ],
+      [
+        "VELEZ SARSFIELD AV."
+      ],
+      [
+        "LOS PATOS"
+      ],
+      [
+        "SANTA CRUZ"
+      ]
+    ],
+    "Villa Olimpica": [
+      [
+        "ROCA, CNEL. AV."
+      ],
+      [
+        "ESCALADA AV."
+      ],
+      [
+        "PEREZ, PASCUAL"
+      ],
+      [
+        "23 DE JUNIO"
+      ],
+      [
+        "DEMIDDI, ALBERTO"
+      ],
+      [
+        "*CIERRE*"
+      ]
+    ],
+    "Lugano": [
+      [
+        "ARGENTINA AV."
+      ],
+      [
+        "SAYOS"
+      ],
+      [
+        "LARRAZABAL",
+        "LARRAZABAL AV."
+      ],
+      [
+        "FERNANDEZ DE LA CRUZ, F., GRAL. AV."
+      ],
+      [
+        "MURGUIONDO"
+      ],
+      [
+        "CHILAVERT, MARTINIANO, CORONEL"
+      ],
+      [
+        "LEGUIZAMON, MARTINIANO"
+      ],
+      [
+        "SAYOS"
+      ],
+      [
+        "DE LA TORRE, LISANDRO",
+        "DE LA TORRE, LISANDRO AV."
+      ],
+      [
+        "BATLLE Y ORDOÑEZ, JOSE P.T."
+      ],
+      [
+        "CAÑADA DE GOMEZ"
+      ],
+      [
+        "DELLEPIANE, LUIS, TTE. GRAL.",
+        "DELLEPIANE, LUIS"
+      ]
+    ]
+  },
+  "poligonos_apev": {
+    "_art": "CUR 10.13",
+    "Microcentro": [
+      [
+        "PERON, JUAN DOMINGO, TTE. GENERAL"
+      ],
+      [
+        "SAN MARTIN"
+      ],
+      [
+        "DEFENSA"
+      ],
+      [
+        "CHILE"
+      ],
+      [
+        "TACUARI"
+      ],
+      [
+        "SUIPACHA"
+      ]
+    ],
+    "Balvanera": [
+      [
+        "CORDOBA AV."
+      ],
+      [
+        "CALLAO AV."
+      ],
+      [
+        "RIVADAVIA AV."
+      ],
+      [
+        "LARREA"
+      ]
+    ],
+    "Almagro": [
+      [
+        "ESTADO DE ISRAEL AV."
+      ],
+      [
+        "CORDOBA AV."
+      ],
+      [
+        "MEDRANO",
+        "MEDRANO AV."
+      ],
+      [
+        "PERON, JUAN DOMINGO, TTE. GENERAL"
+      ],
+      [
+        "LAMBARE"
+      ]
+    ],
+    "Boedo": [
+      [
+        "SAN JUAN AV."
+      ],
+      [
+        "CASTRO BARROS",
+        "CASTRO BARROS AV."
+      ],
+      [
+        "GARAY, JUAN DE AV."
+      ],
+      [
+        "LA PLATA AV."
+      ]
+    ],
+    "Santa Rita": [
+      [
+        "CONDARCO"
+      ],
+      [
+        "GAONA AV."
+      ],
+      [
+        "GONZALEZ, JOAQUIN V."
+      ],
+      [
+        "ALVAREZ JONTE AV.",
+        "ALVAREZ JONTE"
+      ]
+    ],
+    "Montserrat/San Cristobal": [
+      [
+        "COMBATE DE LOS POZOS"
+      ],
+      [
+        "BELGRANO AV."
+      ],
+      [
+        "LIMA"
+      ],
+      [
+        "SAN JUAN AV."
+      ]
+    ]
+  },
+  "poligonos_receptores": {
+    "_art": "CUR 10.1.4.2",
+    "Entorno Azopardo": [
+      [
+        "BELGRANO AV."
+      ],
+      [
+        "HUERGO, ING. AV."
+      ],
+      [
+        "SAN JUAN AV."
+      ],
+      [
+        "PASEO COLON AV."
+      ]
+    ]
+  },
+  "ejes_receptores": {
+    "_art": "CUR 10.1.4.2",
+    "Av. Cabildo": [
+      {
+        "base": [
+          "CABILDO AV."
+        ],
+        "desde": [
+          "PAZ, GRAL. AV."
+        ],
+        "hasta": [
+          "GARCIA DEL RIO AV.",
+          "GARCIA DEL RIO"
+        ],
+        "veredas": "par"
+      },
+      {
+        "base": [
+          "CABILDO AV."
+        ],
+        "desde": [
+          "GARCIA DEL RIO AV.",
+          "GARCIA DEL RIO"
+        ],
+        "hasta": [
+          "HERNANDEZ, JOSE"
+        ],
+        "veredas": "ambas"
+      }
+    ],
+    "Av. Cordoba 1": [
+      {
+        "base": [
+          "CORDOBA AV."
+        ],
+        "desde": [
+          "NEWBERY, JORGE",
+          "NEWBERY, JORGE AV."
+        ],
+        "hasta": [
+          "JUSTO, JUAN B. AV."
+        ],
+        "veredas": "ambas",
+        "excluir_distrito": "U 20"
+      }
+    ],
+    "Av. Cordoba 2": [
+      {
+        "base": [
+          "CORDOBA AV."
+        ],
+        "desde": [
+          "JUSTO, JUAN B. AV."
+        ],
+        "hasta": [
+          "SCALABRINI ORTIZ, RAUL AV."
+        ],
+        "veredas": "ambas"
+      }
+    ],
+    "Av. Rivadavia 1": [
+      {
+        "base": [
+          "RIVADAVIA AV."
+        ],
+        "desde": [
+          "PAZ, GRAL. AV."
+        ],
+        "hasta": [
+          "ALBARIÑO"
+        ],
+        "veredas": "ambas"
+      }
+    ],
+    "Av. Rivadavia 2": [
+      {
+        "base": [
+          "RIVADAVIA AV."
+        ],
+        "desde": [
+          "ALBARIÑO"
+        ],
+        "hasta": [
+          "AUTOPISTA PERITO MORENO"
+        ],
+        "veredas": "ambas"
+      }
+    ],
+    "Av. Acoyte": [
+      {
+        "base": [
+          "ACOYTE AV.",
+          "ACOYTE"
+        ],
+        "desde": [
+          "DIAZ VELEZ AV."
+        ],
+        "hasta": [
+          "ARANGUREN, JUAN F., DR."
+        ],
+        "veredas": "ambas"
+      }
+    ],
+    "Av. Alberdi": [
+      {
+        "base": [
+          "ALBERDI, JUAN BAUTISTA AV."
+        ],
+        "desde": [
+          "PAZ, GRAL. AV."
+        ],
+        "hasta": [
+          "ESCALADA AV."
+        ],
+        "veredas": "ambas"
+      }
+    ]
+  },
+  "calles_plano_limite_por_contexto": {
+    "_art": "CUR 10.1.4.2",
+    "Cecilia Grierson": [
+      "GRIERSON, CECILIA"
+    ],
+    "Pierina Deleassi": [
+      "DEALESSI, PIERINA"
+    ],
+    "Juana Manso": [
+      "MANSO JUANA"
+    ],
+    "Vera Penaloza": [
+      "VERA PEÑALOZA,  ROSARIO"
+    ],
+    "Elvira Rawson de Dellepiane": [
+      "RAWSON DE DELLEPIANE, ELVIRA AV."
+    ]
+  }
+}

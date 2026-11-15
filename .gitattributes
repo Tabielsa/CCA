@@ -1,0 +1,5 @@
+# LF en todos lados: el motor calcula la huella sha256 del texto de params.json,
+# territorio.json y parcelas_cca.csv; un cambio de fin de linea cambiaria la version.
+* text=auto eol=lf
+*.pdf binary
+*.png binary

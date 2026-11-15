@@ -1,0 +1,97 @@
+// Campos de formulario. Sin cajas redondeadas ni lineas genericas: planos llenos.
+//
+// Sugerencias: cualquier valor que la herramienta infiere (del parcelario, del Plano 10.1
+// reconstruido o de un calculo anterior) se muestra en el campo con otro estilo y su
+// procedencia al lado. Es editable: "Usar" lo confirma como dato del usuario; escribir
+// o elegir otro valor lo reemplaza. Nunca es un valor fijo.
+
+const ETIQ_TIPO = { oficial: "Dato oficial", estimado: "Estimación", indicio: "Indicio", calculo: "Cálculo anterior", medido: "Medición" };
+
+function Procedencia({ sug, usar }) {
+  if (!sug) return null;
+  return (
+    <span className={"procedencia " + sug.tipo}>
+      <b>Sugerido</b> {ETIQ_TIPO[sug.tipo] ?? ""}: {sug.procedencia}
+      {usar && <button type="button" onClick={usar}>Usar</button>}
+    </span>
+  );
+}
+
+export function Campo({ etiqueta, nota, children, sug, usar, sugerido }) {
+  return (
+    <div className={"campo" + (sugerido ? " con-sugerencia" : "")}>
+      <label>
+        {etiqueta}
+        {nota && <span className="art">{nota}</span>}
+        {sugerido && <Procedencia sug={sug} usar={usar} />}
+      </label>
+      <div className="control">{children}</div>
+    </div>
+  );
+}
+
+const fmtSug = (v) => (typeof v === "boolean" ? (v ? "Sí" : "No") : v);
+
+export function Num({ etiqueta, nota, valor, set, paso = 1, unidad, sug }) {
+  const sugerido = valor === undefined && sug && sug.valor !== undefined && sug.valor !== null;
+  return (
+    <Campo etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(Number(sug.valor))}>
+      <input type="number" step={paso} className={sugerido ? "sugerido" : ""} value={valor ?? (sugerido ? sug.valor : "")}
+        onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />
+      {unidad && <span className="unidad">{unidad}</span>}
+    </Campo>
+  );
+}
+
+export function Texto({ etiqueta, nota, valor, set, ph }) {
+  return (
+    <Campo etiqueta={etiqueta} nota={nota}>
+      <input type="text" value={valor ?? ""} placeholder={ph} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)} />
+    </Campo>
+  );
+}
+
+export function Sel({ etiqueta, nota, valor, set, opciones, vacio = "Sin declarar", sug }) {
+  const sugerido = valor === undefined && sug && sug.valor !== undefined && sug.valor !== null;
+  const actual = valor ?? (sugerido ? String(sug.valor) : "");
+  return (
+    <Campo etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(sug.valor)}>
+      <select className={sugerido ? "sugerido" : ""} value={actual === false ? "" : actual} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)}>
+        {vacio !== null && <option value="">{vacio}</option>}
+        {opciones.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.t}</option>))}
+      </select>
+    </Campo>
+  );
+}
+
+/** Si / No / Sin declarar. Con sugerencia, el boton sugerido se marca distinto y la procedencia va al lado. */
+export function Tri({ etiqueta, nota, valor, set, sug }) {
+  const sugerido = valor === undefined && sug && typeof sug.valor === "boolean";
+  const op = [[true, "Sí"], [false, "No"], [undefined, "Sin declarar"]];
+  return (
+    <Campo etiqueta={etiqueta} nota={nota} sug={sug ? { ...sug, procedencia: `${fmtSug(sug.valor)}. ${sug.procedencia}` } : sug} sugerido={sugerido} usar={() => set(sug.valor)}>
+      <div className="tri" role="radiogroup">
+        {op.map(([v, t]) => (
+          <button key={t} type="button" aria-pressed={valor === v && !(sugerido && v === undefined)} className={sugerido && sug.valor === v ? "sugerido" : ""} onClick={() => set(v)}>{t}</button>
+        ))}
+      </div>
+    </Campo>
+  );
+}
+
+export function Fuente({ valor, set }) {
+  const op = [
+    { v: "catalogo", t: "Catálogo de Inmuebles Protegidos" },
+    { v: "aph", t: "Documentación APH" },
+    { v: "relevamiento", t: "Relevamiento" },
+    { v: "constitucion_estado_parcelario", t: "Constitución del Estado Parcelario" },
+    { v: "parcelario_cur", t: "Parcelario CUR (indicio)" },
+    { v: "estimacion_propia", t: "Estimación propia (fotos, a ojo): no sirve para el trámite" },
+  ];
+  return (
+    <select className="fuente" value={valor ?? ""} onChange={(e) => set(e.target.value || undefined)} title="Fuente del dato">
+      <option value="">Fuente sin declarar</option>
+      {op.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}
+    </select>
+  );
+}

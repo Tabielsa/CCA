@@ -1,0 +1,16 @@
+{
+  "_descripcion": "Procedencia del parcelario del que salen parcelas_cca.csv y visor/teselas. Unica fuente de la fecha: la leen el motor (traza), la interfaz y los scripts de construccion.",
+  "fuente": "Parcelario del Código Urbanístico, Buenos Aires Data (GCBA)",
+  "url": "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/secretaria-de-desarrollo-urbano/codigo-urbanistico/codigo-urbanistico.zip",
+  "sha256_zip": "409d2acb1ccebe8da65648eb7ec6c77e4509ffa40e665ab95ef3c1e17dc9993c",
+  "fecha_corte": null,
+  "fecha_corte_nota": "La fuente no declara fecha de corte: el shapefile no tiene campo de fecha, su metadato (.qmd) está vacío y la página del dataset no la informa.",
+  "fecha_archivo": "2025-05-13",
+  "fecha_archivo_nota": "Fecha de generación de los archivos dentro del zip. Los datos pueden ser anteriores, no posteriores.",
+  "fecha_publicacion": "2025-05-14",
+  "fecha_publicacion_nota": "Last-Modified del archivo en el servidor de BA Data, mismo tamaño que la copia descargada.",
+  "fecha_descarga": "2026-11-13",
+  "limitacion": "Las parcelas se subdividen y se engloban. Lo que se subdividió o unificó después de la fecha del archivo no está: una parcela nueva no se encuentra y una que ya no existe puede seguir apareciendo. Que una parcela figure no prueba que exista así hoy: verificarlo con el certificado de información catastral.",
+  "indice_incluye_catalogados": true,
+  "contenido_indice": "parcelas_cca.csv trae toda parcela con algun atributo del Plano 10.1 reconstruido y, desde L9 (15/11/2026), todas las que el parcelario marca como catalogadas, en cualquier lugar de la Ciudad."
+}

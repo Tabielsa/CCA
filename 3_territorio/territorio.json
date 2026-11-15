@@ -1,0 +1,177 @@
+{
+  "_meta": {
+    "nombre": "Motor CCA - base territorial",
+    "version": "2026-11-13b",
+    "fuente": "Delimitaciones textuales del CUR 10.1.3.1.1, 10.1.4.2 y 10.13 (t.c. 31/12/2024). Las claves de ejes coinciden con 2_parametros/params.json receptoras.plano_limite_m",
+    "geometria": "construida (no oficial): plano_10_1.geojson (EPSG:4326) y parcelas_cca.csv, generados por construccion/plano_10_1.py desde el texto del CUR, el callejero y el parcelario CUR de BA Data. Validada contra la lamina del Plano 10.1 (Ley 6.776 Anexo I, pag. 3). Controles en construccion/informe_plano_10_1.json",
+    "advertencia": "La geometria es una reconstruccion: la pertenencia que surge de ella se informa como dato territorial construido, no como dictamen. Lo declarado por el usuario prevalece y, si contradice el indice, queda indeterminado",
+    "lamina_oficial": {
+      "fuente": "Ley 6.776 Anexo I (IF-2024-47980128-GCABA-SECDU), pagina 3, raster",
+      "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/PL-LEY-LCABA-LCBA-6776-24-ANX.pdf"
+    },
+    "regla_borde": "B (validada 13/11/2026): indeterminada solo si el borde reconstruido atraviesa la parcela, si esta a 40 m o menos de un tramo sintetico (union entre calles que no se cruzan o puente sobre un corte), en la banda de primer frente dudoso o a 20 m o menos del extremo de un tramo. El ADPS sale del campo oficial y no tiene borde. Detalle en construccion/delimitaciones.json",
+    "naturaleza": "Estimacion. La pertenencia la determinan la Consulta de Capacidad Emisora (Dec. 129/25 Anexo I art. 2 c) y la Factibilidad (arts. 9 y 2 e)"
+  },
+  "adps": {
+    "nombre": "Area de Desarrollo Prioritario Sur",
+    "_art": "CUR 7.2.13.1",
+    "geometria": "plano_10_1.geojson#adps/Area de Desarrollo Prioritario Sur",
+    "metodo": "Union de parcelas con adps=SI del parcelario CUR, cerrada 60 m, sin huecos"
+  },
+  "poligonos_emisores_adps": {
+    "_art": "CUR 10.1.3.1.1",
+    "lista": [
+      {
+        "id": "La Boca",
+        "delimitacion": "Av. Don Pedro de Mendoza, calle Vieytes, calle Benito Quinquela Martin, hasta su interseccion con la Av. Don Pedro de Mendoza",
+        "geometria": "plano_10_1.geojson#poligonos_emisores_adps/La Boca"
+      },
+      {
+        "id": "Pompeya - Parque Patricios",
+        "delimitacion": "Av. Amancio Alcorta, calle Beazley, Av. Intendente Francisco Rabanal, calle Del Barco Centenera, calle Tabare, Av. La Plata, Av. Saenz, Av. Chiclana, Av. Sanchez de Loria, calle Brasil, calle Alberti, calle Manuel Garcia, hasta su interseccion con la Av. Amancio Alcorta",
+        "geometria": "plano_10_1.geojson#poligonos_emisores_adps/Pompeya - Parque Patricios"
+      },
+      {
+        "id": "Constitucion",
+        "delimitacion": "Av. Juan de Garay, calle Lima, Av. Caseros, calle Combate de los Pozos, hasta su interseccion con la Av. Juan de Garay",
+        "geometria": "plano_10_1.geojson#poligonos_emisores_adps/Constitucion"
+      },
+      {
+        "id": "Barracas",
+        "delimitacion": "Av. Caseros, calle Baigorri, Av. Amancio Alcorta, calle Perdriel, calle Toll, Av. Velez Sarsfield, calle Los Patos, calle Santa Cruz, hasta su interseccion con la Av. Caseros",
+        "geometria": "plano_10_1.geojson#poligonos_emisores_adps/Barracas"
+      },
+      {
+        "id": "Villa Olimpica",
+        "delimitacion": "Av. Cnel. Roca, Av. Escalada, calle Pascual Perez, calle 23 de Junio, calle Alberto Demiddi, calle a ceder sin nombre oficial hasta su interseccion con la Av. Cnel. Roca",
+        "geometria": "plano_10_1.geojson#poligonos_emisores_adps/Villa Olimpica"
+      },
+      {
+        "id": "Lugano",
+        "delimitacion": "Av. Argentina, calle Sayos, calle Larrazabal, Av. Gral. F. Fernandez de la Cruz, calle Murguiondo, calle Cnel. Martiniano Chilavert, calle Martiniano Leguizamon, calle Sayos, calle Lisandro de la Torre, calle Batlle y Ordonez, calle Canada de Gomez, Tte. Gral. Luis Dellepiane hasta su interseccion con la Av. Argentina",
+        "geometria": "plano_10_1.geojson#poligonos_emisores_adps/Lugano"
+      }
+    ]
+  },
+  "poligonos_apev": {
+    "_art": "CUR 10.13",
+    "_nota": "El Poligono Microcentro es ademas el que habilita a superar SupC en catalogados (CUR 10.1.3.2). El campo 'microcentr' del parcelario CUR delimita otra area (247 ha, IoU 0,14 con este poligono): no se usa para CCA",
+    "lista": [
+      {
+        "id": "Microcentro",
+        "delimitacion": "Calles Peron, San Martin, Defensa, Chile, Tacuari y Suipacha hasta Peron",
+        "geometria": "plano_10_1.geojson#poligonos_apev/Microcentro"
+      },
+      {
+        "id": "Balvanera",
+        "delimitacion": "Av. Cordoba, Av. Callao, Av. Rivadavia y Larrea hasta Av. Cordoba",
+        "geometria": "plano_10_1.geojson#poligonos_apev/Balvanera"
+      },
+      {
+        "id": "Almagro",
+        "delimitacion": "Av. Estado de Israel, Av. Cordoba, Av. Medrano, Peron, Lambare hasta Av. Estado de Israel",
+        "geometria": "plano_10_1.geojson#poligonos_apev/Almagro"
+      },
+      {
+        "id": "Boedo",
+        "delimitacion": "Av. San Juan, Castro Barros, Av. Juan de Garay y Av. La Plata hasta Av. San Juan",
+        "geometria": "plano_10_1.geojson#poligonos_apev/Boedo"
+      },
+      {
+        "id": "Santa Rita",
+        "delimitacion": "Calle Condarco, Av. Gaona, Joaquin V. Gonzalez y Av. Alvarez Jonte hasta Condarco",
+        "geometria": "plano_10_1.geojson#poligonos_apev/Santa Rita"
+      },
+      {
+        "id": "Montserrat/San Cristobal",
+        "delimitacion": "Calle Combate de los Pozos, Av. Belgrano, Lima, Av. San Juan hasta Combate de los Pozos",
+        "geometria": "plano_10_1.geojson#poligonos_apev/Montserrat/San Cristobal"
+      }
+    ]
+  },
+  "ejes_receptores": {
+    "_art": "CUR 10.1.4.2",
+    "Entorno Azopardo": {
+      "tipo": "entorno",
+      "tramo": "Eje de Av. Belgrano, eje de Av. Huergo, eje de Av. San Juan, eje de Av. Paseo Colon hasta su encuentro con el eje de Av. Belgrano",
+      "geometria": "plano_10_1.geojson#eje_receptor/Entorno Azopardo"
+    },
+    "Av. Cabildo": {
+      "tipo": "eje",
+      "tramo": "Parcelas vereda par entre Au. Gral. Paz y Av. Garcia del Rio; ambas veredas entre Av. Garcia del Rio y Jose Hernandez",
+      "geometria": "plano_10_1.geojson#eje_receptor/Av. Cabildo"
+    },
+    "Av. Cordoba 1": {
+      "tipo": "eje",
+      "tramo": "Entre Jorge Newbery y Av. Juan B. Justo",
+      "excepcion": "U 20",
+      "geometria": "plano_10_1.geojson#eje_receptor/Av. Cordoba 1"
+    },
+    "Av. Cordoba 2": {
+      "tipo": "eje",
+      "tramo": "Entre Av. Juan B. Justo y Av. Scalabrini Ortiz",
+      "geometria": "plano_10_1.geojson#eje_receptor/Av. Cordoba 2"
+    },
+    "Av. Rivadavia 1": {
+      "tipo": "eje",
+      "tramo": "Entre Av. Gral. Paz y Albarino",
+      "geometria": "plano_10_1.geojson#eje_receptor/Av. Rivadavia 1"
+    },
+    "Av. Rivadavia 2": {
+      "tipo": "eje",
+      "tramo": "Entre Albarino y Au. Perito Moreno",
+      "geometria": "plano_10_1.geojson#eje_receptor/Av. Rivadavia 2"
+    },
+    "Av. Acoyte": {
+      "tipo": "eje",
+      "tramo": "Entre Av. Diaz Velez y Aranguren",
+      "geometria": "plano_10_1.geojson#eje_receptor/Av. Acoyte"
+    },
+    "Av. Alberdi": {
+      "tipo": "eje",
+      "tramo": "Entre Av. Gral. Paz y Av. Escalada",
+      "geometria": "plano_10_1.geojson#eje_receptor/Av. Alberdi"
+    },
+    "_nota_lamina": "La lamina rotula 'Cabildo 1', 'Cabildo 2' y 'Cabildo 3'; la tabla del 10.1.4.2 tiene una sola fila Av. Cabildo con dos subtramos (vereda par / ambas veredas). Se sigue la tabla"
+  },
+  "calles_plano_limite_por_contexto": {
+    "_art": "CUR 10.1.4.2",
+    "lista": [
+      "Cecilia Grierson",
+      "Pierina Deleassi",
+      "Juana Manso",
+      "Vera Penaloza",
+      "Elvira Rawson de Dellepiane"
+    ]
+  },
+  "catalogo": {
+    "estado": "no_incorporado",
+    "base": "Anexo I Catalogo de Inmuebles Protegidos, t.c. 31/12/2024",
+    "modificaciones_posteriores": [
+      "Ley 6.920",
+      "Ley 6.921",
+      "Ley 6.922",
+      "Ley 6.985 (descataloga Av. Belgrano 1772)"
+    ],
+    "_nota": "El parcelario CUR trae el campo 'catalogado' al 31/12/2024; no incluye las Leyes 6.920, 6.921, 6.922 y 6.985. El nivel de proteccion sigue siendo dato declarado",
+    "prioridad_fuentes": [
+      "Catalogo de Inmuebles Protegidos vigente (Anexo I CUR + Leyes 6.920, 6.921, 6.922, 6.985) y ficha de catalogacion",
+      "Documentacion APH (normativa y planos del Area de Proteccion Historica)",
+      "Relevamientos disponibles (cliente o profesional) y Constitucion del Estado Parcelario para SupC (Dec. 129/25 Anexo I art. 8)"
+    ],
+    "campo_parcelario": "El campo 'catalogado' del parcelario CUR (31/12/2024) es indicio, no fuente"
+  },
+  "parcelario": {
+    "estado": "indice_construido",
+    "archivo": "parcelas_cca.csv",
+    "fuente": "Parcelario CUR (BA Data, Codigo Urbanistico actualizado al 31/12/2024, archivo del 14/05/2025)",
+    "campos": "smp, adps, microcentro (campo del parcelario), poligono_emisor, poligono_apev, poligono_receptor, ejes_frentista, calle_por_contexto, catalogado, plano_l_ue, uni_edif_1, fot_em_1, dist_1_esp, dist_cpu_1, barrio, comuna",
+    "_nota": "Incluye solo parcelas con algun atributo CCA (ADPS, poligono o frente a eje)"
+  },
+  "frente_geometrico": {
+    "tolerancia_m": 1.0,
+    "metodo": "Suma de los lados del contorno de la parcela (parcelario CUR) que dan al eje: casi paralelos (<= 30 grados) y a no mas de 1,5 m de la distancia de la parcela al eje. Columna frente_geom_m de parcelas_cca.csv",
+    "naturaleza": "Medicion de gabinete sobre el parcelario, no reemplaza la mensura. Se usa solo para avisar si el frente declarado no coincide; no modifica el calculo",
+    "no_medido": "0 o vacio: la forma de la parcela no permite medirlo con este metodo"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "_meta": {
+    "descripcion": "Base documental: cada norma usada por params.json, con su publicacion, archivo local, huella y alcance del cotejo",
+    "actualizado": "2026-11-13",
+    "cotejo": "cotejo.md"
+  },
+  "normas": [
+    { "id": "LEY_6776", "titulo": "Ley 6.776 - modifica el Codigo Urbanistico (art. 94 Titulo 10.1, art. 95 Plano 10.1, art. 97 art. 10.13)", "publicacion": "BO 7026, 26/12/2024", "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PL-LEY-LCABA-LCBA-6776-24-7026.pdf", "archivo": "fuentes/Ley_6776_BO7026_2024-12-26.pdf", "sha256": "6a44ac58c4ea0b30129feff504414cc2d2b6800a15b21e5820713b060aaebeb9", "cotejo": "texto_completo" },
+    { "id": "FE_ERRATAS_6776", "titulo": "Fe de erratas 6776/LCBA/24 - cuadro 10.1.3.2.2", "publicacion": "BO 7049, 30/01/2025", "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PL-FEERR-LCABA-LCBA-6776-24-7049.pdf", "archivo": "fuentes/FeErratas_6776_BO7049_2025-01-30.pdf", "sha256": "6621e8cf845922e25617a28a24b11a5af57fdab12ec0bc325bd543e0f68c16ef", "cotejo": "texto_completo" },
+    { "id": "CUR_TC_2024", "titulo": "Codigo Urbanistico, cuerpo principal, t.c. Ley 6.764 actualizado al 31/12/2024 (SECDU)", "publicacion": "buenosaires.gob.ar", "url": "https://static.buenosaires.gob.ar/sites/default/files/2026-05/cu_cuerpo_principal.pdf", "archivo": "fuentes/CUR_cuerpo_principal_tc_2024-12-31.pdf", "sha256": "e512f5ab7456ddfcf9c20cb4e46568e3a3da181d0649b7bf23b6eabf18529939", "cotejo": "texto_completo_titulos_10.1_y_10.13" },
+    { "id": "DEC_129_25", "titulo": "Decreto 129/25 - reglamenta arts. 10.1 y 10.13", "publicacion": "BO 7089, 28/03/2025", "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-DEC-AJG-AJG-129-25-7089.pdf", "archivo": "fuentes/Dec_129-25_BO7089_2025-03-28.pdf", "sha256": "0c0517c1bc02363bb1d8d6f61f90e05462ba7cf6d443be1f796beb4372da2a46", "cotejo": "texto_completo" },
+    { "id": "DEC_129_25_ANEXO_I", "titulo": "Anexo I IF-2025-13242240-GCABA-SSGU", "publicacion": "BO 7089, 28/03/2025", "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-DEC-AJG-AJG-129-25-ANX.pdf", "archivo": "fuentes/Dec_129-25_AnexoI_IF-2025-13242240.pdf", "sha256": "2614f2449ee70b7386d30c7fee5b0613a51cbc381d94a084f3db5f98d6ea8a8f", "cotejo": "texto_completo" },
+    { "id": "RES_98_26", "titulo": "Resolucion 98/SECGDU/26 - superficies computables ADP Sur", "publicacion": "BO 7372, 22/05/2026", "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-RES-MJGGC-SECGDU-98-26-7372.pdf", "archivo": "fuentes/Res_98-SECGDU-26_BO7372_2026-05-22.pdf", "sha256": "00ed6da6901a812cce7c355833b0c67f79287f68d4d0a43e7fc00926a631e5e8", "cotejo": "texto_completo" },
+    { "id": "LEY_6899", "titulo": "Ley 6.899 - UPE Ambiental Escuela Tecnica Raggio", "publicacion": "BO 15/01/2026", "url": "https://boletinoficial.buenosaires.gob.ar/normativaba/norma/834120", "archivo": null, "sha256": null, "cotejo": "ficha_SIN" },
+    { "id": "MODIF_CATALOGO", "titulo": "Leyes 6.920, 6.921, 6.922 (2025) y 6.985 (2026) - modifican el Anexo I Catalogo", "publicacion": "varias", "url": "https://boletinoficial.buenosaires.gob.ar/normativaba/norma/446782", "archivo": null, "sha256": null, "cotejo": "ficha_SIN" }
+  ]
+}

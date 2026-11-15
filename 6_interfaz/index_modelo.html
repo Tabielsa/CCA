@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor CCA — Capacidad Constructiva Adicional, CABA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --carbon:#111111; --paper:#EDE8DF; --verde:#5A6B49;
+  --oxido:#8a6a4a; --pizarra:#2E3E46;
+  --pizarra-alta:#3b4e58; --pizarra-baja:#24323a;
+  --arena-alta:#f6f3ee; --arena-baja:#ddd6c9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:Montserrat,"Helvetica Neue",Arial,sans-serif;
+  background:var(--paper); color:var(--pizarra);
+  font-weight:400; line-height:1.5;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+
+/* ---------- encabezado ---------- */
+header{background:var(--pizarra);color:var(--paper);padding:34px 0 30px;margin-bottom:0}
+header .wrap{padding-bottom:0}
+.marca{display:flex;align-items:center;gap:16px}
+.iso{width:38px;height:38px;flex:0 0 38px}
+h1{font-size:25px;font-weight:900;letter-spacing:-.015em;line-height:1}
+.sub{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--verde);margin-top:7px}
+.lede{margin-top:22px;max-width:620px;font-size:13.5px;font-weight:300;color:var(--arena-baja)}
+
+/* ---------- selector de via: planos llenos, sin bordes ---------- */
+.vias{display:flex;gap:3px;margin-top:26px}
+.via{
+  flex:1;padding:15px 18px;background:var(--pizarra-baja);color:var(--arena-baja);
+  border:0;cursor:pointer;text-align:left;font-family:inherit;
+  transition:background .12s, color .12s;
+}
+.via:hover{background:var(--pizarra-alta)}
+.via[aria-selected="true"]{background:var(--paper);color:var(--pizarra)}
+.via b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em}
+.via span{display:block;font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;margin-top:5px;opacity:.72}
+
+/* ---------- maquetado ---------- */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:3px}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.plano{background:var(--arena-alta);padding:26px 24px 28px}
+.plano.hueco{background:var(--arena-baja)}
+h2{font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--oxido);margin-bottom:20px}
+h3{font-size:12px;font-weight:700;letter-spacing:.04em;margin:26px 0 12px;color:var(--pizarra)}
+
+/* ---------- campos ---------- */
+.campo{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:9px 0}
+.campo + .campo{box-shadow:0 -1px 0 rgba(46,62,70,.09)}
+.campo label{font-size:12.5px;font-weight:500;flex:1}
+.campo .art{display:block;font-size:9.5px;font-weight:600;letter-spacing:.1em;color:var(--oxido);text-transform:uppercase;margin-top:3px}
+input[type=number],select{
+  font-family:inherit;font-size:13px;font-weight:600;color:var(--pizarra);
+  background:var(--paper);border:0;padding:8px 10px;width:118px;text-align:right;
+}
+select{width:auto;max-width:200px;text-align:left;font-weight:500}
+input[type=number]:focus,select:focus{outline:2px solid var(--verde);outline-offset:0}
+.chk{display:flex;align-items:flex-start;gap:10px;padding:8px 0;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--verde);width:15px;height:15px}
+.chk span{font-size:12.5px;font-weight:500}
+
+/* ---------- resultado ---------- */
+.resultado{background:var(--pizarra);color:var(--paper);padding:26px 24px 28px}
+.resultado h2{color:var(--verde)}
+.cifra{font-size:52px;font-weight:900;letter-spacing:-.035em;line-height:.95}
+.cifra em{font-style:normal;font-size:18px;font-weight:600;letter-spacing:0;margin-left:8px;color:var(--arena-baja)}
+.cifra-pie{font-size:11.5px;font-weight:400;color:var(--arena-baja);margin-top:10px}
+.desglose{margin-top:24px}
+.fila{display:flex;align-items:baseline;gap:10px;padding:7px 0;font-size:12.5px}
+.fila + .fila{box-shadow:0 -1px 0 rgba(237,232,223,.14)}
+.fila .n{flex:1;font-weight:400;color:var(--arena-baja)}
+.fila .c{font-weight:600;font-variant-numeric:tabular-nums;min-width:52px;text-align:right;color:var(--paper)}
+.fila .v{font-weight:700;font-variant-numeric:tabular-nums;min-width:82px;text-align:right}
+.fila.nulo .v,.fila.nulo .c{color:var(--oxido)}
+.fila.suma{margin-top:6px;padding-top:12px;box-shadow:0 -2px 0 var(--verde)}
+.fila.suma .n{color:var(--paper);font-weight:700}
+.fila.suma .v{font-size:15px}
+
+/* ---------- validaciones: bloques llenos ---------- */
+.val{display:flex;gap:0;align-items:stretch;margin-top:3px}
+.val .marca-val{flex:0 0 5px}
+.val.ok .marca-val{background:var(--verde)}
+.val.no .marca-val{background:var(--oxido)}
+.val.na .marca-val{background:var(--arena-baja)}
+.val .cuerpo{flex:1;background:var(--paper);padding:10px 13px}
+.val.no .cuerpo{background:#efe4d8}
+.val .t{font-size:12px;font-weight:600}
+.val .d{font-size:11px;font-weight:400;color:var(--pizarra-alta);margin-top:2px}
+.aviso{background:var(--oxido);color:var(--paper);padding:14px 16px;font-size:12px;font-weight:500;margin-top:20px}
+.nota{font-size:11px;font-weight:400;color:var(--pizarra-alta);margin-top:16px}
+footer{margin-top:3px;background:var(--pizarra-baja);color:var(--arena-baja);padding:22px 24px;font-size:11px;font-weight:400}
+footer b{color:var(--paper);font-weight:600}
+code{font-family:Montserrat,monospace;font-weight:600;font-size:.95em}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+  <div class="marca">
+    <svg class="iso" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18.5" fill="none" stroke="#EDE8DF" stroke-width="2.2"/>
+      <path d="M7 29 L33 11" stroke="#5A6B49" stroke-width="2.2"/>
+    </svg>
+    <div>
+      <h1>Motor CCA</h1>
+      <div class="sub">Cartografía normativa</div>
+    </div>
+  </div>
+  <p class="lede">Cuánta Capacidad Constructiva Adicional genera un proyecto emisor en la Ciudad de Buenos Aires, y cuánta puede absorber una parcela receptora. Cada coeficiente cita el artículo que lo fija.</p>
+
+  <div class="vias" role="tablist">
+    <button class="via" role="tab" aria-selected="true" data-via="sur">
+      <b>Emisor Sur</b><span>Área de Desarrollo Prioritario</span>
+    </button>
+    <button class="via" role="tab" aria-selected="false" data-via="cat">
+      <b>Emisor Catalogado</b><span>Puesta en valor patrimonial</span>
+    </button>
+    <button class="via" role="tab" aria-selected="false" data-via="rec">
+      <b>Parcela Receptora</b><span>Capacidad de absorción</span>
+    </button>
+  </div>
+</div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ VIA SUR ============ -->
+<section id="via-sur">
+<div class="cols">
+  <div class="plano">
+    <h2>Superficie sobre rasante</h2>
+    <div class="campo">
+      <label>Unidades de vivienda
+        <span class="art">Vivienda colectiva, coef 1,0</span></label>
+      <input type="number" id="s_unid" value="2900" min="0" step="10">
+    </div>
+    <div class="campo">
+      <label>Balcones
+        <span class="art">Res 98/26, no computa</span></label>
+      <input type="number" id="s_balc" value="400" min="0" step="10">
+    </div>
+    <div class="campo">
+      <label>Circulaciones, escaleras, ascensores, halls, sala de máquinas
+        <span class="art">Res 98/26, vivienda colectiva</span></label>
+      <input type="number" id="s_com" value="400" min="0" step="10">
+    </div>
+    <div class="campo">
+      <label>Amenities, SUM, módulos de estacionamiento
+        <span class="art">Art 10.1.3.1 inc b2, coef 0,4</span></label>
+      <input type="number" id="s_ame" value="300" min="0" step="10">
+    </div>
+    <div class="campo">
+      <label>Polígono emisor
+        <span class="art">Art 10.1.3, factor de polígono</span></label>
+      <select id="s_pol"></select>
+    </div>
+
+    <h3>Admisibilidad declarada</h3>
+    <label class="chk"><input type="checkbox" id="s_nueva" checked><span>Es obra nueva</span></label>
+    <label class="chk"><input type="checkbox" id="s_agota" checked><span>Agota la capacidad constructiva de la parcela</span></label>
+    <label class="chk"><input type="checkbox" id="s_fach" checked><span>Planta baja con todos sus frentes activos</span></label>
+  </div>
+
+  <div class="resultado">
+    <h2>CCA generada</h2>
+    <div class="cifra" id="s_total">0<em>m²</em></div>
+    <div class="cifra-pie" id="s_pie"></div>
+    <div class="desglose" id="s_desglose"></div>
+    <div id="s_vals" style="margin-top:26px"></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ VIA CATALOGADOS ============ -->
+<section id="via-cat" hidden>
+<div class="cols">
+  <div class="plano">
+    <h2>Proyecto emisor catalogado</h2>
+    <div class="campo">
+      <label>Superficie del edificio catalogado
+        <span class="art">SupC, Constitución del Estado Parcelario</span></label>
+      <input type="number" id="c_sup" value="1800" min="0" step="10">
+    </div>
+    <div class="campo">
+      <label>Superficie de la parcela
+        <span class="art">Tope del 10% si supera 5.000 m²</span></label>
+      <input type="number" id="c_parc" value="900" min="0" step="10">
+    </div>
+    <div class="campo">
+      <label>Nivel de protección
+        <span class="art">Art 10.1.3.2.2, post fe de erratas</span></label>
+      <select id="c_prot"></select>
+    </div>
+    <div class="campo">
+      <label>Uso</label>
+      <select id="c_uso"></select>
+    </div>
+    <div class="campo">
+      <label>Tipo de intervención</label>
+      <select id="c_int"></select>
+    </div>
+    <div class="campo">
+      <label>Ubicación
+        <span class="art">Ubi</span></label>
+      <select id="c_ubi"></select>
+    </div>
+    <div class="campo">
+      <label>Particularidades, cúpula, remate, patologías
+        <span class="art">Par</span></label>
+      <select id="c_par"></select>
+    </div>
+    <label class="chk" style="margin-top:18px"><input type="checkbox" id="c_micro"><span>Está en el polígono Microcentro, no aplica el tope de SupC</span></label>
+  </div>
+
+  <div class="resultado">
+    <h2>CCAPEC generada</h2>
+    <div class="cifra" id="c_total">0<em>m²</em></div>
+    <div class="cifra-pie" id="c_pie"></div>
+    <div class="desglose" id="c_desglose"></div>
+    <div id="c_vals" style="margin-top:26px"></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ VIA RECEPTORA ============ -->
+<section id="via-rec" hidden>
+<div class="cols">
+  <div class="plano">
+    <h2>Parcela receptora</h2>
+    <div class="campo">
+      <label>Eje receptor
+        <span class="art">Art 10.1.4, Plano 10.1</span></label>
+      <select id="r_eje"></select>
+    </div>
+    <div class="campo">
+      <label>Frente de la parcela
+        <span class="art">Define el caso admisible</span></label>
+      <input type="number" id="r_frente" value="28" min="0" step="0.5">
+    </div>
+    <div class="campo">
+      <label>Contexto
+        <span class="art">Edificios consolidados linderos</span></label>
+      <select id="r_ctx"></select>
+    </div>
+    <div class="campo">
+      <label>Plano límite de la Unidad de Edificabilidad
+        <span class="art">Punto de partida, la CCA se aplica arriba</span></label>
+      <input type="number" id="r_pl_ue" value="22.8" min="0" step="0.1">
+    </div>
+    <div class="campo">
+      <label>Huella edificable estimada
+        <span class="art">m² por planta</span></label>
+      <input type="number" id="r_huella" value="420" min="0" step="10">
+    </div>
+    <div class="campo">
+      <label>Altura libre por planta
+        <span class="art">Para estimar plantas adicionales</span></label>
+      <input type="number" id="r_hpiso" value="3" min="2" step="0.1">
+    </div>
+  </div>
+
+  <div class="resultado">
+    <h2>Absorción estimada</h2>
+    <div class="cifra" id="r_total">0<em>m²</em></div>
+    <div class="cifra-pie" id="r_pie"></div>
+    <div class="desglose" id="r_desglose"></div>
+    <div id="r_vals" style="margin-top:26px"></div>
+    <div class="nota" style="color:var(--arena-baja)">La absorción es una estimación de gabinete. La capacidad real surge de la Factibilidad de CCA, art 2 e) del Anexo I del Decreto 129/25, que no alcanza por sí sola para iniciar obra.</div>
+  </div>
+</div>
+</section>
+
+<footer>
+  <b>Trazabilidad</b> Los parámetros salen de <code>params.json</code>, extraído del Título 10.1 del Código Urbanístico en texto consolidado al 31/12/2024, que ya incorpora la Ley 6.776 y la fe de erratas 6776/LCBA/24, más la Resolución 98/SECGDU/26 y el Anexo I del Decreto 129/25. Queda por cotejar la Ley 6.899/2025 y por incorporar la geometría del Plano 10.1. Herramienta de estimación, no reemplaza el trámite ante la Subsecretaría de Gestión Urbana.
+</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   PARAMETROS
+   Espejo de params.json. La tarea agentica de Claude Code
+   regenera este bloque desde el archivo; no editarlo a mano.
+   ============================================================ */
+const P = {
+  emisor_sur:{
+    coef:{vivienda_colectiva:1.0, otros_usos:0.4},
+    factor_poligono:{"La Boca":1.0,"Pompeya - Parque Patricios":1.0,"Constitución":1.1,"Barracas":1.0,"Villa Olímpica":1.0,"Lugano":1.0},
+    umbrales:{min_vivienda:0.60, max_otros:0.40, max_comunes:0.30}
+  },
+  emisor_catalogado:{
+    ind_prot:{
+      "Cautelar":   {residencial:[0.2,0.5,0.7], no_residencial:[0.1,0.4,0.6]},
+      "Estructural":{residencial:[0.3,0.6,0.8], no_residencial:[0.2,0.5,0.7]},
+      "Integral":   {residencial:[0.5,0.7,0.9], no_residencial:[0.4,0.6,0.8]}
+    },
+    intervenciones:["Conservación y restauración","+ Readecuaciones tecnológicas","+ Rehabilitación"],
+    ubi:{"Singular":0.9,"Conjunto":1.1,"Área de Protección Histórica":1.3},
+    par:{"Con particularidades":1.0,"Sin particularidades":0.7},
+    tope_parcela:{umbral_m2:5000, proporcion:0.10}
+  },
+  receptoras:{
+    plano_limite:{
+      "Entorno Azopardo":{"A.1":60,"A.2":68,"B":68,"C":68},
+      "Av. Acoyte":      {"A.1":60,"A.2":68,"B":68,"C":68},
+      "Av. Cabildo":     {"A.1":60,"A.2":null,"B":null,"C":null},
+      "Av. Córdoba 1":   {"A.1":40,"A.2":null,"B":null,"C":null},
+      "Av. Córdoba 2":   {"A.1":40,"A.2":null,"B":null,"C":null},
+      "Av. Rivadavia 1": {"A.1":40,"A.2":null,"B":null,"C":null},
+      "Av. Rivadavia 2": {"A.1":50,"A.2":null,"B":null,"C":null},
+      "Av. Alberdi":     {"A.1":40,"A.2":null,"B":null,"C":null}
+    },
+    casos:{
+      "A.1":{frente_min:25, frente_max:34, ctx:"dos_em"},
+      "A.2":{frente_min:34, frente_max:null, ctx:"dos_em"},
+      "B":  {frente_min:20, frente_max:null, ctx:"em_mas_pl"},
+      "C":  {frente_min:25, frente_max:null, ctx:"dos_pl"}
+    },
+    contextos:{
+      "dos_em":"Entre dos edificios Entre Medianeras consolidados",
+      "em_mas_pl":"Entre Medianeras de un lado, Perímetro Libre o Semilibre del otro",
+      "dos_pl":"Entre dos edificios Perímetro Libre consolidados"
+    }
+  }
+};
+
+/* ---------------- utilidades ---------------- */
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return Number.isFinite(v) && v > 0 ? v : 0; };
+const fmt = n => n.toLocaleString("es-AR",{maximumFractionDigits:0});
+const fmt1 = n => n.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1});
+const pct = n => (n*100).toLocaleString("es-AR",{maximumFractionDigits:1}) + "%";
+
+function fill(sel, keys){
+  $(sel).innerHTML = keys.map(k => '<option value="'+k+'">'+k+'</option>').join("");
+}
+function filas(target, rows){
+  $(target).innerHTML = rows.map(r =>
+    '<div class="fila'+(r.nulo?' nulo':'')+(r.suma?' suma':'')+'">'
+    + '<span class="n">'+r.n+'</span>'
+    + '<span class="c">'+(r.c??"")+'</span>'
+    + '<span class="v">'+r.v+'</span></div>'
+  ).join("");
+}
+function vals(target, items){
+  $(target).innerHTML = items.map(v =>
+    '<div class="val '+v.e+'"><div class="marca-val"></div><div class="cuerpo">'
+    + '<div class="t">'+v.t+'</div>'
+    + (v.d ? '<div class="d">'+v.d+'</div>' : '')
+    + '</div></div>'
+  ).join("");
+}
+
+/* ---------------- via Sur ---------------- */
+function calcSur(){
+  const unid = num("s_unid"), balc = num("s_balc"), com = num("s_com"), ame = num("s_ame");
+  const proyectada = unid + balc + com + ame;
+  const viv  = unid + com;                       // computable como vivienda colectiva
+  const otros = ame;                             // computable al 40%
+  const computable = viv + otros;
+
+  const pol = $("s_pol").value;
+  const f = P.emisor_sur.factor_poligono[pol] ?? 1.0;
+  const cv = P.emisor_sur.coef.vivienda_colectiva, co = P.emisor_sur.coef.otros_usos;
+  const cca = (viv*cv + otros*co) * f;
+
+  $("s_total").innerHTML = fmt(cca) + '<em>m²</em>';
+  $("s_pie").textContent = proyectada > 0
+    ? "Sobre " + fmt(proyectada) + " m² proyectados sobre rasante. " + fmt(proyectada - computable) + " m² no computan."
+    : "Cargá las superficies del proyecto.";
+
+  filas("s_desglose", [
+    {n:"Unidades de vivienda", c:"× "+fmt1(cv), v:fmt(unid*cv)+" m²"},
+    {n:"Balcones", c:"× 0", v:"0 m²", nulo:true},
+    {n:"Circulaciones y comunes", c:"× "+fmt1(cv), v:fmt(com*cv)+" m²"},
+    {n:"Amenities y estacionamiento", c:"× "+fmt1(co), v:fmt(ame*co)+" m²"},
+    {n:"Factor de polígono, "+pol, c:"× "+fmt1(f), v:(f!==1 ? "+"+fmt((viv*cv+otros*co)*(f-1))+" m²" : "0 m²"), nulo:f===1},
+    {n:"CCA generada", v:fmt(cca)+" m²", suma:true}
+  ]);
+
+  const U = P.emisor_sur.umbrales;
+  const pViv = proyectada ? viv/proyectada : 0;
+  const pOtros = proyectada ? otros/proyectada : 0;
+  const pCom = unid ? com/unid : 0;
+  const out = [];
+
+  out.push($("s_nueva").checked
+    ? {e:"ok", t:"Obra nueva"}
+    : {e:"no", t:"No es obra nueva", d:"El art 10.1.3 exige obra nueva para emitir desde el ADP Sur"});
+  out.push($("s_agota").checked
+    ? {e:"ok", t:"Agota la capacidad constructiva"}
+    : {e:"no", t:"No agota la capacidad constructiva", d:"Condición de admisibilidad del emisor Sur"});
+  out.push(pViv >= U.min_vivienda
+    ? {e:"ok", t:"Vivienda colectiva "+pct(pViv), d:"Mínimo exigido "+pct(U.min_vivienda)}
+    : {e:"no", t:"Vivienda colectiva "+pct(pViv), d:"Por debajo del mínimo de "+pct(U.min_vivienda)+". Base usada: superficie proyectada, ver nota"});
+  out.push(pOtros <= U.max_otros
+    ? {e:"ok", t:"Otros usos "+pct(pOtros), d:"Máximo admitido "+pct(U.max_otros)}
+    : {e:"no", t:"Otros usos "+pct(pOtros), d:"Supera el máximo de "+pct(U.max_otros)});
+  out.push(pCom <= U.max_comunes
+    ? {e:"ok", t:"Espacios comunes "+pct(pCom)+" del área de vivienda", d:"Tope "+pct(U.max_comunes)}
+    : {e:"no", t:"Espacios comunes "+pct(pCom)+" del área de vivienda", d:"Supera el tope de "+pct(U.max_comunes)});
+  out.push(ame === 0
+    ? {e:"na", t:"Fachada activa no exigible", d:"El proyecto no destina superficie a otros usos"}
+    : ($("s_fach").checked
+      ? {e:"ok", t:"Planta baja con frentes activos"}
+      : {e:"no", t:"Falta fachada activa en planta baja", d:"Exigible cuando hay otros usos además de vivienda"}));
+
+  vals("s_vals", out);
+}
+
+/* ---------------- via Catalogados ---------------- */
+function calcCat(){
+  const sup = num("c_sup"), parc = num("c_parc");
+  const prot = $("c_prot").value, uso = $("c_uso").value, intLabel = $("c_int").value;
+  const ui = $("c_ubi").value, pa = $("c_par").value;
+  const C = P.emisor_catalogado;
+
+  const k = uso === "Residencial" ? "residencial" : "no_residencial";
+  const idx = C.intervenciones.indexOf(intLabel);
+  const indProt = C.ind_prot?.[prot]?.[k]?.[idx];
+  const ubi = C.ubi?.[ui], par = C.par?.[pa];
+
+  if (![indProt, ubi, par].every(Number.isFinite)){
+    $("c_total").innerHTML = '0<em>m\u00b2</em>';
+    $("c_pie").textContent = "Falta un coeficiente en los par\u00e1metros: " +
+      [["IndProt",indProt],["Ubi",ubi],["Par",par]].filter(([,v]) => !Number.isFinite(v)).map(([n]) => n).join(", ") +
+      ". Revis\u00e1 params.json.";
+    filas("c_desglose", []);
+    vals("c_vals", [{e:"no", t:"Par\u00e1metros incompletos",
+      d:"La combinaci\u00f3n " + prot + " / " + uso + " / " + intLabel + " no tiene coeficiente cargado"}]);
+    return;
+  }
+
+  const bruto = sup * indProt * ubi * par;
+  const micro = $("c_micro").checked;
+
+  let cca = bruto, limitante = null;
+  if (!micro && cca > sup){ cca = sup; limitante = "Tope de SupC"; }
+  if (parc > C.tope_parcela.umbral_m2){
+    const tope = parc * C.tope_parcela.proporcion;
+    if (cca > tope){ cca = tope; limitante = "Tope del 10% de la parcela"; }
+  }
+
+  $("c_total").innerHTML = fmt(cca) + '<em>m²</em>';
+  $("c_pie").textContent = limitante
+    ? limitante + " activo. Sin tope habrían sido " + fmt(bruto) + " m²."
+    : "CCAPEC = SupC × IndProt × Ubi × Par, sin topes activos.";
+
+  filas("c_desglose", [
+    {n:"SupC, superficie del catalogado", v:fmt(sup)+" m²"},
+    {n:"IndProt, "+prot+" "+uso.toLowerCase(), c:"× "+fmt1(indProt), v:fmt(sup*indProt)+" m²"},
+    {n:"Ubi, "+ui, c:"× "+fmt1(ubi), v:fmt(sup*indProt*ubi)+" m²"},
+    {n:"Par, "+pa.toLowerCase(), c:"× "+fmt1(par), v:fmt(bruto)+" m²"},
+    {n:"CCAPEC", v:fmt(cca)+" m²", suma:true}
+  ]);
+
+  const out = [];
+  out.push(micro
+    ? {e:"na", t:"Microcentro, no aplica el tope de SupC", d:"Excepción prevista en el art 10.1.3.2"}
+    : (bruto <= sup
+      ? {e:"ok", t:"Dentro del tope de SupC", d:"La CCAPEC no puede superar la superficie del catalogado"}
+      : {e:"no", t:"Recortada al tope de SupC", d:"De "+fmt(bruto)+" m² a "+fmt(sup)+" m²"}));
+  if (parc > C.tope_parcela.umbral_m2){
+    const tope = parc * C.tope_parcela.proporcion;
+    out.push(bruto <= tope
+      ? {e:"ok", t:"Dentro del 10% de la parcela", d:"Parcela mayor a "+fmt(C.tope_parcela.umbral_m2)+" m², tope "+fmt(tope)+" m²"}
+      : {e:"no", t:"Recortada al 10% de la parcela", d:"Tope "+fmt(tope)+" m² sobre una parcela de "+fmt(parc)+" m²"});
+  } else {
+    out.push({e:"na", t:"Tope del 10% no aplicable", d:"Solo en parcelas mayores a "+fmt(C.tope_parcela.umbral_m2)+" m²"});
+  }
+  out.push({e:"na", t:"Restricción de ampliar por 5 años", d:"Se inscribe por escritura pública. A los 10 años del permiso de obra el proyecto puede recuperar la condición de emisor"});
+  out.push({e:"na", t:"Emisión del certificado", d:"En catalogados requiere acreditar que las obras aprobadas están terminadas, Anexo I Dec 129/25"});
+  vals("c_vals", out);
+}
+
+/* ---------------- via Receptora ---------------- */
+function calcRec(){
+  const eje = $("r_eje").value, frente = num("r_frente"), ctx = $("r_ctx").value;
+  const plUE = num("r_pl_ue"), huella = num("r_huella"), hpiso = num("r_hpiso") || 3;
+  const R = P.receptoras;
+
+  // casos compatibles con frente y contexto
+  const compat = Object.entries(R.casos).filter(([, c]) =>
+    c.ctx === ctx && frente >= c.frente_min && (c.frente_max === null || frente < c.frente_max)
+  ).map(([k]) => k);
+
+  // de esos, los habilitados en el eje elegido
+  const tabla = R.plano_limite[eje];
+  const habilitados = compat.filter(k => tabla[k] !== null && tabla[k] !== undefined);
+
+  if (habilitados.length === 0){
+    $("r_total").innerHTML = '0<em>m²</em>';
+    $("r_pie").textContent = compat.length === 0
+      ? "Ningún caso del art 10.1.4 admite un frente de " + fmt1(frente) + " m en este contexto."
+      : "El caso " + compat.join(" o ") + " no tiene plano límite tabulado en " + eje + ".";
+    filas("r_desglose", []);
+    vals("r_vals", [{e:"no", t:"Parcela no receptora con estos datos",
+      d: compat.length === 0
+        ? "Los frentes mínimos son 20 m para B, 25 m para A.1 y C, y 34 m para A.2"
+        : "Ese eje solo tiene tabulado el caso A.1"}]);
+    return;
+  }
+
+  const caso = habilitados.reduce((a,b) => tabla[b] > tabla[a] ? b : a);
+  const plEje = tabla[caso];
+  const delta = Math.max(0, plEje - plUE);
+  const plantas = Math.floor(delta / hpiso);
+  const absorbible = plantas * huella;
+
+  $("r_total").innerHTML = fmt(absorbible) + '<em>m²</em>';
+  $("r_pie").textContent = "Caso " + caso + " en " + eje + ". " + plantas + " plantas adicionales sobre el plano límite de la UE.";
+
+  filas("r_desglose", [
+    {n:"Plano límite del eje, caso "+caso, v:fmt1(plEje)+" m"},
+    {n:"Plano límite de la UE", c:"−", v:fmt1(plUE)+" m"},
+    {n:"Margen para CCA", v:fmt1(delta)+" m", suma:false},
+    {n:"Plantas adicionales", c:"÷ "+fmt1(hpiso), v:String(plantas)},
+    {n:"Superficie absorbible", c:"× "+fmt(huella), v:fmt(absorbible)+" m²", suma:true}
+  ]);
+
+  const out = [];
+  out.push({e:"ok", t:"Caso "+caso+" admisible", d:R.contextos[ctx]+", frente de "+fmt1(frente)+" m"});
+  if (habilitados.length > 1)
+    out.push({e:"na", t:"Casos posibles: "+habilitados.join(", "), d:"Se toma el de plano límite más alto"});
+  out.push({e:"na", t:"No se admite basamento", d:"En ninguna tipología, art 10.1.4"});
+  out.push({e:"na", t:"Exclusiones del art 10.1.4", d:"No pueden recibir las parcelas con edificios catalogados, las que alojan proyectos emisores, ni las que emitirían y recibirían a la vez"});
+  out.push({e:"na", t:"La recepción depende del emisor construido", d:"En ADPS el certificado se emite con el AVO3 apto; en catalogados con las obras terminadas"});
+  vals("r_vals", out);
+}
+
+/* ---------------- arranque ---------------- */
+fill("s_pol", Object.keys(P.emisor_sur.factor_poligono));
+fill("c_prot", Object.keys(P.emisor_catalogado.ind_prot));
+fill("c_uso", ["Residencial","No residencial"]);
+fill("c_int", P.emisor_catalogado.intervenciones);
+fill("c_ubi", Object.keys(P.emisor_catalogado.ubi));
+fill("c_par", Object.keys(P.emisor_catalogado.par));
+fill("r_eje", Object.keys(P.receptoras.plano_limite));
+$("r_ctx").innerHTML = Object.entries(P.receptoras.contextos)
+  .map(([k,v]) => '<option value="'+k+'">'+v+'</option>').join("");
+
+const recalc = () => {
+  for (const [nombre, fn] of [["Sur",calcSur],["Catalogados",calcCat],["Receptora",calcRec]]){
+    try { fn(); }
+    catch (e) { console.error("Motor CCA, panel " + nombre + ":", e); }
+  }
+};
+document.querySelectorAll("input,select").forEach(el => {
+  el.addEventListener("input", recalc);
+  el.addEventListener("change", recalc);
+});
+
+document.querySelectorAll(".via").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".via").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+    ["sur","cat","rec"].forEach(v => { $("via-"+v).hidden = (v !== btn.dataset.via); });
+  });
+});
+
+recalc();
+
+/* expuesto para los casos de prueba */
+window.MotorCCA = {P, calcSur, calcCat, calcRec};
+</script>
+</body>
+</html>

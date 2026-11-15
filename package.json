@@ -1,0 +1,21 @@
+{
+  "name": "motor-cca",
+  "version": "0.2.0",
+  "description": "Motor CCA (CABA): calculo, reglas y registro de Capacidad Constructiva Adicional con trazabilidad normativa.",
+  "type": "module",
+  "private": true,
+  "main": "motor/index.js",
+  "exports": {
+    ".": "./motor/index.js",
+    "./node": "./motor/node.js"
+  },
+  "scripts": {
+    "test": "node --test \"motor/test/*.test.js\"",
+    "demo": "node motor/demo.js",
+    "verificar": "node verificar.mjs",
+    "build": "npm --prefix 6_interfaz/calculadora ci && npm --prefix 6_interfaz/calculadora run build"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm --prefix 6_interfaz/calculadora ci",
+  "buildCommand": "node verificar.mjs && npm --prefix 6_interfaz/calculadora run build",
+  "outputDirectory": "6_interfaz/calculadora/dist",
+  "framework": null,
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}

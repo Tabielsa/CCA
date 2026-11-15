@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registro de certificado CCA (hechos)",
+  "description": "El registro guarda hechos, no conclusiones. Vigencia, estado y transferibilidad se derivan al leer con 8_registro/certificado.js y la version vigente de params.json (reglas + interpretaciones).",
+  "type": "object",
+  "required": ["id", "via", "emisor"],
+  "properties": {
+    "id": { "type": "string" },
+    "via": { "enum": ["ADPS", "Catalogados", "APEV"], "description": "Via emisora; define condicion de emision, vigencia base e inicio de obra (Dec. 129/25 Anexo I arts. 2 d), 5 y 10)" },
+    "tramite_actual": { "enum": ["eval_emisor", "consulta_adps", "certificado", "cert_parcela", "cert_apev"] },
+    "m2": { "type": "number", "description": "CCA certificada, segun la resolucion" },
+    "emisor": { "type": "object", "properties": { "smp": { "type": "string" } } },
+    "fecha_notificacion": { "type": "string", "format": "date", "description": "Notificacion de la resolucion del certificado" },
+    "inicio_obra": {
+      "type": "array",
+      "description": "Hechos de inicio de obra. El motor elige cual cuenta para el regimen transitorio segun interpretaciones.transitorio_obra_de_referencia y transitorio_hito_inicio",
+      "items": {
+        "type": "object",
+        "required": ["obra", "hito", "fecha"],
+        "properties": {
+          "obra": { "enum": ["emisora", "receptora"] },
+          "hito": { "enum": ["declaracion_inicio_obra", "permiso_obra"] },
+          "fecha": { "type": "string", "format": "date" },
+          "organismo": { "type": "string", "description": "DGFyCO, DGIUR u otro (Dec. 129/25 Anexo I art. 5)" },
+          "expediente": { "type": "string" }
+        }
+      }
+    },
+    "prorroga": { "type": ["object", "null"], "properties": { "fecha_solicitud": { "type": "string", "format": "date" }, "concedida": { "type": "boolean" } } },
+    "titular_inicial": { "type": "string" },
+    "transferencias": { "type": "array", "items": { "type": "object", "properties": { "fecha": { "type": "string", "format": "date" }, "de": { "type": "string" }, "a": { "type": "string" }, "informada": { "type": "boolean" } } } },
+    "cambios_titular_emisor": { "type": "array", "items": { "type": "object", "properties": { "fecha": { "type": "string", "format": "date" }, "informada": { "type": "boolean" } } } },
+    "receptora_informada": { "type": ["object", "null"], "properties": { "smp": { "type": "string" }, "fecha": { "type": "string", "format": "date" } } },
+    "registro_etapa_proyecto_receptora": { "type": ["object", "null"], "properties": { "fecha_inicio": { "type": "string", "format": "date" } } },
+    "eventos": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "tipo": { "enum": ["archivo_tramite_receptora", "desistimiento_receptora", "cccad_iniciado"] }, "fecha": { "type": "string", "format": "date" } } }
+    }
+  }
+}

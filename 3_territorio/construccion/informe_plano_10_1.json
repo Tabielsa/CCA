@@ -1,0 +1,363 @@
+{
+  "poligonos": {
+    "Area de Desarrollo Prioritario Sur": {
+      "parcelas": 92616,
+      "area_ha": 6549.9,
+      "parcelas_internas_sin_marca": 491,
+      "parcelas_en_borde": 0
+    },
+    "Microcentro (campo del parcelario)": {
+      "parcelas": 3514,
+      "area_ha": 283.0,
+      "parcelas_internas_sin_marca": 107
+    },
+    "La Boca": {
+      "perimetro_m": 5870,
+      "area_ha": 151.0,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 76,
+      "parcelas": 1723,
+      "parcelas_fuera_adps": 0,
+      "parcelas_en_borde": 19
+    },
+    "Pompeya - Parque Patricios": {
+      "perimetro_m": 8653,
+      "area_ha": 354.37,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        124.3,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 198,
+      "parcelas": 5531,
+      "parcelas_fuera_adps": 0,
+      "parcelas_en_borde": 41
+    },
+    "Constitucion": {
+      "perimetro_m": 3192,
+      "area_ha": 60.24,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 88,
+      "parcelas": 1151,
+      "parcelas_fuera_adps": 0,
+      "parcelas_en_borde": 20
+    },
+    "Barracas": {
+      "perimetro_m": 3650,
+      "area_ha": 49.55,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 13,
+      "parcelas": 756,
+      "parcelas_fuera_adps": 0,
+      "parcelas_en_borde": 1
+    },
+    "Villa Olimpica": {
+      "perimetro_m": 2627,
+      "area_ha": 25.38,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        205.1
+      ],
+      "tramos_sinteticos_m": 205,
+      "parcelas": 170,
+      "parcelas_fuera_adps": 0,
+      "parcelas_en_borde": 21
+    },
+    "Lugano": {
+      "perimetro_m": 5111,
+      "area_ha": 76.88,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 278,
+      "parcelas": 1425,
+      "parcelas_fuera_adps": 0,
+      "parcelas_en_borde": 26
+    },
+    "Microcentro": {
+      "perimetro_m": 3539,
+      "area_ha": 70.93,
+      "gaps_m": [
+        0.0,
+        172.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 172,
+      "parcelas": 878,
+      "iou_vs_campo_microcentr": 0.145,
+      "parcelas_en_borde": 3
+    },
+    "Balvanera": {
+      "perimetro_m": 4059,
+      "area_ha": 98.85,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 0,
+      "parcelas": 1730,
+      "parcelas_en_borde": 0
+    },
+    "Almagro": {
+      "perimetro_m": 3436,
+      "area_ha": 75.34,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 0,
+      "parcelas": 1432,
+      "parcelas_en_borde": 0
+    },
+    "Boedo": {
+      "perimetro_m": 2708,
+      "area_ha": 46.28,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 0,
+      "parcelas": 1197,
+      "parcelas_en_borde": 0
+    },
+    "Santa Rita": {
+      "perimetro_m": 5874,
+      "area_ha": 217.25,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 102,
+      "parcelas": 5981,
+      "parcelas_en_borde": 22
+    },
+    "Montserrat/San Cristobal": {
+      "perimetro_m": 4104,
+      "area_ha": 106.05,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 0,
+      "parcelas": 2197,
+      "parcelas_en_borde": 0
+    },
+    "Entorno Azopardo": {
+      "perimetro_m": 2488,
+      "area_ha": 19.85,
+      "gaps_m": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tramos_sinteticos_m": 0,
+      "parcelas": 93,
+      "parcelas_en_borde": 0
+    }
+  },
+  "ejes": {
+    "Av. Cabildo": [
+      {
+        "tramo": 0,
+        "largo_m": 1147,
+        "frentistas": 75,
+        "en_borde_extremos": 0,
+        "frente_dudoso": 3,
+        "mediana_retiro_m": {
+          "izq": 18.1,
+          "der": null
+        }
+      },
+      {
+        "tramo": 1,
+        "largo_m": 2350,
+        "frentistas": 341,
+        "en_borde_extremos": 0,
+        "frente_dudoso": 3,
+        "mediana_retiro_m": {
+          "izq": 19.0,
+          "der": 18.6
+        }
+      }
+    ],
+    "Av. Cordoba 1": [
+      {
+        "tramo": 0,
+        "largo_m": 1192,
+        "frentistas": 107,
+        "en_borde_extremos": 0,
+        "frente_dudoso": 1,
+        "mediana_retiro_m": {
+          "izq": 12.9,
+          "der": 12.6
+        }
+      }
+    ],
+    "Av. Cordoba 2": [
+      {
+        "tramo": 0,
+        "largo_m": 964,
+        "frentistas": 150,
+        "en_borde_extremos": 0,
+        "frente_dudoso": 0,
+        "mediana_retiro_m": {
+          "izq": 12.8,
+          "der": 13.2
+        }
+      }
+    ],
+    "Av. Rivadavia 1": [
+      {
+        "tramo": 0,
+        "largo_m": 1725,
+        "frentistas": 187,
+        "en_borde_extremos": 0,
+        "frente_dudoso": 28,
+        "mediana_retiro_m": {
+          "izq": 15.1,
+          "der": 14.8
+        }
+      }
+    ],
+    "Av. Rivadavia 2": [
+      {
+        "tramo": 0,
+        "largo_m": 1642,
+        "frentistas": 204,
+        "en_borde_extremos": 0,
+        "frente_dudoso": 6,
+        "mediana_retiro_m": {
+          "izq": 14.8,
+          "der": 14.9
+        }
+      }
+    ],
+    "Av. Acoyte": [
+      {
+        "tramo": 0,
+        "largo_m": 471,
+        "frentistas": 63,
+        "en_borde_extremos": 0,
+        "frente_dudoso": 1,
+        "mediana_retiro_m": {
+          "izq": 13.0,
+          "der": 12.9
+        }
+      }
+    ],
+    "Av. Alberdi": [
+      {
+        "tramo": 0,
+        "largo_m": 1160,
+        "frentistas": 149,
+        "en_borde_extremos": 1,
+        "frente_dudoso": 12,
+        "mediana_retiro_m": {
+          "izq": 14.9,
+          "der": 13.1
+        }
+      }
+    ],
+    "Cecilia Grierson": [
+      {
+        "frentistas": 12
+      }
+    ],
+    "Pierina Deleassi": [
+      {
+        "frentistas": 28
+      }
+    ],
+    "Juana Manso": [
+      {
+        "frentistas": 39
+      }
+    ],
+    "Vera Penaloza": [
+      {
+        "frentistas": 18
+      }
+    ],
+    "Elvira Rawson de Dellepiane": [
+      {
+        "frentistas": 15
+      }
+    ]
+  },
+  "controles": {
+    "emisores_dentro_de_adps": {
+      "La Boca": 0,
+      "Pompeya - Parque Patricios": 0,
+      "Constitucion": 0,
+      "Barracas": 0,
+      "Villa Olimpica": 0,
+      "Lugano": 0
+    }
+  },
+  "parcelas_indexadas": 115424,
+  "parcelas_en_algun_borde": 222,
+  "regla_borde": {
+    "version": "B, validada el 13/11/2026",
+    "cortadas_m": 2.0,
+    "sinteticos_m": 40.0,
+    "extremos_eje_m": 20.0,
+    "frente_dudoso_m": 3.0,
+    "descripcion": "Indeterminada solo donde la reconstruccion adivina: parcela atravesada por el borde (2 m), parcela a 40 m o menos de un tramo sintetico (union entre calles que no se cruzan o puente sobre un corte del callejero), parcela en la banda de primer frente dudoso (3 m sobre la tolerancia) o a 20 m o menos del extremo de un tramo de eje. El ADPS sale del campo oficial: sin borde."
+  }
+}

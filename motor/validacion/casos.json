@@ -1,0 +1,426 @@
+{
+  "_meta": {
+    "descripcion": "Casos de validacion de la Etapa 4. El resultado esperado esta calculado a mano desde el texto de la norma, no desde el codigo. Cada caso lleva la cuenta escrita y el articulo. Para agregar un caso: escribir la cuenta primero, despues correr npm test",
+    "estado": "Revision automatizada: 17 correctos tras resolver SUR-04, 3 dependen de interpretacion (CERT-01 a 03). Falta la revision profesional.",
+    "revisado_por": "Revision automatizada independiente (sub-agente de IA, sin acceso al codigo, contra los PDF de 1_normativa/fuentes), 13/11/2026. Ver revision_independiente.md. Falta la revision de un profesional."
+  },
+  "casos": [
+    {
+      "id": "SUR-01",
+      "funcion": "calcularEmisorSur",
+      "_art": "CUR 10.1.3.1 incs. a), b1), b2) y factor Constitucion; Res. 98/26 art. 1",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-SUR-01"
+        },
+        "poligono": "Constitucion",
+        "superficies": {
+          "unidades_vivienda": 2900,
+          "balcones": 400,
+          "comunes_vivienda": 400,
+          "amenities_y_otros": 300
+        }
+      },
+      "calculo_manual": "Balcones no computan. Vivienda colectiva = 2900 + 400 = 3300 x 1,0 = 3300. Otros = 300 x 0,4 = 120. (3300 + 120) x 1,1 = 3762",
+      "esperado": {
+        "resultado_m2": 3762
+      }
+    },
+    {
+      "id": "SUR-02",
+      "funcion": "calcularEmisorSur",
+      "_art": "CUR 10.1.3.1 inc. a)",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-SUR-02"
+        },
+        "poligono": "La Boca",
+        "superficies": {
+          "unidades_vivienda": 1000,
+          "comunes_vivienda": 200
+        }
+      },
+      "calculo_manual": "Solo vivienda colectiva: (1000 + 200) x 1,0 x 1,0 = 1200",
+      "esperado": {
+        "resultado_m2": 1200
+      }
+    },
+    {
+      "id": "SUR-03",
+      "funcion": "calcularEmisorSur",
+      "_art": "CUR 10.1.3.1 incs. b1) y b2)",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-SUR-03"
+        },
+        "poligono": "Barracas",
+        "superficies": {
+          "unidades_vivienda": 3000,
+          "comunes_vivienda": 500,
+          "amenities_y_otros": 1000
+        }
+      },
+      "calculo_manual": "Vivienda 3500 x 1,0 + otros 1000 x 0,4 = 3900; factor 1,0. Otros usos = 1000/4500 = 22,2 % <= 40 %",
+      "esperado": {
+        "resultado_m2": 3900,
+        "restricciones": {
+          "max_otros_usos_40": "cumple"
+        }
+      }
+    },
+    {
+      "id": "SUR-04",
+      "funcion": "calcularEmisorSur",
+      "_art": "CUR 10.1.3.1 inc. b)",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-SUR-04"
+        },
+        "poligono": "Lugano",
+        "superficies": {
+          "unidades_vivienda": 1000,
+          "amenities_y_otros": 1000
+        }
+      },
+      "calculo_manual": "Vivienda 1000/2000 = 50 % < 60 % y otros usos 50 % > 40 % en cualquier base: no es emisor, sin m2. Referencia si fuera admisible: 1000 + 1000 x 0,4 = 1400",
+      "esperado": {
+        "resultado_m2": null,
+        "cca_si_fuera_admisible_m2": 1400,
+        "validacion": "no_admisible",
+        "restricciones": {
+          "max_otros_usos_40": "no_cumple",
+          "min_vivienda_60": "no_cumple"
+        }
+      },
+      "observacion_revision": "Resuelto el 13/11/2026: un emisor no admisible devuelve resultado_m2 null y la cifra como cca_si_fuera_admisible_m2."
+    },
+    {
+      "id": "CAT-01",
+      "funcion": "calcularEmisorCatalogado",
+      "_art": "CUR 10.1.3.2.2 (cuadro fe de erratas)",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-CAT-01",
+          "superficie_parcela_m2": 800
+        },
+        "supC_m2": 1000,
+        "nivel_proteccion": "Cautelar",
+        "uso": "residencial",
+        "intervencion": 0,
+        "ubicacion": "singular",
+        "particularidad": "sin_particularidad",
+        "en_microcentro": false
+      },
+      "calculo_manual": "1000 x 0,2 x 0,9 x 0,7 = 126",
+      "esperado": {
+        "resultado_m2": 126
+      }
+    },
+    {
+      "id": "CAT-02",
+      "funcion": "calcularEmisorCatalogado",
+      "_art": "CUR 10.1.3.2.2",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-CAT-02",
+          "superficie_parcela_m2": 1500
+        },
+        "supC_m2": 2000,
+        "nivel_proteccion": "Estructural",
+        "uso": "no_residencial",
+        "intervencion": 1,
+        "ubicacion": "conjunto",
+        "particularidad": "con_particularidad",
+        "en_microcentro": false
+      },
+      "calculo_manual": "2000 x 0,5 x 1,1 x 1,0 = 1100",
+      "esperado": {
+        "resultado_m2": 1100
+      }
+    },
+    {
+      "id": "CAT-03",
+      "funcion": "calcularEmisorCatalogado",
+      "_art": "CUR 10.1.3.2 parr. 3 y 10.1.3.2.2",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-CAT-03",
+          "superficie_parcela_m2": 900
+        },
+        "supC_m2": 1800,
+        "nivel_proteccion": "Integral",
+        "uso": "residencial",
+        "intervencion": 2,
+        "ubicacion": "Area de Proteccion Historica",
+        "particularidad": "con_particularidad",
+        "en_microcentro": false
+      },
+      "calculo_manual": "1800 x 0,9 x 1,3 x 1,0 = 2106 > SupC: se topea en 1800",
+      "esperado": {
+        "resultado_m2": 1800
+      }
+    },
+    {
+      "id": "CAT-04",
+      "funcion": "calcularEmisorCatalogado",
+      "_art": "CUR 10.1.3.2 parrs. 3 y 8",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-CAT-04",
+          "superficie_parcela_m2": 6000
+        },
+        "supC_m2": 1000,
+        "nivel_proteccion": "Integral",
+        "uso": "residencial",
+        "intervencion": 2,
+        "ubicacion": "Area de Proteccion Historica",
+        "particularidad": "con_particularidad",
+        "en_microcentro": false
+      },
+      "calculo_manual": "1000 x 0,9 x 1,3 = 1170 -> tope SupC 1000 -> parcela 6000 > 5000: tope 10 % = 600",
+      "esperado": {
+        "resultado_m2": 600
+      }
+    },
+    {
+      "id": "CAT-05",
+      "funcion": "calcularEmisorCatalogado",
+      "_art": "CUR 10.1.3.2 parr. 3",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-CAT-05",
+          "superficie_parcela_m2": 900
+        },
+        "supC_m2": 1800,
+        "nivel_proteccion": "Integral",
+        "uso": "residencial",
+        "intervencion": 2,
+        "ubicacion": "Area de Proteccion Historica",
+        "particularidad": "con_particularidad",
+        "en_microcentro": true
+      },
+      "calculo_manual": "Microcentro: sin tope SupC. 1800 x 0,9 x 1,3 = 2106",
+      "esperado": {
+        "resultado_m2": 2106
+      }
+    },
+    {
+      "id": "APEV-01",
+      "funcion": "calcularEmisorApev",
+      "_art": "CUR 10.13",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-APEV-01",
+          "superficie_parcela_m2": 700
+        },
+        "poligono": "Boedo",
+        "capacidad_constructiva_em_m2": 3000
+      },
+      "calculo_manual": "Capacidad EM de la UE = 3000; sin ejecucion del espacio verde: 3000",
+      "esperado": {
+        "resultado_m2": 3000
+      }
+    },
+    {
+      "id": "APEV-02",
+      "funcion": "calcularEmisorApev",
+      "_art": "CUR 10.13",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-APEV-02",
+          "superficie_parcela_m2": 700
+        },
+        "poligono": "Boedo",
+        "capacidad_constructiva_em_m2": 3000,
+        "solicitante_ejecuta_espacio_verde": true
+      },
+      "calculo_manual": "3000 x 1,2 = 3600",
+      "esperado": {
+        "resultado_m2": 3600
+      }
+    },
+    {
+      "id": "REC-01",
+      "funcion": "evaluarReceptora",
+      "_art": "CUR 10.1.4.1.1 y 10.1.4.2",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-REC-01",
+          "frente_m": 28
+        },
+        "eje": "Av. Acoyte",
+        "contexto": "Flanqueada por dos edificios Entre Medianeras consolidados",
+        "frente_sobre_eje": true,
+        "plano_limite_ue_m": 31.2
+      },
+      "calculo_manual": "25 <= 28 < 34 entre dos EM: A.1. Acoyte A.1 = 60 m. Altura sobre UE = 60 - 31,2 = 28,8 m. Sin m2",
+      "esperado": {
+        "resultado_m2": null,
+        "casos": {
+          "A.1": {
+            "plano_limite_m": 60,
+            "altura_sobre_ue_m": 28.8
+          }
+        }
+      }
+    },
+    {
+      "id": "REC-02",
+      "funcion": "evaluarReceptora",
+      "_art": "CUR 10.1.4.1.1 y 10.1.4.2",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-REC-02",
+          "frente_m": 40
+        },
+        "eje": "Entorno Azopardo",
+        "contexto": "Flanqueada por dos edificios Entre Medianeras consolidados",
+        "frente_sobre_eje": true
+      },
+      "calculo_manual": "40 >= 34 entre dos EM: A.2. Entorno Azopardo A.2 = 68 m",
+      "esperado": {
+        "resultado_m2": null,
+        "casos": {
+          "A.2": {
+            "plano_limite_m": 68
+          }
+        }
+      }
+    },
+    {
+      "id": "REC-03",
+      "funcion": "evaluarReceptora",
+      "_art": "CUR 10.1.4.2",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-REC-03",
+          "frente_m": 30
+        },
+        "eje": "Av. Rivadavia 2",
+        "contexto": "Flanqueada por dos edificios Entre Medianeras consolidados",
+        "frente_sobre_eje": true
+      },
+      "calculo_manual": "A.1. Rivadavia 2 A.1 = 50 m",
+      "esperado": {
+        "resultado_m2": null,
+        "casos": {
+          "A.1": {
+            "plano_limite_m": 50
+          }
+        }
+      }
+    },
+    {
+      "id": "REC-04",
+      "funcion": "evaluarReceptora",
+      "_art": "CUR 10.1.4.1.2 y 10.1.4.2",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-REC-04",
+          "frente_m": 22
+        },
+        "eje": "Av. Cabildo",
+        "contexto": "Entre Medianeras de un lado, Perimetro Libre o Semilibre consolidado del otro",
+        "frente_sobre_eje": true
+      },
+      "calculo_manual": "Caso B (frente >= 20). En Av. Cabildo la columna A2, B y C es N/A: no admisible",
+      "esperado": {
+        "validacion": "no_admisible"
+      }
+    },
+    {
+      "id": "REC-05",
+      "funcion": "evaluarReceptora",
+      "_art": "CUR 10.1.4.1.1",
+      "entrada": {
+        "parcela": {
+          "smp": "VAL-REC-05",
+          "frente_m": 24.99
+        },
+        "eje": "Av. Acoyte",
+        "contexto": "Flanqueada por dos edificios Entre Medianeras consolidados",
+        "frente_sobre_eje": true
+      },
+      "calculo_manual": "24,99 < 25: ningun caso entre dos EM",
+      "esperado": {
+        "validacion": "no_admisible",
+        "casos": {}
+      }
+    },
+    {
+      "id": "CERT-01",
+      "funcion": "evaluarCertificado",
+      "_art": "Dec. 129/25 Anexo I art. 2 d)",
+      "fecha": "2026-11-13",
+      "entrada": {
+        "id": "V1",
+        "via": "ADPS",
+        "m2": 1000,
+        "emisor": {
+          "smp": "VAL-C1"
+        },
+        "fecha_notificacion": "2026-03-31",
+        "inicio_obra": [
+          {
+            "obra": "emisora",
+            "hito": "declaracion_inicio_obra",
+            "fecha": "2024-05-02"
+          }
+        ],
+        "prorroga": {
+          "fecha_solicitud": "2027-03-01"
+        }
+      },
+      "calculo_manual": "Obra iniciada en 2024: 12 meses. 31/03/2026 + 12 = 31/03/2027. Prorroga pedida antes: + 6 meses = 30/09/2027 (septiembre no tiene 31)",
+      "esperado": {
+        "vencimiento": "2027-09-30"
+      },
+      "observacion_revision": "Obra emisora iniciada en 2024: consistente con el Dec. 129/25 art. 6 solo si la Consulta de Capacidad Emisora se pidio antes del inicio."
+    },
+    {
+      "id": "CERT-02",
+      "funcion": "evaluarCertificado",
+      "_art": "Dec. 129/25 Anexo I art. 10",
+      "fecha": "2026-11-13",
+      "entrada": {
+        "id": "V2",
+        "via": "APEV",
+        "m2": 1000,
+        "emisor": {
+          "smp": "VAL-C2"
+        },
+        "fecha_notificacion": "2026-02-28"
+      },
+      "calculo_manual": "APEV: 5 anios. 28/02/2026 + 60 meses = 28/02/2031",
+      "esperado": {
+        "vencimiento": "2031-02-28"
+      }
+    },
+    {
+      "id": "CERT-03",
+      "funcion": "evaluarCertificado",
+      "_art": "Dec. 129/25 Anexo I art. 2 d) y art. 5",
+      "fecha": "2026-11-13",
+      "entrada": {
+        "id": "V3",
+        "via": "ADPS",
+        "m2": 1000,
+        "emisor": {
+          "smp": "VAL-C3"
+        },
+        "fecha_notificacion": "2026-08-31",
+        "inicio_obra": [
+          {
+            "obra": "emisora",
+            "hito": "declaracion_inicio_obra",
+            "fecha": "2026-01-10"
+          }
+        ]
+      },
+      "calculo_manual": "Obra emisora iniciada en 2026 (interpretacion adoptada): 24 meses. 31/08/2026 + 24 = 31/08/2028",
+      "esperado": {
+        "vencimiento": "2028-08-31"
+      }
+    }
+  ]
+}

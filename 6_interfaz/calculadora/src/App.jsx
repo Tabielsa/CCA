@@ -1,0 +1,211 @@
+import { useEffect, useMemo, useState, lazy, Suspense } from "react";
+import { cargarModelo, cargarVisor } from "./modelo.js";
+const Mapa = lazy(() => import("./Mapa.jsx"));
+import { opciones, calcularEmisorSur, calcularEmisorCatalogado, calcularEmisorApev, evaluarReceptora } from "@proyecto/motor/index.js";
+import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.jsx";
+import Resultado from "./Resultado.jsx";
+import Metodo from "./Metodo.jsx";
+import { Logotipo, Icono } from "./marca.jsx";
+import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra } from "./flujo.js";
+import Destinos from "./Destinos.jsx";
+import { verificarContiguidad, linderasSobreEje } from "@proyecto/3_territorio/englobamiento.js";
+import { destinosPorEje } from "@proyecto/motor/index.js";
+import { leerRecientes, sumarReciente, leerEnlace, escribirEnlace } from "./recientes.js";
+import { pareceDireccion } from "./direcciones.js";
+
+const REGIMENES = {
+  sur: { t: "Área de Desarrollo Prioritario Sur", fn: calcularEmisorSur, F: FormSur },
+  cat: { t: "Inmueble catalogado", fn: calcularEmisorCatalogado, F: FormCatalogado },
+  apev: { t: "Área de Promoción de Espacios Verdes", fn: calcularEmisorApev, F: FormApev },
+  rec: { t: "Parcela receptora", fn: evaluarReceptora, F: FormReceptora },
+};
+
+const INICIAL = {
+  sur: { parcela: {}, superficies: {}, declaraciones: {} },
+  cat: { parcela: {} },
+  apev: { parcela: {} },
+  rec: { parcela: {}, contexto: "Flanqueada por dos edificios Entre Medianeras consolidados" },
+};
+
+function Ficha({ M, smp, onMapa }) {
+  if (!smp) return null;
+  const norm = M.normalizarSMP?.(smp);
+  if (!norm) return (
+    <div className="ficha vacia">
+      {pareceDireccion(smp) && onMapa
+        ? <>Parece una dirección. <button type="button" className="ver-mapa" onClick={() => onMapa(smp)}>Buscar «{smp}» en el mapa</button></>
+        : "Formato de SMP no reconocido. Usá sección-manzana-parcela, por ejemplo 45-86-9 o 045-086-009."}
+    </div>
+  );
+  const P = M.parcela(smp);
+  const fecha = M.version.parcelas?.fecha ?? "sin fecha declarada";
+  if (!P) return <div className="ficha vacia">{norm}: no figura entre las parcelas con atributos CCA. Está fuera de los polígonos, ejes y franjas de borde del Plano 10.1 reconstruido, el SMP no existe o la parcela es posterior al parcelario CUR ({fecha}), por subdivisión o englobamiento.{M.parcelario?.indice_incluye_catalogados ? " Tampoco figura como catalogada en ese parcelario." : ""}</div>;
+  const filas = [
+    ["Barrio", `${P.barrio}, comuna ${P.comuna}`, "oficial"],
+    ["Área de Desarrollo Prioritario Sur", P.adps ? "Si" : "No", "oficial"],
+    ["Plano límite de la UE", P.plano_l_ue ? `${P.plano_l_ue.toLocaleString("es-AR")} m` : "s/d", "oficial"],
+    ["Frente al eje (medido)", P.frente_geom_m ? `${P.frente_geom_m.toLocaleString("es-AR")} m` : "no medido", "medido"],
+    ["Distrito", P.distrito ?? P.distrito_cpu ?? "s/d", "oficial"],
+    ["Polígono emisor", P.poligono_emisor ?? "No", "estimado"],
+    ["Polígono APEV", P.poligono_apev ?? "No", "estimado"],
+    ["Eje receptor", P.poligono_receptor ?? (P.ejes.join(", ") || "No"), "estimado"],
+    ["Catalogado", P.catalogado > 0 ? "Si" : "No", "indicio"],
+    ["Parcelario", fecha, "oficial"],
+  ];
+  return (
+    <div className={"ficha" + (P.bordes.length ? " borde" : "")}>
+      {filas.map(([k, v, o]) => <div key={k} className="dato"><span>{k}</span><b>{v}</b><i className={o}>{o}</i></div>)}
+      {P.bordes.length > 0 && <p className="alerta">Parcela en borde dudoso del Plano 10.1 reconstruido ({P.bordes.join(", ")}). La pertenencia no se estima.</p>}
+      <p className="identidad">La parcela se toma como figura en el parcelario CUR. Subdivisiones y englobamientos posteriores no están: confirmala con el certificado de información catastral.</p>
+      {onMapa && <button type="button" className="ver-mapa" onClick={() => onMapa(norm)}>Ver en el mapa</button>}
+    </div>
+  );
+}
+
+export default function App() {
+  const [M, setM] = useState(null);
+  const [errorCarga, setErrorCarga] = useState(null);
+  const [vista, setVista] = useState("calculadora");
+  const [lado, setLado] = useState("emisor");
+  const [regEmisor, setRegEmisor] = useState("sur");
+  const [entradas, setEntradas] = useState(INICIAL);
+  const [visor, setVisor] = useState(null);
+  const [ultimoEmisor, setUltimoEmisor] = useState(null);
+  const [foco, setFoco] = useState(null);
+  const [recientes, setRecientes] = useState(leerRecientes);
+
+  useEffect(() => { cargarModelo().then(setM).catch((e) => setErrorCarga(String(e))); cargarVisor().then(setVisor).catch(() => setVisor(null)); }, []);
+  // Elegir una parcela (mapa, enlace o recientes) y abrir la calculadora en el regimen indicado
+  const abrir = (smpSel, v = "rec") => {
+    setEntradas((x) => ({ ...x, [v]: { ...x[v], parcela: { ...(v === "rec" ? {} : x[v].parcela), smp: smpSel } } }));
+    if (v === "rec") setLado("receptor"); else { setLado("emisor"); setRegEmisor(v); }
+    setVista("calculadora");
+  };
+  // Enlace compartible #p=SMP&v=regimen: se lee al abrir
+  useEffect(() => { const { smp: s, via: v } = leerEnlace(); if (s) abrir(s, REGIMENES[v] ? v : "rec"); }, []);
+  const verEnMapa = (s) => { setFoco(s); setVista("mapa"); };
+  const op = useMemo(() => (M ? opciones(M) : null), [M]);
+
+  const via = lado === "receptor" ? "rec" : regEmisor;
+  const R = REGIMENES[via];
+  const e = entradas[via];
+  const set = (nuevo) => setEntradas({ ...entradas, [via]: nuevo });
+  const smp = e.parcela?.smp;
+  const smpNorm = M?.normalizarSMP?.(smp);
+  // El enlace y los recientes siguen a la parcela elegida en la calculadora
+  useEffect(() => {
+    if (!M) return;
+    escribirEnlace(smpNorm, smpNorm ? via : null);
+    if (smpNorm && M.parcela(smpNorm)) setRecientes(sumarReciente(smpNorm));
+  }, [M, smpNorm, via]);
+
+  // Lo que va al motor: lo cargado por el usuario y, donde no hay, lo que sugiere la interfaz
+  // Englobamiento: la contiguidad se verifica con la geometria del parcelario (capa 3)
+  const englobe = via === "rec" ? (e.parcela?.englobe ?? []) : [];
+  const contiguidad = useMemo(() => (visor && englobe.length && smp ? verificarContiguidad(visor.receptoras.features, [smp, ...englobe]) : null), [visor, smp, englobe.join("|")]);
+  const entradaMotor = useMemo(() => {
+    if (!M) return e;
+    const x = entradaConSugerenciasUI(via, e, M);
+    if (!contiguidad) return x;
+    return { ...x, parcela: { ...x.parcela, englobe_contiguo: contiguidad.contiguas === null ? undefined : contiguidad.contiguas } };
+  }, [M, via, e, contiguidad]);
+  const [resultado, error] = useMemo(() => {
+    if (!M) return [null, null];
+    try { return [R.fn(M, entradaMotor), null]; } catch (x) { return [null, x.message]; }
+  }, [M, R, entradaMotor]);
+
+  // Traspaso: el ultimo calculo emisor queda disponible para la receptora
+  useEffect(() => { if (via !== "rec" && resultado) setUltimoEmisor({ via, r: resultado }); }, [via, resultado]);
+
+  // Valores inferidos: sugerencias editables con su procedencia
+  const sug = useMemo(() => {
+    const s0 = sugerenciasDesdeTraza(resultado);
+    if (via === "cat" && M) { const u = sugerenciaUso(M, e.tipologia); if (u) s0.uso = u; }
+    if (via === "rec" && M) { const f = sugerenciaFrente(M, e); if (f) s0["parcela.frente_m"] = f; }
+    return s0;
+  }, [resultado, via, M, e.tipologia]);
+
+  // Receptora: cifra a ubicar y ejes filtrados por esa cifra
+  const traspaso = cifraTraspaso(ultimoEmisor);
+  const cifra = cifraEfectiva(entradas.rec, traspaso);
+  const ejes = useMemo(() => (M && via === "rec"
+    ? ejesParaCifra(M, { ...entradas.rec, plano_limite_ue_m: entradas.rec.plano_limite_ue_m ?? sug.plano_limite_ue_m?.valor }, cifra)
+    : null), [M, via, entradas.rec, sug, cifra.valor]);
+
+  // L1 "¿Hacia dónde?": receptora sin parcela elegida
+  const destinos = useMemo(() => (M && via === "rec" && !smp ? destinosPorEje(M, { cca_m2: cifra.valor }) : null), [M, via, smp, cifra.valor]);
+  const elegirDestino = (s) => setEntradas((x) => ({ ...x, rec: { ...x.rec, parcela: { smp: s } } }));
+
+  return (
+    <div className="app">
+      <aside className="lateral">
+        <Logotipo />
+        <p className="lema">Cartografía normativa.<br />Inteligencia urbana.</p>
+        <nav>
+          <button aria-current={vista === "calculadora"} onClick={() => setVista("calculadora")}><Icono.calc />Calculadora</button>
+          <button aria-current={vista === "mapa"} onClick={() => { setFoco(smpNorm ?? null); setVista("mapa"); }} disabled={!visor}><Icono.mapa />Mapa</button>
+          <button aria-current={vista === "metodo"} onClick={() => setVista("metodo")}><Icono.doc />Método y fuentes</button>
+        </nav>
+        <p className="territorio">Ciudad Autónoma<br />de Buenos Aires</p>
+      </aside>
+
+      <main>
+        {errorCarga && <p className="error">No se pudo cargar el modelo: {errorCarga}</p>}
+        {!M && !errorCarga && <p className="cargando">Cargando parámetros, territorio e índice parcelario.</p>}
+        {M && vista === "metodo" && <Metodo M={M} />}
+        {M && visor && vista === "mapa" && <Suspense fallback={<p className="cargando">Cargando el mapa.</p>}><Mapa visor={visor} M={M} foco={foco} onEvaluar={(s, v) => { setFoco(null); abrir(s, v); }} /></Suspense>}
+        {M && vista === "calculadora" && (
+          <>
+            <header className="titulo">
+              <h1>Calculadora de CCA</h1>
+              <p>Capacidad Constructiva Adicional generada por un proyecto emisor, o envolvente que puede recibir una parcela.</p>
+            </header>
+            <div className="trabajo">
+              <section className="formulario">
+                <div className="segmento" role="tablist">
+                  <button role="tab" aria-selected={lado === "emisor"} onClick={() => setLado("emisor")}>CCA generada<small>Emisor</small></button>
+                  <button role="tab" aria-selected={lado === "receptor"} onClick={() => setLado("receptor")}>CCA absorbible<small>Receptora</small></button>
+                </div>
+
+                <div className="campo grande">
+                  <label><Icono.pin className="ico" />Parcela<span className="art">SMP (por ejemplo 045-086-009) o dirección (Av. Cabildo 1996)</span></label>
+                  <div className="control">
+                    <input type="text" value={smp ?? ""} placeholder="000-000-000" aria-label="SMP"
+                      onChange={(x) => set({ ...e, parcela: { ...e.parcela, smp: x.target.value.trim() || undefined } })}
+                      onBlur={(x) => { const v = x.target.value.trim(); const n = M.normalizarSMP?.(v); if (n && n !== v) set({ ...e, parcela: { ...e.parcela, smp: n } }); }} />
+                  </div>
+                </div>
+                {!smp && recientes.length > 0 && (
+                  <div className="recientes">
+                    <span>Recientes</span>
+                    {recientes.map((s) => <button key={s} type="button" onClick={() => set({ ...e, parcela: { ...e.parcela, smp: s } })}>{s}</button>)}
+                  </div>
+                )}
+                {!smp && <button type="button" className="ver-mapa" onClick={() => verEnMapa(null)} disabled={!visor}>Elegir la parcela en el mapa</button>}
+                <Ficha M={M} smp={smp} onMapa={visor ? verEnMapa : null} />
+                {via === "rec" && smp && (
+                  <button type="button" className="volver" onClick={() => set({ ...e, parcela: {} })}>Volver a ¿Hacia dónde? y ver otras candidatas</button>
+                )}
+
+                {lado === "emisor" && (
+                  <div className="campo grande">
+                    <label>Régimen de origen</label>
+                    <div className="control">
+                      <select value={regEmisor} onChange={(x) => setRegEmisor(x.target.value)} aria-label="Régimen de origen">
+                        {["sur", "cat", "apev"].map((k) => <option key={k} value={k}>{REGIMENES[k].t}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                <R.F M={M} op={op} e={e} set={set} sug={sug} cifra={cifra} traspaso={traspaso} ejes={ejes}
+                  englobe={via === "rec" ? { contiguidad, linderas: visor && smp ? linderasSobreEje(visor.receptoras.features, [smp, ...englobe], M.parcela(smp)?.poligono_receptor ?? M.parcela(smp)?.ejes?.[0]) : [] } : null} />
+              </section>
+              {destinos ? <Destinos destinos={destinos} cifra={cifra} onElegir={elegirDestino} /> : <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} />}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,152 @@
+// Logica de flujo de la calculadora, sin React (se verifica en Node con verificar.mjs).
+// No calcula CCA: decide que mostrar, de donde viene cada valor y como pasa una cifra
+// de un paso al siguiente.
+import { conciliarEjes } from "../../../motor/index.js";
+
+export const VIAS_EMISORAS = { sur: "Emisor Sur", cat: "Emisor Catalogado", apev: "Emisor APEV" };
+
+const ESTADO = { admisible_preliminar: "admisible en forma preliminar", indeterminado: "indeterminado", no_admisible: "no admisible" };
+
+/**
+ * Cifra que la receptora recibe del ultimo calculo emisor. Solo si genero m2
+ * (un emisor no admisible no genera CCA y no traspasa nada).
+ * @param ultimo { via, r } ultimo calculo de una via emisora, o null
+ */
+export function cifraTraspaso(ultimo) {
+  const m2 = ultimo?.r?.resultado_m2;
+  if (!ultimo || !(m2 > 0) || !VIAS_EMISORAS[ultimo.via]) return null;
+  const smp = ultimo.r.parcela?.smp;
+  return {
+    valor: m2,
+    tipo: "calculo",
+    procedencia: `${VIAS_EMISORAS[ultimo.via]}${smp ? `, parcela ${smp}` : ""}, ${ESTADO[ultimo.r.validacion.estado]}`,
+  };
+}
+
+/** Cifra que usa la receptora: la del usuario, o la sugerida del calculo anterior, o ninguna (estado vacio). */
+export function cifraEfectiva(e, traspaso) {
+  if (Number(e?.cca_m2) > 0) return { valor: Number(e.cca_m2), origen: "usuario" };
+  if (traspaso) return { valor: traspaso.valor, origen: "calculo_anterior", procedencia: traspaso.procedencia };
+  return { valor: null, origen: "vacio" };
+}
+
+// Que campo del formulario completa cada valor que el motor toma del indice parcelario
+const CAMPO = {
+  poligono_emisor: "poligono",
+  zona_excluida: "declaraciones.zona_excluida",
+  eje: "eje",
+  frente_sobre_eje: "frente_sobre_eje",
+  plano_limite_ue_m: "plano_limite_ue_m",
+  catalogado: "exclusiones.tiene_catalogado",
+  en_microcentro: "en_microcentro",
+  poligono_apev: "poligono",
+};
+const TIPO = (art) => (/oficial/i.test(art) ? "oficial" : /indicio/i.test(art) ? "indicio" : "estimado");
+
+/** Sugerencias editables a partir de lo que el motor infirio (parametros "parcelario.*" de la traza). */
+export function sugerenciasDesdeTraza(r) {
+  const s = {};
+  for (const p of r?.parametros ?? []) {
+    const k = p.clave.startsWith("parcelario.") ? p.clave.slice(11) : null;
+    if (k && CAMPO[k]) s[CAMPO[k]] = { valor: p.valor, procedencia: p._art, tipo: TIPO(p._art) };
+  }
+  return s;
+}
+
+/** Uso sugerido a partir de la tipologia (Dec. 129/25 Anexo I art. 8). */
+export function sugerenciaUso(M, tipologia) {
+  if (!tipologia) return null;
+  const U = M.p.emisor_catalogado.uso;
+  const v = U.residencial.includes(tipologia) ? "residencial" : U.no_residencial.includes(tipologia) ? "no_residencial" : null;
+  return v && { valor: v, tipo: "estimado", procedencia: `Según la tipología ${tipologia} (${U._art})` };
+}
+
+/** Lee un valor por ruta "a.b" */
+export const leer = (o, ruta) => ruta.split(".").reduce((x, k) => (x == null ? undefined : x[k]), o);
+
+/** Entrada que va al motor: lo del usuario y, donde no hay, lo sugerido por la interfaz (no lo que sugiere el motor, que ya lo resuelve el). */
+export function entradaConSugerenciasUI(via, e, M) {
+  if (via === "rec" && e.parcela?.frente_m === undefined) {
+    const f = sugerenciaFrente(M, e);
+    if (f) return { ...e, parcela: { ...e.parcela, frente_m: f.valor } };
+  }
+  if (via === "cat" && e.uso === undefined) {
+    const u = sugerenciaUso(M, e.tipologia);
+    if (u) return { ...e, uso: u.valor };
+  }
+  return e;
+}
+
+/**
+ * Ejes para el desplegable de la receptora, filtrados por la cifra de CCA.
+ * visibles: los que podrian absorberla (indeterminado; "cabe" no se afirma nunca).
+ * descartados: los que no, con el motivo y el articulo.
+ */
+export function ejesParaCifra(M, e, cifra) {
+  const todos = conciliarEjes(M, {
+    cca_m2: cifra?.valor ?? null,
+    frente_m: e?.parcela?.frente_m,
+    contexto: e?.contexto,
+    plano_limite_ue_m: e?.plano_limite_ue_m,
+  });
+  return { todos, visibles: todos.filter((x) => x.respuesta !== "no_cabe"), descartados: todos.filter((x) => x.respuesta === "no_cabe") };
+}
+
+// ---------------------------------------------------------------------------
+// Resultado en un box unico
+
+const FALLAN = ["no_cumple", "indeterminado"];          // cambian la respuesta: siempre visibles
+const PASAN = ["cumple", "aplicada"];                    // se resumen
+
+/** Separa los chequeos: los que fallan van siempre a la vista; los que pasan, resumidos. */
+export function partirChequeos(r) {
+  const x = r?.restricciones ?? [];
+  return {
+    fallan: x.filter((c) => FALLAN.includes(c.estado)).sort((a, b) => FALLAN.indexOf(a.estado) - FALLAN.indexOf(b.estado)),
+    pasan: x.filter((c) => PASAN.includes(c.estado)),
+    otras: x.filter((c) => !FALLAN.includes(c.estado) && !PASAN.includes(c.estado)),
+  };
+}
+
+const NORMA_PRINCIPAL = {
+  emisor_sur: "CUR 10.1.3.1 y Res. 98/26",
+  emisor_catalogado: "CUR 10.1.3.2.2",
+  emisor_apev: "CUR 10.13",
+  parcela_receptora: "CUR 10.1.4.2",
+};
+const TERRITORIO = {
+  estimada: "pertenencia estimada desde el Plano 10.1 reconstruido",
+  estimada_fuera: "fuera de polígonos y ejes, según el Plano 10.1 reconstruido",
+  indeterminada_por_borde: "pertenencia indeterminada por borde dudoso",
+  declarada: "pertenencia declarada por el usuario",
+};
+const fmt0 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
+/** Una linea de procedencia: de donde sale la cifra. Sin puntos separadores. */
+export function lineaProcedencia(r, cifra) {
+  if (!r) return "";
+  const partes = [
+    `${NORMA_PRINCIPAL[r.regimen] ?? "CUR 10.1"}, parámetros ${r.version_parametros.params.version}`,
+    r.parcela?.smp ? `parcela ${r.parcela.smp}` : "sin parcela identificada",
+  ];
+  if (r.elegibilidad_territorial) partes.push(TERRITORIO[r.elegibilidad_territorial.estado]);
+  if (cifra) {
+    partes.push(cifra.origen === "vacio" ? "sin cifra de CCA a ubicar"
+      : cifra.origen === "usuario" ? `CCA a ubicar ${fmt0(cifra.valor)} m² cargada a mano`
+      : `CCA a ubicar ${fmt0(cifra.valor)} m² del cálculo anterior`);
+  }
+  return partes.join(", ");
+}
+
+// ---------------------------------------------------------------------------
+// Frente medido como sugerencia (receptora): sale del parcelario, editable
+
+export function sugerenciaFrente(M, e) {
+  const smps = [e?.parcela?.smp, ...(e?.parcela?.englobe ?? [])].filter(Boolean);
+  const Ps = smps.map((s) => M?.parcela?.(s));
+  if (!Ps.length || !Ps.every((P) => P?.frente_geom_m)) return null;
+  const valor = Math.round(Ps.reduce((a, P) => a + P.frente_geom_m, 0) * 100) / 100;
+  return { valor, tipo: "medido", procedencia: smps.length > 1
+    ? `Suma de los frentes medidos de ${smps.length} parcelas (${Ps.map((P) => P.frente_geom_m).join(" + ")} m), medición de gabinete`
+    : "Medido sobre el parcelario CUR, medición de gabinete que no reemplaza la mensura" };
+}

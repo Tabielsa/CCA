@@ -1,0 +1,17 @@
+# Dependencias y compilados
+node_modules/
+6_interfaz/calculadora/dist/
+# Copia generada del worker de MapLibre (se regenera en predev/prebuild)
+6_interfaz/calculadora/public/maplibre/
+
+# Configuracion local de Claude Code
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Documentos internos que no se publican
+instrucciones-proyecto.md
+manual marca/

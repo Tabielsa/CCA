@@ -1,0 +1,116 @@
+// Tanda de flujo: traspaso emisor -> receptora, estado vacio, filtrado de ejes,
+// sugerencias editables y box unico. Prueba la logica de 6_interfaz/calculadora/src/flujo.js.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cargarModelo } from "../node.js";
+import { calcularEmisorSur, calcularEmisorCatalogado, evaluarReceptora } from "../index.js";
+import {
+  cifraTraspaso, cifraEfectiva, ejesParaCifra, sugerenciasDesdeTraza, sugerenciaUso,
+  entradaConSugerenciasUI, partirChequeos, lineaProcedencia,
+} from "../../6_interfaz/calculadora/src/flujo.js";
+
+const M = cargarModelo();
+const FECHA = "2026-11-13T12:00:00Z";
+const EM = "Flanqueada por dos edificios Entre Medianeras consolidados";
+const sur = calcularEmisorSur(M, {
+  parcela: { smp: "016-044-038" }, superficies: { unidades_vivienda: 2900, balcones: 400, comunes_vivienda: 400, amenities_y_otros: 300 },
+  declaraciones: { obra_nueva: true, agota_capacidad: true, registro_o_permiso: true, inicio_obra_aprobado_previo: false, fachada_activa_pb: true, zona_excluida: false, convenio_urbanistico: false },
+}, { fecha: FECHA });
+
+// ---------------- traspaso de cifra ----------------
+test("traspaso: la receptora arranca con la cifra del emisor, marcada como calculo anterior", () => {
+  const t = cifraTraspaso({ via: "sur", r: sur });
+  assert.equal(t.valor, 3762);
+  assert.equal(t.tipo, "calculo");
+  assert.match(t.procedencia, /^Emisor Sur, parcela 016-044-038/);
+  const c = cifraEfectiva({}, t);
+  assert.deepEqual([c.valor, c.origen], [3762, "calculo_anterior"]);
+});
+test("traspaso: tambien desde la via catalogada", () => {
+  const cat = calcularEmisorCatalogado(M, { parcela: { smp: "VAL", superficie_parcela_m2: 900 }, supC_m2: 1000, nivel_proteccion: "Integral", uso: "residencial",
+    intervencion: 2, ubicacion: "conjunto", particularidad: "con_particularidad", en_microcentro: false }, { fecha: FECHA });
+  assert.equal(cifraTraspaso({ via: "cat", r: cat }).valor, 990);
+});
+test("traspaso: un emisor no admisible no traspasa nada", () => {
+  const no = calcularEmisorSur(M, { poligono: "Palermo", superficies: { unidades_vivienda: 1000 } }, { fecha: FECHA });
+  assert.equal(no.resultado_m2, null);
+  assert.equal(cifraTraspaso({ via: "sur", r: no }), null);
+});
+test("traspaso: lo cargado a mano prevalece sobre la cifra traspasada", () => {
+  const c = cifraEfectiva({ cca_m2: 1500 }, cifraTraspaso({ via: "sur", r: sur }));
+  assert.deepEqual([c.valor, c.origen], [1500, "usuario"]);
+});
+
+// ---------------- estado vacio (uso standalone) ----------------
+test("estado vacio: sin emisor calculado y sin carga manual no hay cifra", () => {
+  assert.equal(cifraTraspaso(null), null);
+  const c = cifraEfectiva({}, null);
+  assert.deepEqual([c.valor, c.origen], [null, "vacio"]);
+});
+test("estado vacio: la receptora funciona igual sin cifra (standalone)", () => {
+  const r = evaluarReceptora(M, { parcela: { smp: "045-073A-006a", frente_m: 52 }, contexto: EM }, { fecha: FECHA });
+  assert.ok(r.envolvente.casos.some((c) => c.habilitado));
+  assert.match(lineaProcedencia(r, cifraEfectiva({}, null)), /sin cifra de CCA a ubicar/);
+});
+test("estado vacio: sin frente la receptora queda indeterminada, no da error", () => {
+  const r = evaluarReceptora(M, { parcela: { smp: "045-086-009" }, contexto: EM }, { fecha: FECHA });
+  assert.equal(r.validacion.estado, "indeterminado");
+});
+
+// ---------------- filtrado de ejes ----------------
+test("ejes: con 40 m entre medianeras (A.2) solo quedan los ejes con plano limite para A.2", () => {
+  const { visibles, descartados } = ejesParaCifra(M, { parcela: { frente_m: 40 }, contexto: EM }, { valor: 3762 });
+  assert.deepEqual(visibles.map((x) => x.eje).sort(), ["Av. Acoyte", "Entorno Azopardo"]);
+  assert.equal(descartados.length, 6);
+  assert.ok(descartados.every((x) => x.respuesta === "no_cabe" && /N\/A/.test(x.motivo) && x._art));
+});
+test("ejes: un plano limite de la UE que ya alcanza el del eje lo descarta, con motivo", () => {
+  const { descartados } = ejesParaCifra(M, { parcela: { frente_m: 28 }, contexto: EM, plano_limite_ue_m: 45 }, { valor: 3762 });
+  const cord = descartados.find((x) => x.eje === "Av. Cordoba 1");
+  assert.match(cord.motivo, /ya alcanza el del eje/);
+});
+test("ejes: nunca se afirma que cabe; los que quedan son indeterminados y nombran la Factibilidad", () => {
+  const { todos, visibles } = ejesParaCifra(M, { parcela: { frente_m: 28 }, contexto: EM }, { valor: 3762 });
+  assert.ok(!todos.some((x) => x.respuesta === "cabe"));
+  assert.ok(visibles.every((x) => x.respuesta === "indeterminado" && /Factibilidad/.test(x.motivo)));
+});
+test("ejes: sin frente no se descarta ninguno (indeterminado, no se adivina)", () => {
+  const { visibles, descartados } = ejesParaCifra(M, { contexto: EM }, { valor: 3762 });
+  assert.equal(descartados.length, 0);
+  assert.equal(visibles.length, 8);
+});
+
+// ---------------- sugerencias editables ----------------
+test("sugerencias: lo que el motor infiere vuelve como sugerencia con procedencia y tipo", () => {
+  const r = evaluarReceptora(M, { parcela: { smp: "045-086-009", frente_m: 9 }, contexto: EM }, { fecha: FECHA });
+  const s = sugerenciasDesdeTraza(r);
+  assert.equal(s.eje.valor, "Av. Acoyte");
+  assert.equal(s.eje.tipo, "estimado");
+  assert.equal(s.plano_limite_ue_m.valor, 39.2);
+  assert.equal(s.plano_limite_ue_m.tipo, "oficial");
+});
+test("sugerencias: el uso del catalogado se sugiere desde la tipologia y lo cargado prevalece", () => {
+  assert.equal(sugerenciaUso(M, "Escuela").valor, "no_residencial");
+  assert.equal(entradaConSugerenciasUI("cat", { tipologia: "Escuela" }, M).uso, "no_residencial");
+  assert.equal(entradaConSugerenciasUI("cat", { tipologia: "Escuela", uso: "residencial" }, M).uso, "residencial");
+});
+
+// ---------------- box unico ----------------
+test("box: lo que falla queda separado de lo que pasa, y nunca se resume", () => {
+  const r = calcularEmisorSur(M, { poligono: "Barracas", superficies: { unidades_vivienda: 1000, amenities_y_otros: 1000 } }, { fecha: FECHA });
+  const { fallan, pasan } = partirChequeos(r);
+  assert.ok(fallan.some((x) => x.id === "max_otros_usos_40" && x.estado === "no_cumple"));
+  assert.ok(fallan.every((x) => ["no_cumple", "indeterminado"].includes(x.estado)));
+  assert.ok(pasan.every((x) => ["cumple", "aplicada"].includes(x.estado)));
+  assert.equal(fallan[0].estado, "no_cumple");   // los no_cumple primero
+});
+test("box: la linea de procedencia no usa puntos separadores", () => {
+  const l = lineaProcedencia(sur, null);
+  assert.match(l, /CUR 10\.1\.3\.1/);
+  assert.ok(!l.includes("·"));
+});
+test("captura del usuario: poligono sin declarar ya no da 'no admisible'", () => {
+  const r = calcularEmisorSur(M, { superficies: {}, declaraciones: {} }, { fecha: FECHA });
+  assert.notEqual(r.validacion.estado, "no_admisible");
+  assert.equal(r.restricciones.find((x) => x.id === "localizacion").estado, "indeterminado");
+});

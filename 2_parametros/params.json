@@ -1,0 +1,900 @@
+{
+  "_meta": {
+    "nombre": "Motor CCA - parametros normativos",
+    "jurisdiccion": "Ciudad Autonoma de Buenos Aires",
+    "version": "2026-11-13",
+    "extraido": "2026-11-12",
+    "cotejado": "2026-11-13",
+    "cotejo": "1_normativa/cotejo.md",
+    "convencion": "Cada parametro lleva _art con el articulo, punto o inciso que lo fija. Lo ambiguo no se resuelve aca: se remite a 'interpretaciones'. La geografia (poligonos, tramos, calles) esta en 3_territorio/territorio.json.",
+    "advertencia": "Estimacion de gabinete. Verificar contra el texto vigente en el Sistema de Informacion Normativa antes de usar un resultado ante el Organismo Competente.",
+    "normas": {
+      "CUR": "Codigo Urbanistico, Ley 6.099 (t.c. Ley 6.764). Titulo 10.1 sustituido por Ley 6.776 art. 94 y 10.13 incorporado por art. 97 (BO 7026, 26/12/2024). Cotejado contra el t.c. SECDU al 31/12/2024.",
+      "FE_ERRATAS_6776": "Fe de erratas 6776/LCBA/24, BO 7049 del 30/01/2025 - corrige el cuadro del punto 10.1.3.2.2 del art. 94 (Indicador de proteccion, uso y tipo de intervencion). Incorporada en el t.c.",
+      "DEC_129_25": "Decreto 129/25, BO 7089 del 28/03/2025, Anexo I IF-2025-13242240-GCABA-SSGU",
+      "RES_98_26": "Resolucion 98/SECGDU/26, BO 7372 del 22/05/2026 - superficies computables, emisores ADP Sur",
+      "RES_18_SECITD_25": "Resolucion 18/SECITD/25 - alta del tramite Evaluacion CCA Parcela Receptora en el IUT",
+      "RES_3_SECITD_26": "Resolucion 3/SECITD/26 - alta del tramite CCA para proyectos emisores en el IUT",
+      "LEY_6899": "Ley 6.899 (sanc. 27/11/2025, BO 15/01/2026): UPE Ambiental Nivel 1 Escuela Tecnica Raggio y 2 EE1 en el Anexo II. No modifica el Titulo 10.1 (ficha SIN 834120).",
+      "MODIFICATORIAS_POSTERIORES": "Leyes 6.899, 6.920, 6.921, 6.922 (2025), 6.979 y 6.985 (2026): segun fichas SIN ninguna modifica el Titulo 10.1, el Plano 10.1 ni el 10.13. Las 6.920, 6.921, 6.922 y 6.985 modifican el Anexo I Catalogo de Inmuebles Protegidos."
+    }
+  },
+  "generales": {
+    "_art": "CUR 10.1",
+    "reglas": [
+      {
+        "id": "convenio_urbanistico",
+        "regla": "Las parcelas objeto de Convenio Urbanistico aprobado por la Legislatura no pueden aplicar la CCA ni como Parcela Receptora ni como Proyecto Emisor",
+        "_art": "CUR 10.1, ultimo parrafo"
+      },
+      {
+        "id": "excedente_no_acumulable",
+        "regla": "Si la CCA generada excede el volumen pasible de recepcion, los m2 excedentes no resultan ejecutables ni acumulables para ser utilizados a futuro",
+        "_art": "CUR 10.1"
+      },
+      {
+        "id": "certificado_requerido",
+        "regla": "Para aplicar la CCA se deben cumplir las condiciones del art. 10.1 y obtener el Certificado de CCA",
+        "_art": "Dec. 129/25 Anexo I art. 1"
+      }
+    ],
+    "determinacion_territorial": {
+      "_regla": "La pertenencia de una parcela a un poligono o eje que surge del Plano 10.1 reconstruido es una estimacion. La determinan los tramites del Organismo Competente",
+      "emisor": {
+        "tramite": "consulta_adps",
+        "regla": "La Consulta de Capacidad Emisora determina la CCA que se genera a partir de la propuesta del Proyecto Emisor",
+        "_art": "Dec. 129/25 Anexo I art. 2 c)"
+      },
+      "receptora": {
+        "tramite": "factibilidad",
+        "regla": "Podran ser Parcelas Receptoras las frentistas a los ejes y/o en los poligonos del Plano 10.1 que cuenten con Factibilidad de CCA - Parcela Receptora",
+        "_art": "Dec. 129/25 Anexo I arts. 9 y 2 e)"
+      }
+    },
+    "aprovechamiento": [
+      {
+        "id": "parcela_receptora",
+        "regla": "Una Parcela Receptora que cumpla el art. 10.1.4",
+        "_art": "CUR 10.1 inc. a)"
+      },
+      {
+        "id": "dduhs",
+        "regla": "Regimenes promocionales del Derecho para el Desarrollo Urbano y el Habitat Sustentable. Quien adquiera un C.C.C.A.D. lo aprovecha para el pago de ese derecho",
+        "_art": "CUR 10.1 inc. b) y 10.1.2.2"
+      }
+    ]
+  },
+  "superficie_computable": {
+    "_art": "Res. 98/SECGDU/26 art. 1, reglamenta CUR 10.1.3.1",
+    "_regla": "Superficie proyectada: m2 sobre rasante comprendidos dentro del area edificable hasta el plano limite del Proyecto Emisor",
+    "buckets": [
+      {
+        "id": "unidades_vivienda",
+        "etiqueta": "Unidades de vivienda",
+        "computa": true,
+        "categoria_uso": "vivienda_colectiva",
+        "_art": "Res. 98/26 art. 1; CUR 10.1.3.1 inc. b1)"
+      },
+      {
+        "id": "balcones",
+        "etiqueta": "Balcones",
+        "computa": false,
+        "categoria_uso": null,
+        "_art": "Res. 98/26 art. 1: No se computara la superficie destinada a balcones"
+      },
+      {
+        "id": "comunes_vivienda",
+        "etiqueta": "Pasillos, escaleras, ascensores, hall, hall de acceso, sala de maquinas y similares",
+        "computa": true,
+        "categoria_uso": "vivienda_colectiva",
+        "_art": "Res. 98/26 art. 1"
+      },
+      {
+        "id": "amenities_y_otros",
+        "etiqueta": "Amenities, SUM, modulos de estacionamiento y espacios del mismo caracter",
+        "computa": true,
+        "categoria_uso": "otros_usos",
+        "_art": "Res. 98/26 art. 1, de acuerdo al inc. b2) del CUR 10.1.3.1"
+      }
+    ]
+  },
+  "emisor_sur": {
+    "_art": "CUR 10.1.3.1",
+    "formula": "CCA = (SupComp_vivienda_colectiva * coef_vivienda + SupComp_otros_usos * coef_otros) * factor_poligono",
+    "coeficientes_por_uso": {
+      "vivienda_colectiva": {
+        "valor": 1.0,
+        "_art": "CUR 10.1.3.1 incs. a) y b1)"
+      },
+      "otros_usos": {
+        "valor": 0.4,
+        "_art": "CUR 10.1.3.1 inc. b2)"
+      }
+    },
+    "factor_poligono": {
+      "default": {
+        "valor": 1.0,
+        "_art": "CUR 10.1.3.1 (sin factor fuera del Poligono Constitucion)"
+      },
+      "Constitucion": {
+        "valor": 1.1,
+        "_art": "CUR 10.1.3.1, ultimo parrafo: se multiplica por un factor de uno punto uno (1.1)"
+      }
+    },
+    "localizacion": [
+      {
+        "id": "poligono_emisor",
+        "regla": "Dentro de los poligonos del Plano 10.1 delimitados en el art. 10.1.3.1.1",
+        "_art": "CUR 10.1.3 y 10.1.3.1"
+      },
+      {
+        "id": "manzana_parcela_unica",
+        "regla": "Manzanas de parcela unica dentro del Area de Desarrollo Prioritario Sur (art. 7.2.13.1)",
+        "_art": "CUR 10.1 inc. a) y 10.1.3.1"
+      }
+    ],
+    "admisibilidad": [
+      {
+        "id": "obra_nueva",
+        "regla": "Edificio de obra nueva",
+        "_art": "CUR 10.1.3.1, parrafo 2"
+      },
+      {
+        "id": "agotar_capacidad",
+        "regla": "Que agote su capacidad constructiva",
+        "_art": "CUR 10.1.3.1, parrafo 2"
+      },
+      {
+        "id": "min_vivienda_60",
+        "regla": "Minimo del sesenta por ciento (60%) de su superficie edificable a usos de vivienda colectiva",
+        "umbral": 0.6,
+        "base_textual": "superficie edificable",
+        "interpretacion": "base_porcentajes_sur",
+        "_art": "CUR 10.1.3.1, parrafo 2"
+      },
+      {
+        "id": "max_comunes_30",
+        "regla": "Sin superar un treinta por ciento (30%) de espacios comunes",
+        "umbral": 0.3,
+        "base_textual": null,
+        "interpretacion": "base_porcentajes_sur",
+        "efecto": "efecto_exceso_comunes",
+        "_art": "CUR 10.1.3.1, parrafo 2"
+      },
+      {
+        "id": "max_otros_usos_40",
+        "regla": "Hasta un cuarenta por ciento (40%) a otros usos",
+        "umbral": 0.4,
+        "base_textual": null,
+        "interpretacion": "base_porcentajes_sur",
+        "_art": "CUR 10.1.3.1 inc. b)"
+      },
+      {
+        "id": "fachada_activa_pb",
+        "regla": "Si destina superficie a otros usos, la planta baja debe contar con todas sus fachadas activas",
+        "_art": "CUR 10.1.3.1, parrafo 2"
+      },
+      {
+        "id": "registro_o_permiso",
+        "regla": "Haber obtenido el Registro en Etapa Proyecto y/o el Permiso de Ejecucion de Obra Civil para Obra Nueva",
+        "_art": "Dec. 129/25 Anexo I art. 6"
+      },
+      {
+        "id": "sin_inicio_obra_previo",
+        "regla": "No haber obtenido la aprobacion de la Declaracion de Inicio de Obra antes de solicitar la Consulta de Capacidad Emisora ADPS o el Certificado de CCA",
+        "_art": "Dec. 129/25 Anexo I art. 6"
+      }
+    ],
+    "exclusiones": {
+      "_art": "CUR 10.1.3.1, parrafo 3",
+      "lista": [
+        {
+          "id": "usab0",
+          "texto": "Unidades de Edificabilidad correspondientes a la U.S.A.B.0"
+        },
+        {
+          "id": "pasajes_ae26",
+          "texto": "Pasajes regulados por el art. 4.1.20 AE26 - Pasajes de la Ciudad del Anexo II"
+        },
+        {
+          "id": "ud_asimilables",
+          "texto": "Urbanizaciones Determinadas asimilables a las Unidades de Edificabilidad U.S.A.B.0"
+        },
+        {
+          "id": "equipamientos_especiales",
+          "texto": "Equipamientos Especiales (EE)"
+        },
+        {
+          "id": "urbanizaciones_futuras",
+          "texto": "Urbanizaciones Futuras (UF)"
+        }
+      ]
+    },
+    "condicion_emision": {
+      "regla": "Acreditar el AVO3 apto para la tramitacion del plano de mensura particular y division en Propiedad Horizontal. De oficio o a solicitud",
+      "_art": "Dec. 129/25 Anexo I art. 2 c) y d)"
+    }
+  },
+  "emisor_catalogado": {
+    "_art": "CUR 10.1.3.2",
+    "formula": "CCAPEC = SupC * IndProt * Ubi * Par",
+    "_art_formula": "CUR 10.1.3.2.2",
+    "tope": {
+      "regla": "CCAPEC debe ser siempre menor o igual a la SupC",
+      "_art": "CUR 10.1.3.2, parrafo 3, y 10.1.3.2.2"
+    },
+    "supC": {
+      "regla": "Superficie del inmueble catalogado declarada en la Constitucion del Estado Parcelario",
+      "texto_cur": "SupC: superficie intervenida en los Proyectos Emisores Catalogados (CUR 10.1.3.2.2)",
+      "_art": "Dec. 129/25 Anexo I art. 8"
+    },
+    "uso": {
+      "regla": "Se toma el uso actual del inmueble, no el original, segun tipologias arquitectonicas",
+      "_art": "Dec. 129/25 Anexo I art. 8",
+      "residencial": [
+        "Casa de patio central",
+        "Casa de medio patio (tipo chorizo)",
+        "Villa suburbana",
+        "Casa de medio jardin (casa lineal)",
+        "Palacio Residencial",
+        "Hotel Particulier",
+        "Petit Hotel",
+        "Casa vestibulo (casa cajon)",
+        "Chalet",
+        "Casa de altos",
+        "Viviendas de patio central",
+        "Viviendas pasaje",
+        "Viviendas en hilera",
+        "Departamentos en altura",
+        "Casas de chapa y madera"
+      ],
+      "no_residencial": [
+        "Culto",
+        "Escuela",
+        "Cine-teatro",
+        "Hospital",
+        "Industria",
+        "Ferrocarril",
+        "Usina",
+        "Mercado",
+        "Garaje"
+      ]
+    },
+    "ind_prot": {
+      "_art": "CUR 10.1.3.2.2, cuadro segun Fe de erratas 6776/LCBA/24 (BO 7049, 30/01/2025)",
+      "_ejes": [
+        "nivel_proteccion",
+        "uso",
+        "tipo_intervencion"
+      ],
+      "_orden_intervencion": [
+        "Conservacion y Restauracion",
+        "Conservacion y Restauracion; Readecuaciones tecnologicas",
+        "Conservacion y Restauracion; Readecuaciones tecnologicas; Rehabilitacion"
+      ],
+      "Cautelar": {
+        "residencial": [
+          0.2,
+          0.5,
+          0.7
+        ],
+        "no_residencial": [
+          0.1,
+          0.4,
+          0.6
+        ]
+      },
+      "Estructural": {
+        "residencial": [
+          0.3,
+          0.6,
+          0.8
+        ],
+        "no_residencial": [
+          0.2,
+          0.5,
+          0.7
+        ]
+      },
+      "Integral": {
+        "residencial": [
+          0.5,
+          0.7,
+          0.9
+        ],
+        "no_residencial": [
+          0.4,
+          0.6,
+          0.8
+        ]
+      },
+      "_vigencia": "Cuadro post fe de erratas 6776/LCBA/24, cotejado contra BO 7049 y t.c. 31/12/2024. Nunca usar una copia anterior al 30/01/2025."
+    },
+    "ubi": {
+      "_art": "CUR 10.1.3.2.2",
+      "singular": {
+        "valor": 0.9
+      },
+      "conjunto": {
+        "valor": 1.1
+      },
+      "Area de Proteccion Historica": {
+        "valor": 1.3
+      }
+    },
+    "par": {
+      "_art": "CUR 10.1.3.2.2",
+      "_nota": "Cupula, remate, patologias, entre otras",
+      "con_particularidad": {
+        "valor": 1.0
+      },
+      "sin_particularidad": {
+        "valor": 0.7
+      }
+    },
+    "reglas_adicionales": [
+      {
+        "id": "excepcion_microcentro",
+        "regla": "En el Poligono Microcentro (art. 10.13, Plano 10.1) se puede superar la superficie del Proyecto Emisor",
+        "_art": "CUR 10.1.3.2, parrafo 3"
+      },
+      {
+        "id": "tope_parcela_grande",
+        "regla": "En parcelas mayores a 5.000 m2 la CCA generada no puede superar el 10% de dicha superficie",
+        "umbral_m2": 5000,
+        "tope": 0.1,
+        "_art": "CUR 10.1.3.2, parrafo 8"
+      },
+      {
+        "id": "restriccion_ampliar",
+        "regla": "No puede materializarse ampliacion por cinco anios desde la emision del Aviso de Obra y/o Permiso de Ejecucion de Obra Civil del Proyecto Emisor; se registra por escritura publica",
+        "anios": 5,
+        "_art": "CUR 10.1.3.2, parrafo 6"
+      },
+      {
+        "id": "recupera_condicion",
+        "regla": "Cumplidos diez anios desde la emision del Aviso de Obra o Permiso de Ejecucion de Obra Civil, el proyecto puede adquirir nuevamente su condicion de emisor, siempre que se actualicen las condiciones de emision",
+        "anios": 10,
+        "_art": "CUR 10.1.3.2, parrafo 4"
+      },
+      {
+        "id": "cautelar_ampliado",
+        "regla": "No son emisores los catalogados Cautelar que hubieren materializado ampliacion de volumen, salvo que el proyecto implique la demolicion de los volumenes agregados",
+        "_art": "CUR 10.1.3.2, parrafo 7"
+      },
+      {
+        "id": "intervencion_total",
+        "regla": "Las obras de puesta integral en valor deben alcanzar al bien catalogado en su totalidad",
+        "_art": "Dec. 129/25 Anexo I art. 7"
+      }
+    ],
+    "condicion_emision": {
+      "regla": "Acreditar la finalizacion de las obras informadas",
+      "_art": "Dec. 129/25 Anexo I art. 2 d)"
+    }
+  },
+  "emisor_apev": {
+    "_art": "CUR 10.13",
+    "objeto": "Cesion de dominio al GCBA de parcelas de estacionamiento de una sola planta o lotes baldios para nuevos espacios verdes y/o parquizados de uso publico, dentro de los poligonos APEV",
+    "formula": "CCA = CapacidadConstructiva_EM_UE * factor_ejecucion",
+    "capacidad_base": {
+      "regla": "La CCA generada equivale a la capacidad constructiva de la parcela del Proyecto Emisor para la tipologia Entre Medianeras segun la Unidad de Edificabilidad en que se ubica",
+      "_art": "CUR 10.13",
+      "insumo": "Capacidad constructiva Entre Medianeras de la UE (Titulo 6 CUR), no extraida: se carga como dato"
+    },
+    "factor_ejecucion_espacio_verde": {
+      "valor": 1.2,
+      "regla": "Si el solicitante asume la ejecucion del espacio verde y/o parquizado",
+      "_art": "CUR 10.13"
+    },
+    "sup_min_parcela_m2": {
+      "valor": 600,
+      "_art": "CUR 10.13"
+    },
+    "condiciones_cesion": {
+      "regla": "Libre de deudas, totalmente desocupado, sin edificaciones, libre de inquilinos, intrusos u ocupantes, con remediacion ambiental finalizada cuando corresponda",
+      "_art": "CUR 10.13"
+    },
+    "prioridades": {
+      "_art": "CUR 10.13",
+      "lista": [
+        "Parcelas de esquina",
+        "Parcelas pasantes con al menos un frente de 15 m",
+        "Parcelas no pasantes con frente minimo de 23 m"
+      ]
+    },
+    "condicion_emision": {
+      "regla": "Escritura traslativa de dominio a favor del GCBA",
+      "_art": "Dec. 129/25 Anexo I arts. 10 y 11"
+    }
+  },
+  "receptoras": {
+    "_art": "CUR 10.1.4",
+    "reglas_generales": [
+      {
+        "id": "frentista_eje",
+        "regla": "Frentistas a los ejes y en los poligonos delimitados en el Plano 10.1 (el Dec. 129/25 art. 9 dice 'y/o' y exige Factibilidad aprobada)",
+        "_art": "CUR 10.1.4, parrafo 1; Dec. 129/25 Anexo I art. 9"
+      },
+      {
+        "id": "sobre_plano_limite",
+        "regla": "Los m2 de CCA son los que superan el plano limite de la Unidad de Edificabilidad o AEI, colocados en la volumetria admisible segun la tipologia",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "solo_cca_sobre_plano",
+        "regla": "La ejecucion de m2 por sobre el Plano Limite de la UE o AEI puede llevarse a cabo exclusivamente con m2 de CCA",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "condicionado_emisor",
+        "regla": "El aprovechamiento esta condicionado a la ejecucion de la obra del/los Proyecto/s Emisor/es",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "consulta",
+        "regla": "Los proyectos en Parcelas Receptoras requieren consulta al Organismo Competente",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "sin_basamento",
+        "regla": "No se permite basamento en ninguna tipologia",
+        "_art": "CUR 10.1.4.1"
+      },
+      {
+        "id": "linderos_catalogados",
+        "regla": "En parcelas linderas a bienes catalogados se consulta al Organismo Competente. Linderos con proteccion Integral, Estructural o Cautelar con grado maximo de intervencion 3 se consideran consolidados",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "capacidad_por_factibilidad",
+        "regla": "El Codigo no define capacidad receptora en m2: la Factibilidad aprueba lineamientos, volumetria y tipologia con la CCA necesaria",
+        "_art": "Dec. 129/25 Anexo I art. 2 e)"
+      }
+    ],
+    "exclusiones": [
+      {
+        "id": "catalogado",
+        "texto": "Parcelas con bienes catalogados",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "aloja_emisor",
+        "texto": "Parcelas en las cuales se presenten Proyectos Emisores",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "doble_condicion",
+        "texto": "Generacion y recepcion simultanea por una misma parcela",
+        "_art": "CUR 10.1.4"
+      },
+      {
+        "id": "convenio_urbanistico",
+        "texto": "Parcelas objeto de Convenio Urbanistico aprobado por la Legislatura",
+        "_art": "CUR 10.1, ultimo parrafo"
+      }
+    ],
+    "casos": {
+      "A.1": {
+        "frente_min_m": 25.0,
+        "frente_max_m": 34.0,
+        "frente_max_exclusivo": true,
+        "contexto": "Flanqueada por dos edificios Entre Medianeras consolidados",
+        "tipologia": "Entre Medianeras + Perimetro Libre retirado min 6 m de la Linea Oficial; cumplir art. 6.5.2.1.3",
+        "_art": "CUR 10.1.4.1.1",
+        "retiros": {
+          "linea_oficial_m": 6.0,
+          "por_encima_de": "plano_limite_ue",
+          "laterales": "separacion_6.5.2.1.3",
+          "_art": "CUR 10.1.4.1.1: a partir de la altura de la UE, volumen de Perimetro Libre retirado de la Linea Oficial como minimo 6 m; cumplir art. 6.5.2.1.3"
+        }
+      },
+      "A.2": {
+        "frente_min_m": 34.0,
+        "frente_max_m": null,
+        "contexto": "Flanqueada por dos edificios Entre Medianeras consolidados",
+        "tipologia": "Perimetro Libre + Perimetro Semilibre, separacion min 4 m (6 m si los paramentos se enfrentan)",
+        "_art": "CUR 10.1.4.1.1",
+        "retiros": {
+          "laterales": "separacion_6.5.2.1.3",
+          "separacion_psl_pl_m": 4.0,
+          "separacion_psl_pl_enfrentados_m": 6.0,
+          "por_encima_de": "plano_limite_ue",
+          "_art": "CUR 10.1.4.1.1 A.2 a) y b)"
+        }
+      },
+      "B": {
+        "frente_min_m": 20.0,
+        "frente_max_m": null,
+        "contexto": "Entre Medianeras de un lado, Perimetro Libre o Semilibre consolidado del otro",
+        "tipologia": "Perimetro Semilibre (arts. 6.5.3.2 y 6.5.3.3); por encima del plano del lindero, retiro 3 m de la LDP",
+        "tope_manzana": "Si el plano limite del eje supera el del edificio consolidado mas alto de la manzana, el volumen alcanza como maximo ese plano",
+        "_art": "CUR 10.1.4.1.2",
+        "retiros": {
+          "ldp_lindero_em_m": 3.0,
+          "por_encima_de": "plano_limite_lindero_em",
+          "_art": "CUR 10.1.4.1.2: por encima del plano limite del lindero consolidado, separandose 3 m de la Linea Divisoria de Parcela"
+        }
+      },
+      "C": {
+        "frente_min_m": 25.0,
+        "frente_max_m": null,
+        "contexto": "Entre dos edificios Perimetro Libre consolidados",
+        "tipologia": "Perimetro Libre segun art. 6.5.2.1.3; promediar Linea de Edificacion si los linderos difieren mas de 2 m",
+        "_art": "CUR 10.1.4.1.3",
+        "retiros": {
+          "laterales": "separacion_6.5.2.1.3",
+          "linea_edificacion": "promedio de los linderos si difieren mas de 2 m (no se dibuja: requiere datos de linderos)",
+          "por_encima_de": "plano_limite_ue",
+          "_art": "CUR 10.1.4.1.3 y 6.5.2.1.3"
+        }
+      }
+    },
+    "plano_limite_m": {
+      "_art": "CUR 10.1.4.2",
+      "_nota": "El 10.1.4.2 es esta tabla: columna A1 y columna A2, B y C. null = N/A. Tramos de cada eje en 3_territorio/territorio.json",
+      "Entorno Azopardo": {
+        "A.1": 60,
+        "A.2": 68,
+        "B": 68,
+        "C": 68
+      },
+      "Av. Acoyte": {
+        "A.1": 60,
+        "A.2": 68,
+        "B": 68,
+        "C": 68
+      },
+      "Av. Cabildo": {
+        "A.1": 60,
+        "A.2": null,
+        "B": null,
+        "C": null
+      },
+      "Av. Cordoba 1": {
+        "A.1": 40,
+        "A.2": null,
+        "B": null,
+        "C": null
+      },
+      "Av. Cordoba 2": {
+        "A.1": 40,
+        "A.2": null,
+        "B": null,
+        "C": null
+      },
+      "Av. Rivadavia 1": {
+        "A.1": 40,
+        "A.2": null,
+        "B": null,
+        "C": null
+      },
+      "Av. Rivadavia 2": {
+        "A.1": 50,
+        "A.2": null,
+        "B": null,
+        "C": null
+      },
+      "Av. Alberdi": {
+        "A.1": 40,
+        "A.2": null,
+        "B": null,
+        "C": null
+      }
+    },
+    "plano_limite_por_contexto": {
+      "regla": "Las parcelas frentistas a estas calles siguen el plano limite del entorno inmediato de implantacion (N/A para A1). Calles en 3_territorio",
+      "_art": "CUR 10.1.4.2"
+    },
+    "separacion_ejes_medianeros": {
+      "_art": "CUR 6.5.2.1.3 (sustituido por Ley 6.776 art. 63): separaciones minimas a los ejes medianeros de los edificios de Perimetro Libre",
+      "por_unidad_edificabilidad_m": {
+        "C.A.": 6.0,
+        "C.M.": 6.0,
+        "U.S.A.A.": 6.0,
+        "U.S.A.M.": 6.0,
+        "U.S.A.B.0": 4.0,
+        "U.S.A.B.1": 4.0,
+        "U.S.A.B.2": 4.0
+      },
+      "enfrentados_misma_parcela_m": 12.0,
+      "_nota": "La categoria de UE es dato declarado: no se infiere de las alturas del parcelario"
+    }
+  },
+  "ciclo_del_certificado": {
+    "_art": "Dec. 129/25 Anexo I",
+    "tramites": [
+      {
+        "id": "eval_emisor",
+        "nombre": "Evaluacion de CCA - Proyecto Emisor",
+        "obligatorio": false,
+        "vigencia_meses": 12,
+        "vigencia_desde": "notificacion del otorgamiento",
+        "efecto": "Estimacion de la CCA del proyecto emisor (arts. 10.1 y 10.13)",
+        "_art": "Dec. 129/25 Anexo I art. 2 a)"
+      },
+      {
+        "id": "eval_receptora",
+        "nombre": "Evaluacion de CCA - Parcela Receptora",
+        "obligatorio": false,
+        "vigencia_meses": 12,
+        "vigencia_desde": "notificacion del otorgamiento",
+        "efecto": "Viabilidad de la morfologia propuesta segun art. 10.1.4.1",
+        "_art": "Dec. 129/25 Anexo I art. 2 b)"
+      },
+      {
+        "id": "consulta_adps",
+        "nombre": "Consulta de Capacidad Emisora ADPS",
+        "obligatorio": null,
+        "vigencia_meses": null,
+        "requisito": "Registro en Etapa Proyecto aprobado por la DGROC (emisores ADPS)",
+        "efecto": "Determina la CCA que genera la propuesta del Proyecto Emisor (ADPS o catalogado)",
+        "vigencia_regla": "En ADPS, hasta la obtencion del AVO3 apto, que debe solicitarse en el plazo segun tipo de obra",
+        "_art": "Dec. 129/25 Anexo I art. 2 c)"
+      },
+      {
+        "id": "certificado",
+        "nombre": "Certificado de CCA",
+        "obligatorio": true,
+        "vigencia_meses": 12,
+        "vigencia_desde": "notificacion de la resolucion",
+        "efecto": "Certifica la CCA generada",
+        "_art": "Dec. 129/25 Anexo I art. 2 d)"
+      },
+      {
+        "id": "factibilidad",
+        "nombre": "Factibilidad de CCA - Parcela Receptora",
+        "obligatorio": true,
+        "vigencia_meses": null,
+        "vigencia_desde": "notificacion de la resolucion",
+        "efecto": "Aprueba lineamientos urbanisticos, volumetria y tipologia con la CCA necesaria. No resulta apto por si mismo para iniciar la obra",
+        "vigencia_regla": "Segun tipo de obra (plazos_por_envergadura)",
+        "_art": "Dec. 129/25 Anexo I art. 2 e)"
+      },
+      {
+        "id": "cert_parcela",
+        "nombre": "Certificado de CCA para Transferencia de Parcela a Parcela",
+        "obligatorio": null,
+        "vigencia_meses": null,
+        "efecto": "Tramite conjunto de ambos propietarios. No requiere Evaluacion ni Certificado previos",
+        "_art": "Dec. 129/25 Anexo I art. 2 f)"
+      },
+      {
+        "id": "cert_apev",
+        "nombre": "Certificado de CCA - APEV",
+        "obligatorio": null,
+        "vigencia_meses": 60,
+        "efecto": "Se emite luego de la escritura traslativa de dominio a favor del GCBA",
+        "_art": "Dec. 129/25 Anexo I art. 10"
+      }
+    ],
+    "nuevas_solicitudes": {
+      "regla": "Durante la vigencia de la Evaluacion, la Consulta, el Certificado o la Factibilidad no se pueden realizar nuevas solicitudes respecto de la misma parcela",
+      "_art": "Dec. 129/25 Anexo I art. 2 a) a e)"
+    },
+    "vigencia_certificado": {
+      "_art": "Dec. 129/25 Anexo I art. 2 d), Vigencia",
+      "base_meses": 12,
+      "base_desde": "notificacion de la resolucion",
+      "prorroga_meses": 6,
+      "prorroga_veces": 1,
+      "prorroga_condicion": "A peticion del solicitante de manera previa a su vencimiento",
+      "regimen_transitorio": {
+        "texto": "Para las obras iniciadas durante los anios 2025 y 2026, el plazo de vigencia sera de veinticuatro (24) meses.",
+        "anios": [
+          2025,
+          2026
+        ],
+        "meses": 24,
+        "interpretaciones": [
+          "transitorio_obra_de_referencia",
+          "transitorio_hito_inicio",
+          "transitorio_y_prorroga"
+        ]
+      }
+    },
+    "receptora_informada": {
+      "regla": "Durante la vigencia el solicitante debe informar la Parcela Receptora, que debe contar con Factibilidad aprobada e iniciar el Registro de Etapa Proyecto con la CCA dentro del plazo de vigencia. Una vez informada no se podra modificar",
+      "_art": "Dec. 129/25 Anexo I art. 2 d)"
+    },
+    "vencimiento_sin_receptora": {
+      "regla": "Transcurrido el plazo de vigencia sin haber informado la Parcela Receptora, se debe iniciar el tramite del C.C.C.A.D. conforme surja de la reglamentacion",
+      "_art": "Dec. 129/25 Anexo I art. 2 d)"
+    },
+    "perdida_validez": [
+      {
+        "id": "archivo_tramite_receptora",
+        "regla": "Incumplimiento de plazos de Registro en Etapa Proyecto o Permiso de la receptora con archivo de la tramitacion",
+        "_art": "Dec. 129/25 Anexo I art. 2 d), Particularidades"
+      },
+      {
+        "id": "desistimiento_receptora",
+        "regla": "El propietario de la receptora desiste y no finaliza la obra con CCA",
+        "_art": "Dec. 129/25 Anexo I art. 2 d), Particularidades"
+      }
+    ],
+    "transferencia": {
+      "regla": "El certificado puede transferirse entre particulares. La informa a la Subsecretaria el propietario del Proyecto Emisor y, en lo sucesivo, el transferente. No modifica el plazo de vigencia",
+      "_art": "Dec. 129/25 Anexo I art. 2 d), Particularidades"
+    },
+    "cambio_titular_emisor": {
+      "regla": "Si cambia el propietario del Proyecto Emisor se informa para actualizar el certificado. No modifica la vigencia",
+      "_art": "Dec. 129/25 Anexo I art. 2 d), Particularidades"
+    },
+    "reuso_parcela_a_parcela": {
+      "regla": "El certificado puede aplicarse sobre futuras solicitudes de Transferencia de Parcela a Parcela mientras no haya modificaciones sustanciales del proyecto",
+      "_art": "Dec. 129/25 Anexo I art. 2 d)"
+    },
+    "propietarios_distintos": {
+      "regla": "El Proyecto Emisor y la Parcela Receptora pueden ser de diferentes propietarios",
+      "_art": "Dec. 129/25 Anexo I art. 2 d) y f)"
+    },
+    "plazos_por_envergadura": {
+      "_art": "Dec. 129/25 Anexo I art. 2 c) (AVO3) y 2 e) (Factibilidad)",
+      "interpretacion": "envergadura_superficie",
+      "lista": [
+        {
+          "tipo": "Obra Menor",
+          "hasta_m2": 1000,
+          "meses": 18
+        },
+        {
+          "tipo": "Obra Media",
+          "hasta_m2": 5000,
+          "meses": 36
+        },
+        {
+          "tipo": "Obra Mayor",
+          "hasta_m2": null,
+          "meses": 60
+        }
+      ]
+    },
+    "condiciones_de_emision": {
+      "ADPS": {
+        "regla": "AVO3 apto para la tramitacion del plano de mensura particular y division en PH. De oficio o a solicitud",
+        "_art": "Dec. 129/25 Anexo I art. 2 c) y d)"
+      },
+      "Catalogados": {
+        "regla": "Acreditar la finalizacion de las obras informadas",
+        "_art": "Dec. 129/25 Anexo I art. 2 d)"
+      },
+      "APEV": {
+        "regla": "Escritura traslativa de dominio a favor del GCBA",
+        "_art": "Dec. 129/25 Anexo I arts. 10 y 11"
+      }
+    },
+    "inicio_de_obra": {
+      "_art": "Dec. 129/25 Anexo I art. 5",
+      "ADPS": "Aprobacion de la Declaracion de Inicio de Obra ante la DG de Fiscalizacion y Control de Obras",
+      "Catalogados": "Aprobacion de la Declaracion de Inicio de Obra ante la DG de Interpretacion Urbanistica o la DG de Fiscalizacion y Control de Obras, segun corresponda"
+    },
+    "hitos_parcela_a_parcela": {
+      "_art": "CUR 10.1.2.1",
+      "lista": [
+        {
+          "id": "inicio",
+          "regla": "Para iniciar la obra receptora se acredita el inicio de la obra emisora"
+        },
+        {
+          "id": "losa_pb",
+          "regla": "Para la inspeccion de losa sobre planta baja de la receptora se acredita la finalizacion del Proyecto Emisor Catalogado"
+        },
+        {
+          "id": "mamposteria",
+          "regla": "Para la inspeccion de mamposteria y terminaciones de la receptora se presenta conforme a obra y final de obra del emisor"
+        },
+        {
+          "id": "fin_obra",
+          "regla": "Para la mensura y PH y el final de la receptora se presenta conforme a obra y final de obra del emisor"
+        }
+      ]
+    },
+    "registro_en_permiso": {
+      "regla": "Se asienta en el Permiso de Obra de la receptora que esta asociada a un Proyecto Emisor",
+      "_art": "Dec. 129/25 Anexo I art. 9"
+    }
+  },
+  "interpretaciones": {
+    "_regla": "Donde la norma no resuelve, el motor aplica la opcion 'adoptada' y la muestra en la salida como interpretacion, con el texto y el articulo. Si el Organismo Competente aclara, se cambia 'adoptada' (o 'estado') aca y no se toca el registro, que guarda hechos.",
+    "transitorio_obra_de_referencia": {
+      "_art": "Dec. 129/25 Anexo I art. 2 d)",
+      "pregunta": "A que obra se refiere 'obras iniciadas durante los anios 2025 y 2026'",
+      "opciones": {
+        "emisora": "La obra del Proyecto Emisor",
+        "receptora": "La obra de la Parcela Receptora",
+        "cualquiera": "Cualquiera de las dos"
+      },
+      "adoptada": "emisora",
+      "fundamento": "El parrafo regula la vigencia del certificado que certifica la CCA del Proyecto Emisor",
+      "estado": "no_confirmada"
+    },
+    "transitorio_hito_inicio": {
+      "_art": "Dec. 129/25 Anexo I art. 5",
+      "pregunta": "Que hecho fecha el inicio de obra",
+      "opciones": {
+        "declaracion_inicio_obra": "Aprobacion de la Declaracion de Inicio de Obra (art. 5)",
+        "permiso_obra": "Emision del Permiso de Ejecucion de Obra Civil"
+      },
+      "adoptada": "declaracion_inicio_obra",
+      "fundamento": "El art. 5 es la unica definicion de inicio de obra del Anexo I, aunque esta dada para la transferencia parcela a parcela",
+      "estado": "no_confirmada"
+    },
+    "transitorio_y_prorroga": {
+      "_art": "Dec. 129/25 Anexo I art. 2 d)",
+      "pregunta": "La prorroga de 6 meses se suma a los 24 meses del regimen transitorio",
+      "opciones": {
+        "no_se_suma": "24 meses sin prorroga",
+        "se_suma": "24 + 6 meses"
+      },
+      "adoptada": "no_se_suma",
+      "fundamento": "El texto fija 24 meses sin mencionar prorroga; se toma el plazo menor por prudencia",
+      "estado": "no_confirmada"
+    },
+    "base_porcentajes_sur": {
+      "_art": "CUR 10.1.3.1, parrafo 2; Res. 98/26 art. 1",
+      "pregunta": "Sobre que superficie se miden el 60% de vivienda, el 30% de comunes y el 40% de otros usos",
+      "opciones": {
+        "superficie_edificable": "Superficie edificable de la parcela (texto del 60%)",
+        "superficie_proyectada": "Superficie proyectada sobre rasante sin balcones (Res. 98/26)",
+        "superficie_computable": "Suma de superficies computables",
+        "todas": "Evaluar con cada base disponible; indeterminado si difieren"
+      },
+      "adoptada": "todas",
+      "estado": "no_confirmada"
+    },
+    "efecto_exceso_comunes": {
+      "_art": "CUR 10.1.3.1, parrafo 2",
+      "pregunta": "Que pasa si los espacios comunes superan el 30%",
+      "opciones": {
+        "inadmisible": "El proyecto no es emisor",
+        "exceso_no_computa": "El exceso no computa como vivienda colectiva",
+        "mostrar_ambas": "Indeterminado; se muestran ambos resultados"
+      },
+      "adoptada": "mostrar_ambas",
+      "estado": "no_confirmada"
+    },
+    "envergadura_superficie": {
+      "_art": "Dec. 129/25 Anexo I art. 2 c) y e)",
+      "pregunta": "Que superficie define Obra Menor, Media o Mayor",
+      "opciones": {
+        "declarada": "La superficie de obra que declara el usuario"
+      },
+      "adoptada": "declarada",
+      "estado": "no_confirmada"
+    },
+    "transferencia_con_receptora_informada": {
+      "_art": "Dec. 129/25 Anexo I art. 2 d), Particularidades",
+      "pregunta": "Un certificado con receptora ya informada puede transferirse",
+      "opciones": {
+        "restringida_a_receptora": "Transferible, pero la receptora queda fija",
+        "no_transferible": "No transferible"
+      },
+      "adoptada": "restringida_a_receptora",
+      "fundamento": "La norma prohibe cambiar la receptora, no transferir el certificado",
+      "estado": "no_confirmada"
+    },
+    "vencido_con_receptora_sin_registro": {
+      "_art": "Dec. 129/25 Anexo I art. 2 d)",
+      "pregunta": "Que pasa si vence con receptora informada pero sin iniciar el Registro de Etapa Proyecto",
+      "opciones": {
+        "indeterminado": "La norma no lo dice",
+        "pierde_validez": "Pierde validez"
+      },
+      "adoptada": "indeterminado",
+      "estado": "no_confirmada"
+    }
+  },
+  "pendientes": [
+    "Geometria del Plano 10.1 (Anexo III): poligonos y ejes estan descriptos por calles en 3_territorio, sin geometria",
+    "Catalogo de Inmuebles Protegidos vigente (Anexo I con Leyes 6.920, 6.921, 6.922 y 6.985)",
+    "Capacidad constructiva Entre Medianeras por Unidad de Edificabilidad (Titulo 6 CUR), insumo de APEV",
+    "Reglamentacion del C.C.C.A.D. (diferida por el Anexo I)",
+    "Tabla de Valores de Incidencia del Suelo, insumo de la capa de valuacion",
+    "Texto completo de las Leyes 6.899, 6.920, 6.921, 6.922, 6.979 y 6.985 (cotejadas solo por ficha SIN)"
+  ],
+  "riesgos_de_la_extraccion": [
+    "Base de medicion de los porcentajes 60% / 30% / 40% del emisor Sur no fijada por el texto ni por la Res. 98/26 (ver interpretaciones.base_porcentajes_sur)",
+    "El catalogo cambio despues del t.c. 31/12/2024: la condicion de catalogado de una parcela debe verificarse contra el Anexo I vigente"
+  ]
+}
