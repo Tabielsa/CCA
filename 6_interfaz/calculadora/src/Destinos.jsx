@@ -1,7 +1,6 @@
 // "¿Hacia dónde?": receptora sin parcela elegida. Por eje, las parcelas candidatas del
 // índice. Todo es indeterminado: los linderos definen el caso y la Factibilidad fija la
 // capacidad. No se afirma que la cifra quepa.
-import { Icono } from "./marca.jsx";
 
 const fmt = (n, d = 0) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: d });
 
@@ -14,22 +13,18 @@ export default function Destinos({ destinos, cifra, onElegir }) {
         <h2>¿Hacia dónde?</h2>
         <div className="cifra">{total}<em>parcelas candidatas</em></div>
         <p className="rotulo">{cifra?.valor ? `Para ubicar ${fmt(cifra.valor)} m² de CCA` : "Sin cifra de CCA cargada"}</p>
-        <div className="veredicto ind"><b>Indeterminado</b><span>Los linderos definen el caso y la capacidad la fija la Factibilidad</span></div>
-        <p className="linea-procedencia">Frente medido sobre el parcelario y Plano 10.1 reconstruido, CUR 10.1.4.1 y 10.1.4.2. Elegí una parcela para evaluarla.</p>
+        <p className="linea-procedencia">Por frente y altura disponible. Si la cifra cabe lo define la Factibilidad (CUR 10.1.4). Elegí una para evaluarla.</p>
       </div>
-      <div className="aviso"><Icono.info />Son candidatas por frente y por altura disponible. No se sabe si la cifra cabe: el excedente que no entra en la envolvente no se acumula (CUR 10.1).</div>
 
       {destinos.map((d) => (
         <details key={d.eje} className="detalle destino" open={d.candidatas.length > 0 && d.candidatas.length <= 8}>
           <summary>
-            <span className="eje-nombre">{d.eje}<small>{d.tramo}</small></span>
+            <span className="eje-nombre" title={d.tramo}>{d.eje}</span>
             <span className="eje-n">{d.candidatas.length}</span>
           </summary>
           <div className="contenido">
             <p className="eje-resumen">
-              Casos con plano límite: {d.casos.join(", ")}, hasta {d.plano_limite_max_m} m. Frente mínimo {d.frente_min_m} m.
-              De {d.cuenta.total} parcelas frentistas: {d.candidatas.length} candidatas, {d.cuenta.frente_fuera_de_rango} con frente fuera de rango
-              {d.cuenta.sin_medir ? `, ${d.cuenta.sin_medir} sin frente medido` : ""}{d.cuenta.sin_envolvente ? `, ${d.cuenta.sin_envolvente} sin envolvente sobre la UE` : ""}.
+              Hasta {d.plano_limite_max_m} m, frente mínimo {d.frente_min_m} m. {d.candidatas.length} de {d.cuenta.total} frentistas.
             </p>
             {d.cuenta.sin_medir === d.cuenta.total && <p className="ayuda">No se pudo medir el frente de estas parcelas: elegí una por SMP y cargá el frente a mano.</p>}
             {d.candidatas.length > 0 && (

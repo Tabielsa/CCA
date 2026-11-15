@@ -6,11 +6,34 @@ const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 
 
 const art = (x) => x?._art;
 
-export function FormSur({ M, op, e, set, sug = {} }) {
+/**
+ * Situaciones poco frecuentes en un solo bloque. "Ninguna de estas" las declara todas en No;
+ * elegir una la declara en Si y el resto en No. Cada una sigue llegando al motor por separado.
+ *   items: [{ id, t, valor: true | false | undefined }]   elegir(id | "__ninguna" | undefined)
+ */
+function Raras({ titulo = "Situaciones poco frecuentes", nota, items, elegir, sug }) {
+  const elegida = items.find((x) => x.valor === true);
+  const actual = elegida ? elegida.id : items.every((x) => x.valor === false) ? "__ninguna" : undefined;
+  return (
+    <div className="bloque-raro">
+      <Sel etiqueta={titulo} nota={nota} valor={actual} set={elegir} sug={sug}
+        opciones={[{ v: "__ninguna", t: "Ninguna de estas" }, ...items.map((x) => ({ v: x.id, t: x.t }))]} />
+      {actual === undefined && <p className="ayuda">Casi nunca aplican. Si no aplica ninguna, elegí «Ninguna de estas».</p>}
+    </div>
+  );
+}
+
+export function FormSur({ M, op, e, set, sug = {}, res }) {
   const S = M.p.emisor_sur;
   const d = e.declaraciones ?? {};
-  const setD = (k) => (v) => set({ ...e, declaraciones: { ...d, [k]: v } });
+  const setDs = (cambios) => set({ ...e, declaraciones: { ...d, ...cambios } });
+  const setD = (k) => (v) => setDs({ [k]: v });
   const A = Object.fromEntries(S.admisibilidad.map((a) => [a.id, a]));
+  // Tres preguntas reales en lugar de siete interruptores
+  const obra = d.obra_nueva === false ? "no_nueva" : d.obra_nueva && d.agota_capacidad ? "agota" : d.obra_nueva && d.agota_capacidad === false ? "no_agota" : undefined;
+  const tramite = d.inicio_obra_aprobado_previo === true ? "con_inicio" : d.registro_o_permiso === false ? "sin_registro" : d.registro_o_permiso && d.inicio_obra_aprobado_previo === false ? "con_registro" : undefined;
+  const fachada = res?.restricciones?.find((x) => x.id === "fachada_activa_pb");
+  const zonaSug = sug["declaraciones.zona_excluida"];
   return (
     <>
       <h3>Localización</h3>
@@ -25,15 +48,24 @@ export function FormSur({ M, op, e, set, sug = {} }) {
         <Num key={b.id} etiqueta={b.etiqueta} nota={b._art} valor={e.superficies?.[b.id]} unidad="m²"
           set={(v) => set({ ...e, superficies: { ...(e.superficies ?? {}), [b.id]: v } })} />
       ))}
-      <h3>Admisibilidad declarada</h3>
-      <Tri etiqueta={A.obra_nueva.regla} nota={A.obra_nueva._art} valor={d.obra_nueva} set={setD("obra_nueva")} />
-      <Tri etiqueta={A.agotar_capacidad.regla} nota={A.agotar_capacidad._art} valor={d.agota_capacidad} set={setD("agota_capacidad")} />
-      <Tri etiqueta={A.registro_o_permiso.regla} nota={A.registro_o_permiso._art} valor={d.registro_o_permiso} set={setD("registro_o_permiso")} />
-      <Tri etiqueta="Tiene aprobada la Declaración de Inicio de Obra antes de la Consulta o el Certificado" nota={A.sin_inicio_obra_previo._art} valor={d.inicio_obra_aprobado_previo} set={setD("inicio_obra_aprobado_previo")} />
-      <Tri etiqueta={A.fachada_activa_pb.regla} nota={A.fachada_activa_pb._art} valor={d.fachada_activa_pb} set={setD("fachada_activa_pb")} />
-      <Sel etiqueta="Zona excluida" nota={S.exclusiones._art} valor={d.zona_excluida === false ? "__no" : d.zona_excluida} set={(v) => setD("zona_excluida")(v === "__no" ? false : v)}
-        opciones={[{ v: "__no", t: "Fuera de las exclusiones" }, ...S.exclusiones.lista.map((x) => ({ v: x.id, t: x.texto }))]} sug={sug["declaraciones.zona_excluida"]} />
-      <Tri etiqueta="Parcela objeto de Convenio Urbanístico" nota="CUR 10.1" valor={d.convenio_urbanistico} set={setD("convenio_urbanistico")} />
+      <h3>El proyecto</h3>
+      <Sel etiqueta="¿Es obra nueva y agota su capacidad constructiva?" nota={A.obra_nueva._art} valor={obra}
+        set={(v) => setDs(v === "agota" ? { obra_nueva: true, agota_capacidad: true } : v === "no_agota" ? { obra_nueva: true, agota_capacidad: false } : v === "no_nueva" ? { obra_nueva: false, agota_capacidad: undefined } : { obra_nueva: undefined, agota_capacidad: undefined })}
+        opciones={[{ v: "agota", t: "Sí, obra nueva que agota la capacidad" }, { v: "no_agota", t: "Obra nueva que no agota la capacidad" }, { v: "no_nueva", t: "No es obra nueva" }]} />
+      <Sel etiqueta="¿En qué punto está el trámite de obra?" nota={A.registro_o_permiso._art} valor={tramite}
+        set={(v) => setDs(v === "con_registro" ? { registro_o_permiso: true, inicio_obra_aprobado_previo: false } : v === "con_inicio" ? { inicio_obra_aprobado_previo: true } : v === "sin_registro" ? { registro_o_permiso: false, inicio_obra_aprobado_previo: undefined } : { registro_o_permiso: undefined, inicio_obra_aprobado_previo: undefined })}
+        opciones={[{ v: "con_registro", t: "Con Registro en Etapa Proyecto o Permiso, sin Inicio de Obra aprobado" }, { v: "con_inicio", t: "Ya tiene aprobada la Declaración de Inicio de Obra" }, { v: "sin_registro", t: "Todavía sin Registro ni Permiso" }]} />
+      {fachada && fachada.estado !== "no_aplica" && (
+        <Tri etiqueta="¿La planta baja tiene todas sus fachadas activas?" nota={A.fachada_activa_pb._art + ": porque destina superficie a otros usos"} valor={d.fachada_activa_pb} set={setD("fachada_activa_pb")} />
+      )}
+      <Raras nota={S.exclusiones._art + " y CUR 10.1"} sug={zonaSug && typeof zonaSug.valor === "string" ? zonaSug : undefined}
+        items={[
+          ...S.exclusiones.lista.map((x) => ({ id: x.id, t: x.texto, valor: d.zona_excluida === undefined ? undefined : d.zona_excluida === x.id })),
+          { id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: d.convenio_urbanistico },
+        ]}
+        elegir={(v) => setDs(v === undefined ? { zona_excluida: undefined, convenio_urbanistico: undefined }
+          : v === "__ninguna" ? { zona_excluida: false, convenio_urbanistico: false }
+          : v === "convenio" ? { zona_excluida: false, convenio_urbanistico: true } : { zona_excluida: v, convenio_urbanistico: false })} />
     </>
   );
 }
@@ -88,7 +120,8 @@ export function FormCatalogado({ M, op, e, set, sug = {} }) {
       )}
       <Texto etiqueta="Emision previa: fecha de AVO o permiso" nota="CUR 10.1.3.2, recupera a los 10 años" ph="AAAA-MM-DD" valor={e.emision_previa?.fecha_aviso_o_permiso}
         set={(v) => set({ ...e, emision_previa: v ? { fecha_aviso_o_permiso: v } : undefined })} />
-      <Tri etiqueta="Parcela objeto de Convenio Urbanístico" nota="CUR 10.1" valor={e.convenio_urbanistico} set={(v) => set({ ...e, convenio_urbanistico: v })} />
+      <Raras nota="CUR 10.1" items={[{ id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: e.convenio_urbanistico }]}
+        elegir={(v) => set({ ...e, convenio_urbanistico: v === undefined ? undefined : v === "convenio" })} />
     </>
   );
 }
@@ -109,7 +142,8 @@ export function FormApev({ M, op, e, set, sug = {} }) {
       <Tri etiqueta="El solicitante ejecuta el espacio verde" nota={A.factor_ejecucion_espacio_verde._art + ", factor " + A.factor_ejecucion_espacio_verde.valor} valor={e.solicitante_ejecuta_espacio_verde}
         set={(v) => set({ ...e, solicitante_ejecuta_espacio_verde: v })} />
       <Sel etiqueta="Característica prioritaria" nota={A.prioridades._art} valor={e.prioridad} set={(v) => set({ ...e, prioridad: v })} opciones={A.prioridades.lista} vacio="Ninguna" />
-      <Tri etiqueta="Parcela objeto de Convenio Urbanístico" nota="CUR 10.1" valor={e.convenio_urbanistico} set={(v) => set({ ...e, convenio_urbanistico: v })} />
+      <Raras nota="CUR 10.1" items={[{ id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: e.convenio_urbanistico }]}
+        elegir={(v) => set({ ...e, convenio_urbanistico: v === undefined ? undefined : v === "convenio" })} />
     </>
   );
 }
@@ -217,9 +251,12 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
       <Texto etiqueta="Lindero catalogado (nivel)" nota="CUR 10.1.4: requiere consulta" valor={e.lindero_catalogado} set={(v) => set({ ...e, lindero_catalogado: v })} ph="Integral, Estructural, Cautelar" />
       <h3>Exclusiones</h3>
       <Tri etiqueta="Tiene bienes catalogados" nota="CUR 10.1.4" valor={ex.tiene_catalogado} set={setX("tiene_catalogado")} sug={sug["exclusiones.tiene_catalogado"]} />
-      <Tri etiqueta="Aloja un proyecto emisor" valor={ex.aloja_emisor} set={setX("aloja_emisor")} />
-      <Tri etiqueta="Emitiría y recibiría CCA a la vez" valor={ex.emite_y_recibe} set={setX("emite_y_recibe")} />
-      <Tri etiqueta="Objeto de Convenio Urbanístico" valor={ex.convenio_urbanistico} set={setX("convenio_urbanistico")} />
+      <Raras nota="CUR 10.1.4 y 10.1" items={[
+          { id: "aloja_emisor", t: "Aloja un proyecto emisor", valor: ex.aloja_emisor },
+          { id: "emite_y_recibe", t: "Emitiría y recibiría CCA a la vez", valor: ex.emite_y_recibe },
+          { id: "convenio_urbanistico", t: "Objeto de Convenio Urbanístico", valor: ex.convenio_urbanistico },
+        ]}
+        elegir={(v) => set({ ...e, exclusiones: { ...ex, ...Object.fromEntries(["aloja_emisor", "emite_y_recibe", "convenio_urbanistico"].map((k) => [k, v === undefined ? undefined : v === k])) } })} />
     </>
   );
 }

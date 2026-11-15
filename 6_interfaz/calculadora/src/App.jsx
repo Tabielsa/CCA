@@ -10,7 +10,7 @@ import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sug
 import Destinos from "./Destinos.jsx";
 import { verificarContiguidad, linderasSobreEje } from "@proyecto/3_territorio/englobamiento.js";
 import { destinosPorEje } from "@proyecto/motor/index.js";
-import { leerRecientes, sumarReciente, leerEnlace, escribirEnlace } from "./recientes.js";
+import { leerRecientes, sumarReciente, leerEnlace, escribirEnlace, armarEnlace } from "./recientes.js";
 import { pareceDireccion } from "./direcciones.js";
 
 const REGIMENES = {
@@ -73,6 +73,7 @@ export default function App() {
   const [ultimoEmisor, setUltimoEmisor] = useState(null);
   const [foco, setFoco] = useState(null);
   const [recientes, setRecientes] = useState(leerRecientes);
+  const [recibido, setRecibido] = useState(null);   // calculo abierto desde un enlace
 
   useEffect(() => { cargarModelo().then(setM).catch((e) => setErrorCarga(String(e))); cargarVisor().then(setVisor).catch(() => setVisor(null)); }, []);
   // Elegir una parcela (mapa, enlace o recientes) y abrir la calculadora en el regimen indicado
@@ -81,8 +82,15 @@ export default function App() {
     if (v === "rec") setLado("receptor"); else { setLado("emisor"); setRegEmisor(v); }
     setVista("calculadora");
   };
-  // Enlace compartible #p=SMP&v=regimen: se lee al abrir
-  useEffect(() => { const { smp: s, via: v } = leerEnlace(); if (s) abrir(s, REGIMENES[v] ? v : "rec"); }, []);
+  // Enlace del calculo: #p=SMP&v=regimen&d=entradas&h=huella. Se lee al abrir y reproduce el calculo
+  useEffect(() => {
+    const L = leerEnlace();
+    const v = REGIMENES[L.via] ? L.via : "rec";
+    if (!L.smp && !L.datos) return;
+    setEntradas((x) => ({ ...x, [v]: { ...INICIAL[v], ...(L.datos ?? {}), parcela: { ...(L.datos?.parcela ?? {}), smp: L.smp ?? undefined } } }));
+    if (v === "rec") setLado("receptor"); else { setLado("emisor"); setRegEmisor(v); }
+    if (L.datos || L.error) setRecibido({ via: v, huella: L.huella, error: L.error });
+  }, []);
   const verEnMapa = (s) => { setFoco(s); setVista("mapa"); };
   const op = useMemo(() => (M ? opciones(M) : null), [M]);
 
@@ -92,12 +100,10 @@ export default function App() {
   const set = (nuevo) => setEntradas({ ...entradas, [via]: nuevo });
   const smp = e.parcela?.smp;
   const smpNorm = M?.normalizarSMP?.(smp);
-  // El enlace y los recientes siguen a la parcela elegida en la calculadora
-  useEffect(() => {
-    if (!M) return;
-    escribirEnlace(smpNorm, smpNorm ? via : null);
-    if (smpNorm && M.parcela(smpNorm)) setRecientes(sumarReciente(smpNorm));
-  }, [M, smpNorm, via]);
+  // El enlace sigue al calculo (parcela, regimen y todo lo declarado); los recientes, a la parcela
+  const enlace = useMemo(() => (M ? armarEnlace({ smp: smpNorm, via, e, huella: M.version.params.sha256 }) : ""), [M, smpNorm, via, e]);
+  useEffect(() => { if (M) escribirEnlace(smpNorm || enlace.includes("d=") ? enlace : ""); }, [M, enlace]);
+  useEffect(() => { if (M && smpNorm && M.parcela(smpNorm)) setRecientes(sumarReciente(smpNorm)); }, [M, smpNorm]);
 
   // Lo que va al motor: lo cargado por el usuario y, donde no hay, lo que sugiere la interfaz
   // Englobamiento: la contiguidad se verifica con la geometria del parcelario (capa 3)
@@ -171,8 +177,9 @@ export default function App() {
                   <label><Icono.pin className="ico" />Parcela<span className="art">SMP (por ejemplo 045-086-009) o dirección (Av. Cabildo 1996)</span></label>
                   <div className="control">
                     <input type="text" value={smp ?? ""} placeholder="000-000-000" aria-label="SMP"
-                      onChange={(x) => set({ ...e, parcela: { ...e.parcela, smp: x.target.value.trim() || undefined } })}
-                      onBlur={(x) => { const v = x.target.value.trim(); const n = M.normalizarSMP?.(v); if (n && n !== v) set({ ...e, parcela: { ...e.parcela, smp: n } }); }} />
+                      onChange={(x) => set({ ...e, parcela: { ...e.parcela, smp: x.target.value === "" ? undefined : x.target.value } })}
+                      onBlur={(x) => { const v = x.target.value.trim(); const n = M.normalizarSMP?.(v); if (n && n !== x.target.value) set({ ...e, parcela: { ...e.parcela, smp: n } }); else if (v !== x.target.value) set({ ...e, parcela: { ...e.parcela, smp: v || undefined } }); }}
+                      onKeyDown={(x) => { if (x.key === "Enter") { const v = x.target.value.trim(); if (!M.normalizarSMP?.(v) && pareceDireccion(v) && visor) verEnMapa(v); } }} />
                   </div>
                 </div>
                 {!smp && recientes.length > 0 && (
@@ -198,10 +205,11 @@ export default function App() {
                   </div>
                 )}
 
-                <R.F M={M} op={op} e={e} set={set} sug={sug} cifra={cifra} traspaso={traspaso} ejes={ejes}
+                <R.F M={M} op={op} e={e} set={set} sug={sug} cifra={cifra} traspaso={traspaso} ejes={ejes} res={resultado}
                   englobe={via === "rec" ? { contiguidad, linderas: visor && smp ? linderasSobreEje(visor.receptoras.features, [smp, ...englobe], M.parcela(smp)?.poligono_receptor ?? M.parcela(smp)?.ejes?.[0]) : [] } : null} />
               </section>
-              {destinos ? <Destinos destinos={destinos} cifra={cifra} onElegir={elegirDestino} /> : <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} />}
+              {destinos ? <Destinos destinos={destinos} cifra={cifra} onElegir={elegirDestino} /> : <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} enlace={enlace}
+                recibido={recibido?.via === via ? recibido : null} onCerrarRecibido={() => setRecibido(null)} />}
             </div>
           </>
         )}

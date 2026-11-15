@@ -2,7 +2,8 @@
 // Las validaciones que fallan (no cumple, indeterminado) quedan siempre a la vista:
 // son las que cambian la respuesta. Las que pasan se resumen. El desglose va plegado.
 import { Icono } from "./marca.jsx";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
+import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
 import { partirChequeos, lineaProcedencia } from "./flujo.js";
 
@@ -20,22 +21,102 @@ const TERR = {
 const NOMBRE_ESTADO = { no_cumple: "No cumple", indeterminado: "Indeterminado", aplicada: "Tope aplicado", cumple: "Cumple", informativa: "Informativa", no_aplica: "No aplica" };
 const fmt = (n, d = 0) => (n === null || n === undefined ? "s/d" : Number(n).toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
-function Chequeo({ x }) {
+function Chequeo({ x, sinEstado = false }) {
   return (
-    <div className={"cond " + x.estado}>
-      <i>{NOMBRE_ESTADO[x.estado]}</i>
-      <div><p>{x.regla}</p>{(x.detalle || x._art) && <small>{[x.detalle, x._art].filter(Boolean).join(". ")}</small>}</div>
+    <div className={"cond " + x.estado + (sinEstado ? " sin-estado" : "")}>
+      {!sinEstado && <i>{NOMBRE_ESTADO[x.estado]}</i>}
+      <div>
+        <p>{x.regla}</p>
+        {x.detalle && x.detalle !== "Sin declarar" && <small>{x.detalle}</small>}
+        {x._art && <span className="art-cond">{x._art}</span>}
+      </div>
     </div>
   );
 }
 
-export default function Resultado({ r, error, visor, M, cifra }) {
+// "Falta definir" con las mismas preguntas que el formulario: las condiciones que se
+// responden juntas van en un solo renglon. Lo que no cumple se muestra siempre por separado.
+const GRUPOS = [
+  { t: "¿Es obra nueva y agota su capacidad?", ids: ["obra_nueva", "agotar_capacidad"] },
+  { t: "¿En qué punto está el trámite de obra?", ids: ["registro_o_permiso", "sin_inicio_obra_previo"] },
+  { t: "Superficies: 60 % vivienda, hasta 30 % comunes y 40 % otros usos", ids: ["min_vivienda_60", "max_comunes_30", "max_otros_usos_40"] },
+  { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
+];
+function agrupar(lista) {
+  const out = [], usados = new Set();
+  for (const x of lista) {
+    if (usados.has(x)) continue;
+    const g = GRUPOS.find((g) => g.ids.includes(x.id));
+    const miembros = g ? lista.filter((y) => g.ids.includes(y.id)) : [];
+    if (g && miembros.length > 1) {
+      miembros.forEach((y) => usados.add(y));
+      out.push({ id: g.t, estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones sin declarar`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
+    } else { usados.add(x); out.push(x); }
+  }
+  return out;
+}
+
+const fmtTxt = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
+/** Resumen en texto para mandar junto con el enlace. */
+function textoResultado(r, vt) {
+  const cifra = r.regimen === "parcela_receptora"
+    ? (r.envolvente.casos.find((c) => c.habilitado) ? `plano límite de ${r.envolvente.casos.find((c) => c.habilitado).plano_limite_efectivo_m} m` : "sin caso receptor")
+    : (r.resultado_m2 === null ? "sin m² de CCA" : `${fmtTxt(r.resultado_m2)} m² de CCA`);
+  return `Parcela ${r.parcela?.smp ?? "sin SMP"}: ${cifra}. ${vt}, estimación de gabinete.`;
+}
+
+/** El enlace como funcion: pasar el calculo o pedir lo que falta a quien tiene el dato. */
+function Pasar({ r, vt, enlace, fallan }) {
+  const [hecho, setHecho] = useState(null);
+  if (!enlace) return null;
+  const url = urlCompleta(enlace);
+  const faltan = agrupar(fallan.filter((x) => x.estado === "indeterminado"));
+  const enviar = async (texto, clave) => {
+    const completo = `${texto}\n${url}`;
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Motor CCA", text: texto, url });
+      else await navigator.clipboard.writeText(completo);
+      setHecho(clave);
+    } catch { setHecho(null); }
+  };
+  const pedido = `Para estimar la CCA de la parcela ${r.parcela?.smp ?? ""} falta confirmar:\n${faltan.map((x) => `- ${x.regla}`).join("\n")}\nCompletalo en el enlace y devolvémelo:`;
+  return (
+    <div className="pasar">
+      <h3>Pasar este cálculo</h3>
+      <p>El enlace lleva la parcela y todo lo declarado: quien lo abre ve este mismo cálculo y puede completarlo.</p>
+      <div className="acciones">
+        {faltan.length > 0 && <button type="button" className="primario" onClick={() => enviar(pedido, "pedido")}>{hecho === "pedido" ? "Pedido copiado" : `Pedir ${faltan.length === 1 ? "el dato que falta" : `los ${faltan.length} datos que faltan`}`}</button>}
+        <button type="button" onClick={() => enviar(textoResultado(r, vt), "resultado")}>{hecho === "resultado" ? "Resultado copiado" : "Mandar el resultado"}</button>
+        <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(url); setHecho("enlace"); } catch { /* sin portapapeles */ } }}>{hecho === "enlace" ? "Enlace copiado" : "Copiar enlace"}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Aviso al abrir un calculo recibido por enlace. */
+function Recibido({ recibido, M, onCerrar }) {
+  if (!recibido) return null;
+  const otraVersion = recibido.huella && M.version.params.sha256 && !M.version.params.sha256.startsWith(recibido.huella);
+  return (
+    <div className="recibido">
+      <b>Cálculo recibido por enlace</b>
+      <span>Lo declarado viene de quien lo armó. Revisalo, completá lo que falta y pasalo de vuelta.</span>
+      {otraVersion && <span className="alerta">Se armó con otra versión de los parámetros ({recibido.huella}): el resultado puede no coincidir con el original.</span>}
+      {recibido.error && <span className="alerta">{recibido.error}</span>}
+      <button type="button" onClick={onCerrar}>Entendido</button>
+    </div>
+  );
+}
+
+export default function Resultado({ r, error, visor, M, cifra, enlace, recibido, onCerrarRecibido }) {
   if (error) return <section className="resultado"><div className="box"><h2>Resultado</h2><p className="falta">{error}</p></div></section>;
   if (!r) return <section className="resultado"><div className="box"><h2>Resultado</h2></div></section>;
 
   const [vt, vc] = VAL[r.validacion.estado];
   const esRec = r.regimen === "parcela_receptora";
   const { fallan, pasan, otras } = partirChequeos(r);
+  const nFilas = fallan.filter((x) => x.estado !== "indeterminado").length + agrupar(fallan.filter((x) => x.estado === "indeterminado")).length;
   const hab = esRec ? r.envolvente.casos.filter((c) => c.habilitado) : [];
   const descargar = () => {
     const a = document.createElement("a");
@@ -46,6 +127,7 @@ export default function Resultado({ r, error, visor, M, cifra }) {
 
   return (
     <section className="resultado">
+      <Recibido recibido={recibido} M={M} onCerrar={onCerrarRecibido} />
       {/* ---------- box unico ---------- */}
       <div className={"box " + vc}>
         <h2>Resultado</h2>
@@ -63,7 +145,7 @@ export default function Resultado({ r, error, visor, M, cifra }) {
         )}
         <div className={"veredicto " + vc}>
           <b>{vt}</b>
-          <span>{fallan.length ? `${fallan.length} ${fallan.length === 1 ? "condición define" : "condiciones definen"} la respuesta` : "Ninguna condición en contra"}</span>
+          <span>{nFilas ? `${nFilas} ${nFilas === 1 ? "punto define" : "puntos definen"} la respuesta` : "Ninguna condición en contra"}</span>
         </div>
         <p className="linea-procedencia">{lineaProcedencia(r, cifra)}</p>
       </div>
@@ -71,10 +153,21 @@ export default function Resultado({ r, error, visor, M, cifra }) {
       {/* ---------- lo que falla: siempre visible ---------- */}
       {fallan.length > 0 && (
         <div className="fallan">
-          <h3>Lo que define la respuesta</h3>
-          {fallan.map((x, i) => <Chequeo key={i} x={x} />)}
+          {[["no_cumple", "No cumple"], ["indeterminado", "Falta definir"], ["aplicada", "Tope aplicado"]].map(([k, t]) => {
+            const g0 = fallan.filter((x) => x.estado === k);
+            const g = k === "indeterminado" ? agrupar(g0) : g0;
+            return g.length > 0 && (
+              <div key={k} className={"grupo " + k}>
+                <h3>{t}<span>{g.length}</span></h3>
+                {g.map((x, i) => <Chequeo key={i} x={x} sinEstado />)}
+              </div>
+            );
+          })}
+          {fallan.filter((x) => !["no_cumple", "indeterminado", "aplicada"].includes(x.estado)).map((x, i) => <Chequeo key={"o" + i} x={x} />)}
         </div>
       )}
+
+      <Pasar r={r} vt={vt} enlace={enlace} fallan={fallan} />
 
       {/* ---------- lo que pasa: resumido ---------- */}
       <details className="detalle pasan">

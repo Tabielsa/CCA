@@ -14,12 +14,49 @@ export function sumarReciente(smp) {
   return l;
 }
 
-/** Enlace compartible: #p=SMP&v=rec|sur|cat|apev */
+// ---------------------------------------------------------------- enlace del calculo
+// El enlace es la unidad de intercambio entre personas: lleva la parcela, el regimen,
+// todo lo declarado y la huella de los parametros con que se calculo.
+//   #p=SMP&v=rec|sur|cat|apev&d=<entradas en base64url>&h=<huella de parametros, 8>
+
+const aB64 = (txt) => btoa(String.fromCharCode(...new TextEncoder().encode(txt))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deB64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
+
+/** Entradas sin la parcela (va en p) ni campos vacios. */
+function compactar(e) {
+  const { parcela = {}, ...resto } = e ?? {};
+  const { smp, ...par } = parcela;
+  const limpio = (o) => {
+    if (Array.isArray(o)) return o;
+    if (o && typeof o === "object") {
+      const r = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, limpio(v)]).filter(([, v]) => v !== undefined && !(v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length)));
+      return Object.keys(r).length ? r : undefined;
+    }
+    return o;
+  };
+  return limpio({ ...resto, parcela: Object.keys(par).length ? par : undefined }) ?? {};
+}
+
+export function armarEnlace({ smp, via, e, huella }) {
+  const q = new URLSearchParams();
+  if (smp) q.set("p", smp);
+  if (via) q.set("v", via);
+  const d = compactar(e);
+  if (Object.keys(d).length) q.set("d", aB64(JSON.stringify(d)));
+  if (huella) q.set("h", huella.slice(0, 8));
+  return q.toString();
+}
+
 export function leerEnlace() {
   const q = new URLSearchParams(location.hash.replace(/^#/, ""));
-  return { smp: q.get("p") || null, via: q.get("v") || null };
+  let datos = null, error = null;
+  if (q.get("d")) { try { datos = JSON.parse(deB64(q.get("d"))); } catch { error = "El enlace trae datos que no se pueden leer: se abre solo la parcela."; } }
+  return { smp: q.get("p") || null, via: q.get("v") || null, datos, huella: q.get("h") || null, error };
 }
-export function escribirEnlace(smp, via) {
-  const h = smp ? `#p=${encodeURIComponent(smp)}${via ? `&v=${via}` : ""}` : "";
+
+export function escribirEnlace(hash) {
+  const h = hash ? `#${hash}` : "";
   if (location.hash !== h) history.replaceState(null, "", h || location.pathname + location.search);
 }
+
+export const urlCompleta = (hash) => `${location.origin}${location.pathname}#${hash}`;
