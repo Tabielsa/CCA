@@ -10,6 +10,13 @@
   "fecha_publicacion": "2025-05-14",
   "fecha_publicacion_nota": "Last-Modified del archivo en el servidor de BA Data, mismo tamaño que la copia descargada.",
   "fecha_descarga": "2026-11-13",
+  "verificaciones": [
+    {
+      "fecha": "2026-12-11",
+      "resultado": "Sin cambios. El zip conserva Last-Modified 14/05/2025 y pesa 78.949.924 bytes. Los nueve recursos del dataset siguen fechados el 14/05/2025. La fecha del 25/11/2026 que muestra la página es la última modificación de la ficha (metadata_modified), no de los archivos. No se volvió a descargar el zip para comparar el sha256.",
+      "titulo_recursos": "Los recursos se titulan 'Código Urbanístico actualizado al 31 de diciembre de 2024'. No se toma como fecha de corte del parcelario: indica a qué texto consolidado del Código corresponden los atributos (el mismo t.c. 31/12/2024 que usa el motor), no hasta cuándo están cargadas las subdivisiones y los englobamientos. fecha_corte sigue en null."
+    }
+  ],
   "limitacion": "Las parcelas se subdividen y se engloban. Lo que se subdividió o unificó después de la fecha del archivo no está: una parcela nueva no se encuentra y una que ya no existe puede seguir apareciendo. Que una parcela figure no prueba que exista así hoy: verificarlo con el certificado de información catastral.",
   "indice_incluye_catalogados": true,
   "contenido_indice": "parcelas_cca.csv trae toda parcela con algun atributo del Plano 10.1 reconstruido y, desde L9 (15/11/2026), todas las que el parcelario marca como catalogadas, en cualquier lugar de la Ciudad."
