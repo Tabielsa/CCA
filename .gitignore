@@ -3,6 +3,8 @@ node_modules/
 6_interfaz/calculadora/dist/
 # Copia generada del worker de MapLibre (se regenera en predev/prebuild)
 6_interfaz/calculadora/public/maplibre/
+# Esquema del Inicio (lo genera generar-esquema.mjs en predev/prebuild)
+6_interfaz/calculadora/src/esquema.gen.json
 
 # Configuracion local de Claude Code
 .claude/settings.local.json

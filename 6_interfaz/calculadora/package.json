@@ -6,8 +6,8 @@
   "description": "Etapa 5: calculadora de CCA. Consume motor/index.js; no calcula por su cuenta.",
   "scripts": {
     "copiar-worker": "node copiar-worker.mjs",
-    "predev": "node copiar-worker.mjs",
-    "prebuild": "node copiar-worker.mjs",
+    "predev": "node copiar-worker.mjs && node generar-esquema.mjs",
+    "prebuild": "node copiar-worker.mjs && node generar-esquema.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

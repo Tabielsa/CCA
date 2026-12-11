@@ -127,3 +127,53 @@ test("L9: un SMP que no figura en el indice da el indicio de no catalogado, no u
   assert.equal(restr(r, "catalogado_indicio")?.estado, "indeterminado");
   assert.match(restr(r, "catalogado_indicio").detalle, /no figura entre las parcelas catalogadas/);
 });
+
+// ---------------- recorridos de punta a punta (etapa 5.1, paso 4) ----------------
+// Cada recorrido entra por su puerta del inicio, calcula y comprueba que la salida trae el aviso.
+import { calcularEmisorSur } from "../index.js";
+import { destinoDePuerta, preguntasMinimas, textoResultado } from "../../6_interfaz/calculadora/src/flujo.js";
+const conAviso = (r) => {
+  assert.ok(r.validacion.aviso?.corto && r.validacion.aviso?.largo, `${r.regimen} sin aviso`);
+  assert.ok(r.validacion.aviso.largo.includes(M.version.parcelas.fecha));
+};
+
+test("recorrido emisor Sur: puerta, calculo de 016-003-020 (Barracas) y preguntas minimas", () => {
+  assert.deepEqual(destinoDePuerta("genero", "sur"), { vista: "calculadora", lado: "emisor", regimen: "sur" });
+  const r = calcularEmisorSur(M, { parcela: { smp: "016-003-020" } });
+  assert.equal(M.parcela("016-003-020").poligono_emisor, "Barracas");
+  assert.equal(r.validacion.estado, "indeterminado");
+  assert.equal(preguntasMinimas(r).preguntas.length, 3);
+  conAviso(r);
+  assert.ok(textoResultado(r, "Indeterminado").endsWith(r.validacion.aviso.corto));
+});
+
+test("recorrido emisor catalogado: 002-012-025, puesta en valor de todo el edificio, 546 m²", () => {
+  assert.deepEqual(destinoDePuerta("genero", "cat"), { vista: "calculadora", lado: "emisor", regimen: "cat" });
+  const r = calcularEmisorCatalogado(M, { ...fachada, uso: "residencial", intervencion_total: true });
+  assert.equal(r.resultado_m2, 546);
+  assert.equal(preguntasMinimas(r).minimas.length, 0);
+  conAviso(r);
+});
+
+test("recorrido comprador: 025-002-010 solo no tiene caso; con 011c entra en A.1; con 009 y 011c queda afuera", () => {
+  assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
+  const casos = (r) => r.envolvente.casos.filter((c) => c.habilitado).map((c) => c.caso);
+  const solo = evaluarReceptora(M, { parcela: { smp: "025-002-010", frente_m: 16.78 }, contexto: EMc });
+  assert.deepEqual(casos(solo), []);
+  assert.equal(restr(solo, "caso_admisible").estado, "no_cumple");
+  conAviso(solo);
+  const con011c = evaluarReceptora(M, { parcela: { smp: "025-002-010", englobe: ["025-002-011c"], englobe_contiguo: true, frente_m: 30.47 }, contexto: EMc });
+  assert.deepEqual(casos(con011c), ["A.1"]);
+  conAviso(con011c);
+  // 010 + 009 suman 27,46 m: tambien dentro del rango de A.1 (25 a 34 m)
+  const con009 = evaluarReceptora(M, { parcela: { smp: "025-002-010", englobe: ["025-002-009"], englobe_contiguo: true, frente_m: 27.46 }, contexto: EMc });
+  assert.deepEqual(casos(con009), ["A.1"]);
+  // 010 + 009 + 011c suman 41,15 m: fuera del rango de A.1, y A.2 no aplica en Cabildo
+  const tres = evaluarReceptora(M, { parcela: { smp: "025-002-010", englobe: ["025-002-009", "025-002-011c"], englobe_contiguo: true, frente_m: 41.15 }, contexto: EMc });
+  assert.deepEqual(casos(tres), []);
+  conAviso(tres);
+});
+
+test("recorrido consulta: la puerta abre el mapa", () => {
+  assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null, foco: null });
+});

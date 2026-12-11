@@ -43,20 +43,20 @@ export function FormSur({ M, op, e, set, sug = {}, res }) {
         <Sel etiqueta="Polígono emisor" nota="CUR 10.1.3.1.1" valor={e.poligono} set={(v) => set({ ...e, poligono: v })} opciones={op.poligonosEmisores} sug={sug["poligono"]} />
       )}
       <Num etiqueta="Superficie edificable de la parcela" nota="Base textual del 60 %" valor={e.superficie_edificable_m2} set={(v) => set({ ...e, superficie_edificable_m2: v })} unidad="m²" />
-      <h3>Superficies sobre rasante</h3>
+      <h3 id="campo-superficies">Superficies sobre rasante</h3>
       {M.p.superficie_computable.buckets.map((b) => (
         <Num key={b.id} etiqueta={b.etiqueta} nota={b._art} valor={e.superficies?.[b.id]} unidad="m²"
           set={(v) => set({ ...e, superficies: { ...(e.superficies ?? {}), [b.id]: v } })} />
       ))}
       <h3>El proyecto</h3>
-      <Sel etiqueta="¿Es obra nueva y agota su capacidad constructiva?" nota={A.obra_nueva._art} valor={obra}
+      <Sel ancla="campo-obra" etiqueta="¿Es obra nueva y agota su capacidad constructiva?" nota={A.obra_nueva._art} valor={obra}
         set={(v) => setDs(v === "agota" ? { obra_nueva: true, agota_capacidad: true } : v === "no_agota" ? { obra_nueva: true, agota_capacidad: false } : v === "no_nueva" ? { obra_nueva: false, agota_capacidad: undefined } : { obra_nueva: undefined, agota_capacidad: undefined })}
         opciones={[{ v: "agota", t: "Sí, obra nueva que agota la capacidad" }, { v: "no_agota", t: "Obra nueva que no agota la capacidad" }, { v: "no_nueva", t: "No es obra nueva" }]} />
-      <Sel etiqueta="¿En qué punto está el trámite de obra?" nota={A.registro_o_permiso._art} valor={tramite}
+      <Sel ancla="campo-tramite" etiqueta="¿En qué punto está el trámite de obra?" nota={A.registro_o_permiso._art} valor={tramite}
         set={(v) => setDs(v === "con_registro" ? { registro_o_permiso: true, inicio_obra_aprobado_previo: false } : v === "con_inicio" ? { inicio_obra_aprobado_previo: true } : v === "sin_registro" ? { registro_o_permiso: false, inicio_obra_aprobado_previo: undefined } : { registro_o_permiso: undefined, inicio_obra_aprobado_previo: undefined })}
         opciones={[{ v: "con_registro", t: "Con Registro en Etapa Proyecto o Permiso, sin Inicio de Obra aprobado" }, { v: "con_inicio", t: "Ya tiene aprobada la Declaración de Inicio de Obra" }, { v: "sin_registro", t: "Todavía sin Registro ni Permiso" }]} />
       {fachada && fachada.estado !== "no_aplica" && (
-        <Tri etiqueta="¿La planta baja tiene todas sus fachadas activas?" nota={A.fachada_activa_pb._art + ": porque destina superficie a otros usos"} valor={d.fachada_activa_pb} set={setD("fachada_activa_pb")} />
+        <Tri ancla="campo-fachada" etiqueta="¿La planta baja tiene todas sus fachadas activas?" nota={A.fachada_activa_pb._art + ": porque destina superficie a otros usos"} valor={d.fachada_activa_pb} set={setD("fachada_activa_pb")} />
       )}
       <Raras nota={S.exclusiones._art + " y CUR 10.1"} sug={zonaSug && typeof zonaSug.valor === "string" ? zonaSug : undefined}
         items={[
@@ -111,7 +111,7 @@ export function FormCatalogado({ M, op, e, set, sug = {} }) {
       </Campo>
       <h3>Condiciones</h3>
       <Tri etiqueta="En el Polígono Microcentro" nota="CUR 10.1.3.2 y 10.13" valor={e.en_microcentro} set={(v) => set({ ...e, en_microcentro: v })} sug={sug["en_microcentro"]} />
-      <Tri etiqueta="La intervención alcanza al bien en su totalidad" nota="Dec. 129/25 Anexo I art. 7" valor={e.intervencion_total} set={(v) => set({ ...e, intervencion_total: v })} />
+      <Tri ancla="campo-intervencion" etiqueta="La intervención alcanza al bien en su totalidad" nota="Dec. 129/25 Anexo I art. 7" valor={e.intervencion_total} set={(v) => set({ ...e, intervencion_total: v })} />
       {e.nivel_proteccion === "Cautelar" && (
         <>
           <Tri etiqueta="El Cautelar fue ampliado" nota="CUR 10.1.3.2" valor={e.cautelar_ampliado?.ampliado} set={(v) => set({ ...e, cautelar_ampliado: { ...e.cautelar_ampliado, ampliado: v } })} />

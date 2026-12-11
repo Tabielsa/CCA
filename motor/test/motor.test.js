@@ -256,8 +256,32 @@ test("toda salida trae el contrato completo y todo parametro tiene articulo", ()
     assert.ok(s.parametros.every((p) => p._art), `${s.regimen}: parametro sin articulo`);
     assert.ok(s.operaciones.every((o) => o._art), `${s.regimen}: operacion sin articulo`);
     assert.ok(s.restricciones.every((o) => o._art), `${s.regimen}: restriccion sin articulo`);
-    assert.match(s.validacion.alcance, /No reemplaza/);
+    assert.match(s.validacion.alcance, /No reemplaza/i);
   }
+});
+
+// ---------------- aviso de alcance (etapa 5.1, paso 1) ----------------
+test("aviso: los cuatro regimenes devuelven corto y largo, con version y fecha del parcelario", () => {
+  const salidas = [
+    calcularEmisorSur(M, sur(), { fecha: FECHA }), calcularEmisorCatalogado(M, cat(), { fecha: FECHA }),
+    evaluarReceptora(M, rec(), { fecha: FECHA }), evaluarCertificado(M, cert(), { fecha: FECHA }),
+  ];
+  for (const s of salidas) {
+    const a = s.validacion.aviso;
+    assert.ok(a?.corto && a?.largo, `${s.regimen} sin aviso`);
+    assert.equal(s.validacion.alcance, a.corto, `${s.regimen}: alcance distinto del corto`);
+    assert.ok(a.largo.includes(`parámetros versión ${M.version.params.version}`), `${s.regimen}: largo sin version`);
+    assert.ok(a.largo.includes(M.version.parcelas.fecha), `${s.regimen}: largo sin fecha del parcelario`);
+  }
+});
+test("aviso: las fechas escritas en el texto largo siguen coincidiendo con _meta.normas", () => {
+  const n = M.p._meta.normas;
+  // Si alguien actualiza params.json, este test falla y obliga a revisar avisoLargo en motor/traza.js.
+  assert.match(n.CUR, /31\/12\/2024/);
+  assert.match(n.LEY_6899, /^Ley 6\.899 \(sanc\. 27\/11\/2025/);
+  assert.match(n.LEY_6899, /No modifica el Titulo 10\.1/);
+  assert.match(n.DEC_129_25, /^Decreto 129\/25/);
+  assert.match(n.RES_98_26, /^Resolucion 98\/SECGDU\/26/);
 });
 
 // ---------------- capa 3: indice parcelario (Plano 10.1 construido) ----------------

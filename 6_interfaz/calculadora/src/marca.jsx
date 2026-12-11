@@ -25,6 +25,7 @@ export function Logotipo({ claro = true, compacto = false }) {
 // Iconografia geometrica, trazo simple
 export const Icono = {
   pin: (p) => (<svg viewBox="0 0 24 24" width="16" height="16" {...p}><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="currentColor" /><circle cx="12" cy="9.5" r="2.6" fill="#EDE8DF" /></svg>),
+  inicio: (p) => (<svg viewBox="0 0 24 24" width="16" height="16" {...p}><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>),
   calc: (p) => (<svg viewBox="0 0 24 24" width="16" height="16" {...p}><rect x="4" y="3" width="16" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" /><rect x="7" y="6" width="10" height="4" fill="currentColor" /><path d="M8 14h2M14 14h2M8 18h2M14 18h2" stroke="currentColor" strokeWidth="1.8" /></svg>),
   mapa: (p) => (<svg viewBox="0 0 24 24" width="16" height="16" {...p}><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M9 4v14M15 6v14" stroke="currentColor" strokeWidth="1.8" /></svg>),
   doc: (p) => (<svg viewBox="0 0 24 24" width="16" height="16" {...p}><path d="M6 2h8l4 4v16H6z" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M9 11h6M9 15h6M9 19h4" stroke="currentColor" strokeWidth="1.8" /></svg>),

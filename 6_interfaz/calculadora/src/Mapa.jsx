@@ -10,6 +10,8 @@ import { decodificarTesela, teselasVisibles, teselasDeSmp, teselasEnPunto, parce
 import { normalizarDireccion, pareceDireccion } from "./direcciones.js";
 import urlIndiceTeselas from "@proyecto/3_territorio/visor/teselas/indice.json?url";
 import { leerRecientes, sumarReciente } from "./recientes.js";
+import { ALCANCE } from "@proyecto/motor/index.js";
+import { ATRIBUCION_BA_DATA } from "./flujo.js";
 
 const URLS = Object.fromEntries(Object.entries(import.meta.glob("@proyecto/3_territorio/visor/teselas/*_*.json", { query: "?url", import: "default", eager: true }))
   .map(([k, u]) => [k.split("/").pop().replace(/\.json$/, ""), u]));
@@ -39,7 +41,7 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
   const [zoom, setZoom] = useState(VISTA_CIUDAD.zoom);
 
   useEffect(() => {
-    const map = new maplibregl.Map({ container: caja.current, style: estiloBase(), ...VISTA_CIUDAD, attributionControl: { compact: true } });
+    const map = new maplibregl.Map({ container: caja.current, style: estiloBase(), ...VISTA_CIUDAD, attributionControl: { compact: true, customAttribution: ATRIBUCION_BA_DATA } });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
     map.on("error", (ev) => { if (/tiles\.openfreemap|Failed to fetch|NetworkError/i.test(String(ev?.error?.message ?? ev?.error ?? ""))) setMapaCaido(true); });
 
@@ -213,6 +215,7 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
               {sel.direccion && sel.distancia_m > 0 && <p className="alerta">El punto de USIG cae fuera de toda parcela (sobre la calle). Se tomó la más cercana, a {sel.distancia_m.toLocaleString("es-AR")} m: verificá que sea el lote.</p>}
               {sel.tipo === "calle_y_calle" && <p className="alerta">Es una esquina: se tomó una de las parcelas que la forman. Verificá que sea el lote.</p>}
               <p className="identidad">Así figura en el parcelario CUR ({fecha}). Confirmá con el certificado de información catastral que siga existiendo así.</p>
+              <p className="aviso-corto">{ALCANCE}</p>
               {P ? (
                 <>
                   <div className="dato"><span>Barrio</span><b>{P.barrio}, comuna {P.comuna}</b></div>

@@ -6,7 +6,8 @@ import { cargarModelo } from "../node.js";
 import { calcularEmisorSur, calcularEmisorCatalogado, evaluarReceptora } from "../index.js";
 import {
   cifraTraspaso, cifraEfectiva, ejesParaCifra, sugerenciasDesdeTraza, sugerenciaUso,
-  entradaConSugerenciasUI, partirChequeos, lineaProcedencia,
+  entradaConSugerenciasUI, partirChequeos, lineaProcedencia, textoResultado,
+  vistaInicial, destinoDePuerta, preguntasMinimas,
 } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
@@ -113,4 +114,61 @@ test("captura del usuario: poligono sin declarar ya no da 'no admisible'", () =>
   const r = calcularEmisorSur(M, { superficies: {}, declaraciones: {} }, { fecha: FECHA });
   assert.notEqual(r.validacion.estado, "no_admisible");
   assert.equal(r.restricciones.find((x) => x.id === "localizacion").estado, "indeterminado");
+});
+
+// ---------------- aviso en el texto que se manda ----------------
+test("textoResultado: lleva el aviso corto en emisor y en receptora", () => {
+  const t = textoResultado(sur, "Admisible, en forma preliminar");
+  assert.match(t, /^Parcela 016-044-038: 3\.762 m² de CCA\./);
+  assert.ok(t.endsWith(sur.validacion.aviso.corto));
+  const rec = evaluarReceptora(M, { parcela: { smp: "025-002-010" } }, { fecha: FECHA });
+  const tr = textoResultado(rec, "Indeterminado");
+  assert.match(tr, /^Parcela 025-002-010: /);
+  assert.ok(tr.endsWith(rec.validacion.aviso.corto));
+});
+
+// ---------------- entrada por recorrido ----------------
+test("inicio: con enlace se salta el inicio; sin enlace se abre", () => {
+  assert.equal(vistaInicial({ smp: "024-022-001", via: "sur", datos: null }), "calculadora");
+  assert.equal(vistaInicial({ smp: null, via: null, datos: { superficies: {} } }), "calculadora");
+  assert.equal(vistaInicial({ smp: null, via: null, datos: null }), "inicio");
+  assert.equal(vistaInicial(null), "inicio");
+});
+test("inicio: cada puerta lleva a la vista, el lado y el regimen correctos", () => {
+  assert.deepEqual(destinoDePuerta("genero", "sur"), { vista: "calculadora", lado: "emisor", regimen: "sur" });
+  assert.deepEqual(destinoDePuerta("genero", "cat"), { vista: "calculadora", lado: "emisor", regimen: "cat" });
+  assert.deepEqual(destinoDePuerta("genero", "apev"), { vista: "calculadora", lado: "emisor", regimen: "apev" });
+  assert.equal(destinoDePuerta("genero", "rec"), null);
+  assert.equal(destinoDePuerta("genero"), null);
+  assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
+  assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null, foco: null });
+  assert.equal(destinoDePuerta("consulta", "  25-2-10 ").foco, "25-2-10");
+  assert.equal(destinoDePuerta("consulta", "   ").foco, null);
+  assert.equal(destinoDePuerta("otra"), null);
+});
+
+// ---------------- preguntas minimas antes del veredicto (L4) ----------------
+test("preguntas minimas: un Sur sin declaraciones da 7, en 3 preguntas del formulario", () => {
+  const r = calcularEmisorSur(M, { parcela: { smp: "016-003-020" } }, { fecha: FECHA });
+  const p = preguntasMinimas(r);
+  assert.equal(r.validacion.estado, "indeterminado");
+  assert.equal(p.minimas.length, 7);
+  assert.deepEqual(p.preguntas.map((x) => x.campo), ["campo-obra", "campo-tramite", "campo-superficies"]);
+  // Exclusiones y convenio quedan como situaciones poco frecuentes, no como pregunta minima
+  assert.deepEqual(p.otras.map((x) => x.id).sort(), ["convenio_urbanistico", "exclusiones"]);
+});
+test("preguntas minimas: en borde, el borde del Plano no es una pregunta", () => {
+  const r = calcularEmisorSur(M, { parcela: { smp: "080-095-040" } }, { fecha: FECHA });
+  const p = preguntasMinimas(r);
+  assert.equal(p.minimas.length, 7);
+  assert.ok(p.otras.some((x) => x.id === "borde_reconstruido"));
+  assert.ok(!p.minimas.some((x) => x.id === "borde_reconstruido" || x.id === "localizacion"));
+});
+test("preguntas minimas: un catalogado sin intervencion_total la pide", () => {
+  const r = calcularEmisorCatalogado(M, { parcela: { smp: "002-012-025" }, supC_m2: 546 }, { fecha: FECHA });
+  const p = preguntasMinimas(r);
+  assert.deepEqual(p.minimas.map((x) => x.id), ["intervencion_total"]);
+  assert.equal(p.preguntas[0].campo, "campo-intervencion");
+  const r2 = calcularEmisorCatalogado(M, { parcela: { smp: "002-012-025" }, supC_m2: 546, intervencion_total: true }, { fecha: FECHA });
+  assert.equal(preguntasMinimas(r2).minimas.length, 0);
 });

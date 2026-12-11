@@ -150,3 +150,79 @@ export function sugerenciaFrente(M, e) {
     ? `Suma de los frentes medidos de ${smps.length} parcelas (${Ps.map((P) => P.frente_geom_m).join(" + ")} m), medición de gabinete`
     : "Medido sobre el parcelario CUR, medición de gabinete que no reemplaza la mensura" };
 }
+
+const fmtTxt = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
+/** Resumen en texto para mandar junto con el enlace, con el aviso corto (vt: rotulo del veredicto). */
+export function textoResultado(r, vt) {
+  const hab = r.regimen === "parcela_receptora" ? r.envolvente.casos.find((c) => c.habilitado) : null;
+  const cifra = r.regimen === "parcela_receptora"
+    ? (hab ? `plano límite de ${hab.plano_limite_efectivo_m} m` : "sin caso receptor")
+    : (r.resultado_m2 === null ? "sin m² de CCA" : `${fmtTxt(r.resultado_m2)} m² de CCA`);
+  return `Parcela ${r.parcela?.smp ?? "sin SMP"}: ${cifra}. ${vt}. ${r.validacion.aviso?.corto ?? r.validacion.alcance}`;
+}
+
+// ---------------- entrada por recorrido (etapa 5.1, paso 2) ----------------
+/** Que se abre al entrar: con un enlace (#p=… o datos) el calculo, como siempre; si no, el inicio. */
+export function vistaInicial(enlace) {
+  return enlace && (enlace.smp || enlace.datos) ? "calculadora" : "inicio";
+}
+
+export const PUERTAS = ["genero", "recibir", "consulta"];
+
+/** Vista, lado y regimen a los que lleva cada puerta del inicio. Devuelve null si la combinacion no existe.
+ *  En "consulta", el segundo argumento es lo que se escribio en el buscador (SMP o direccion): el mapa abre con eso. */
+export function destinoDePuerta(puerta, regimen) {
+  if (puerta === "genero") return VIAS_EMISORAS[regimen] ? { vista: "calculadora", lado: "emisor", regimen } : null;
+  if (puerta === "recibir") return { vista: "calculadora", lado: "receptor", regimen: "rec" };
+  if (puerta === "consulta") return { vista: "mapa", lado: null, regimen: null, foco: (typeof regimen === "string" && regimen.trim()) || null };
+  return null;
+}
+
+// ---------------- preguntas minimas antes del veredicto (etapa 5.1, paso 3, L4) ----------------
+// Grupos de restricciones indeterminadas que el formulario pregunta juntas (una pregunta, varias condiciones).
+export const GRUPOS = [
+  { t: "¿Es obra nueva y agota su capacidad?", ids: ["obra_nueva", "agotar_capacidad"] },
+  { t: "¿En qué punto está el trámite de obra?", ids: ["registro_o_permiso", "sin_inicio_obra_previo"] },
+  { t: "Superficies: 60 % vivienda, hasta 30 % comunes y 40 % otros usos", ids: ["min_vivienda_60", "max_comunes_30", "max_otros_usos_40"] },
+  { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
+];
+export function agrupar(lista) {
+  const out = [], usados = new Set();
+  for (const x of lista) {
+    if (usados.has(x)) continue;
+    const g = GRUPOS.find((g) => g.ids.includes(x.id));
+    const miembros = g ? lista.filter((y) => g.ids.includes(y.id)) : [];
+    if (g && miembros.length > 1) {
+      miembros.forEach((y) => usados.add(y));
+      out.push({ id: g.t, estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones sin declarar`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
+    } else { usados.add(x); out.push(x); }
+  }
+  return out;
+}
+
+// Restricciones que quedan indeterminadas solo porque el usuario no declaro algo, con el campo que las responde.
+// Quedan afuera las indeterminadas por otra causa (borde del Plano, catalogo, faltantes de norma) y las
+// situaciones poco frecuentes, que el formulario pregunta aparte.
+export const PREGUNTA_MINIMA = {
+  obra_nueva: "campo-obra", agotar_capacidad: "campo-obra",
+  registro_o_permiso: "campo-tramite", sin_inicio_obra_previo: "campo-tramite",
+  min_vivienda_60: "campo-superficies", max_comunes_30: "campo-superficies", max_otros_usos_40: "campo-superficies",
+  fachada_activa_pb: "campo-fachada",
+  intervencion_total: "campo-intervencion",
+};
+
+/** Separa las indeterminadas por falta de una declaracion del usuario de las indeterminadas por otra causa.
+ *  No cambia el estado: el motor sigue diciendo indeterminado. preguntas: una fila por pregunta del formulario. */
+export function preguntasMinimas(r) {
+  const ind = (r?.restricciones ?? []).filter((x) => x.estado === "indeterminado");
+  const minimas = ind.filter((x) => PREGUNTA_MINIMA[x.id]);
+  const preguntas = agrupar(minimas).map((g) => {
+    const id = minimas.find((x) => x.id === g.id || GRUPOS.find((G) => G.t === g.id)?.ids.includes(x.id)).id;
+    return { ...g, campo: PREGUNTA_MINIMA[id] };
+  });
+  return { minimas, preguntas, otras: ind.filter((x) => !PREGUNTA_MINIMA[x.id]) };
+}
+
+// Atribucion del parcelario (licencia declarada en el dataset Codigo Urbanistico de BA Data: CC-BY-2.5-AR).
+export const ATRIBUCION_BA_DATA = 'Parcelario: <a href="https://data.buenosaires.gob.ar/dataset/codigo-urbanistico" target="_blank" rel="noopener">Buenos Aires Data</a> (GCBA), <a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a>';

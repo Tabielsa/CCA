@@ -17,9 +17,9 @@ function Procedencia({ sug, usar }) {
   );
 }
 
-export function Campo({ etiqueta, nota, children, sug, usar, sugerido }) {
+export function Campo({ etiqueta, nota, children, sug, usar, sugerido, ancla }) {
   return (
-    <div className={"campo" + (sugerido ? " con-sugerencia" : "")}>
+    <div id={ancla} className={"campo" + (sugerido ? " con-sugerencia" : "")}>
       <label>
         {etiqueta}
         {nota && <span className="art">{nota}</span>}
@@ -32,10 +32,10 @@ export function Campo({ etiqueta, nota, children, sug, usar, sugerido }) {
 
 const fmtSug = (v) => (typeof v === "boolean" ? (v ? "Sí" : "No") : v);
 
-export function Num({ etiqueta, nota, valor, set, paso = 1, unidad, sug }) {
+export function Num({ etiqueta, nota, valor, set, paso = 1, unidad, sug, ancla }) {
   const sugerido = valor === undefined && sug && sug.valor !== undefined && sug.valor !== null;
   return (
-    <Campo etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(Number(sug.valor))}>
+    <Campo ancla={ancla} etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(Number(sug.valor))}>
       <input type="number" step={paso} className={sugerido ? "sugerido" : ""} value={valor ?? (sugerido ? sug.valor : "")}
         onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />
       {unidad && <span className="unidad">{unidad}</span>}
@@ -51,11 +51,11 @@ export function Texto({ etiqueta, nota, valor, set, ph }) {
   );
 }
 
-export function Sel({ etiqueta, nota, valor, set, opciones, vacio = "Sin declarar", sug }) {
+export function Sel({ etiqueta, nota, valor, set, opciones, vacio = "Sin declarar", sug, ancla }) {
   const sugerido = valor === undefined && sug && sug.valor !== undefined && sug.valor !== null;
   const actual = valor ?? (sugerido ? String(sug.valor) : "");
   return (
-    <Campo etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(sug.valor)}>
+    <Campo ancla={ancla} etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(sug.valor)}>
       <select className={sugerido ? "sugerido" : ""} value={actual === false ? "" : actual} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)}>
         {vacio !== null && <option value="">{vacio}</option>}
         {opciones.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.t}</option>))}
@@ -65,11 +65,11 @@ export function Sel({ etiqueta, nota, valor, set, opciones, vacio = "Sin declara
 }
 
 /** Si / No / Sin declarar. Con sugerencia, el boton sugerido se marca distinto y la procedencia va al lado. */
-export function Tri({ etiqueta, nota, valor, set, sug }) {
+export function Tri({ etiqueta, nota, valor, set, sug, ancla }) {
   const sugerido = valor === undefined && sug && typeof sug.valor === "boolean";
   const op = [[true, "Sí"], [false, "No"], [undefined, "Sin declarar"]];
   return (
-    <Campo etiqueta={etiqueta} nota={nota} sug={sug ? { ...sug, procedencia: `${fmtSug(sug.valor)}. ${sug.procedencia}` } : sug} sugerido={sugerido} usar={() => set(sug.valor)}>
+    <Campo ancla={ancla} etiqueta={etiqueta} nota={nota} sug={sug ? { ...sug, procedencia: `${fmtSug(sug.valor)}. ${sug.procedencia}` } : sug} sugerido={sugerido} usar={() => set(sug.valor)}>
       <div className="tri" role="radiogroup">
         {op.map(([v, t]) => (
           <button key={t} type="button" aria-pressed={valor === v && !(sugerido && v === undefined)} className={sugerido && sug.valor === v ? "sugerido" : ""} onClick={() => set(v)}>{t}</button>
