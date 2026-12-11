@@ -1,6 +1,7 @@
 import { useState } from "react";
 // Formularios por regimen. Cada uno arma la entrada del motor; ninguno calcula.
 import { Num, Texto, Sel, Tri, Campo, Fuente } from "./campos.jsx";
+import { unidadEdificabilidad } from "./flujo.js";
 
 const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
@@ -126,6 +127,23 @@ export function FormCatalogado({ M, op, e, set, sug = {} }) {
   );
 }
 
+const fmtM = (n) => n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Datos de apoyo para la capacidad Entre Medianeras (L5): lo que dicen la norma y el parcelario, sin calcular m². */
+function DatosUE({ P }) {
+  const u = unidadEdificabilidad(P);
+  return (
+    <div className="datos-ue">
+      <b>Para estimar la capacidad</b>
+      {u ? (
+        <p>Unidad de Edificabilidad según el parcelario: <strong>{u.nombre}</strong>. Altura máxima {fmtM(u.altura_m)} m ({u.art}).
+          {u.plano_limite_m && <> Con los niveles retirados, plano límite de {fmtM(u.plano_limite_m)} m según el parcelario (CUR 6.3).</>}</p>
+      ) : <p>{P ? "El parcelario no le asigna una de las siete Unidades de Edificabilidad (puede ser un Distrito o un Área Especial)." : "Elegí la parcela para ver su Unidad de Edificabilidad."}</p>}
+      <p>La herramienta no calcula los m²: el Código fija alturas, no cantidad de pisos, y el área edificable va de la L.O. a la L.F.I. (CUR 6.4), que en algunas manzanas fija el Organismo Competente.</p>
+    </div>
+  );
+}
+
 export function FormApev({ M, op, e, set, sug = {} }) {
   const A = M.p.emisor_apev;
   return (
@@ -133,9 +151,10 @@ export function FormApev({ M, op, e, set, sug = {} }) {
       <h3>Parcela emisora</h3>
       <Sel etiqueta="Polígono APEV" nota="CUR 10.13" valor={e.poligono} set={(v) => set({ ...e, poligono: v })} opciones={op.poligonosApev} sug={sug["poligono"]} />
       <Num etiqueta="Superficie de la parcela" nota={A.sup_min_parcela_m2._art + ", mínimo " + A.sup_min_parcela_m2.valor + " m²"} valor={e.parcela?.superficie_parcela_m2} unidad="m²"
-        set={(v) => set({ ...e, parcela: { ...e.parcela, superficie_parcela_m2: v } })} />
-      <Num etiqueta="Capacidad constructiva Entre Medianeras según la UE" nota="Dato: el Título 6 no esta extraído" valor={e.capacidad_constructiva_em_m2} unidad="m²"
+        set={(v) => set({ ...e, parcela: { ...e.parcela, superficie_parcela_m2: v } })} sug={sug["parcela.superficie_parcela_m2"]} />
+      <Num etiqueta="Capacidad constructiva Entre Medianeras según la UE" nota="Dato declarado, de una consulta o prefactibilidad" valor={e.capacidad_constructiva_em_m2} unidad="m²"
         set={(v) => set({ ...e, capacidad_constructiva_em_m2: v })} />
+      <DatosUE P={e.parcela?.smp ? M.parcela?.(e.parcela.smp) : null} />
       <h3>Condiciones</h3>
       <Tri etiqueta="Estacionamiento de una planta o lote baldío" nota={A._art} valor={e.es_estacionamiento_o_baldio} set={(v) => set({ ...e, es_estacionamiento_o_baldio: v })} />
       <Tri etiqueta="Cesión en las condiciones del 10.13" nota={A.condiciones_cesion._art} valor={e.cesion_en_condiciones} set={(v) => set({ ...e, cesion_en_condiciones: v })} />

@@ -8,6 +8,7 @@ import {
   cifraTraspaso, cifraEfectiva, ejesParaCifra, sugerenciasDesdeTraza, sugerenciaUso,
   entradaConSugerenciasUI, partirChequeos, lineaProcedencia, textoResultado,
   vistaInicial, destinoDePuerta, preguntasMinimas,
+  superficieParcela, sugerenciaSuperficie, unidadEdificabilidad,
 } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
@@ -171,4 +172,34 @@ test("preguntas minimas: un catalogado sin intervencion_total la pide", () => {
   assert.equal(p.preguntas[0].campo, "campo-intervencion");
   const r2 = calcularEmisorCatalogado(M, { parcela: { smp: "002-012-025" }, supC_m2: 546, intervencion_total: true }, { fecha: FECHA });
   assert.equal(preguntasMinimas(r2).minimas.length, 0);
+});
+
+// ---------------- APEV: datos de apoyo (L5) ----------------
+test("APEV: superficie medida de un rectangulo de 20 x 30 m", () => {
+  const lat0 = -34.6, lon0 = -58.4, R = 6371008.8, RAD = Math.PI / 180;
+  const dx = 20 / (Math.cos(lat0 * RAD) * RAD * R), dy = 30 / (RAD * R);
+  const anillo = [[lon0, lat0], [lon0 + dx, lat0], [lon0 + dx, lat0 + dy], [lon0, lat0 + dy], [lon0, lat0]];
+  assert.equal(superficieParcela({ geometry: { type: "MultiPolygon", coordinates: [[anillo]] } }), 600);
+  assert.equal(superficieParcela(null), null);
+});
+
+test("APEV: la superficie medida entra como sugerencia solo si no se cargo", () => {
+  const sug = sugerenciaSuperficie(101, "archivo del 13/05/2025");
+  assert.match(sug.procedencia, /no reemplaza la mensura/);
+  assert.equal(sugerenciaSuperficie(null), null);
+  const e = { parcela: { smp: "009-029-017B" } };
+  assert.equal(entradaConSugerenciasUI("apev", e, M, { superficie: sug }).parcela.superficie_parcela_m2, 101);
+  const cargada = { parcela: { smp: "009-029-017B", superficie_parcela_m2: 750 } };
+  assert.equal(entradaConSugerenciasUI("apev", cargada, M, { superficie: sug }).parcela.superficie_parcela_m2, 750);
+  assert.equal(entradaConSugerenciasUI("apev", e, M).parcela.superficie_parcela_m2, undefined);
+});
+
+test("APEV: Unidad de Edificabilidad desde el parcelario, sin calcular m2", () => {
+  const u = unidadEdificabilidad(M.parcela("009-029-017B"));
+  assert.equal(u.nombre, "Corredor Medio (C.M.)");
+  assert.equal(u.art, "CUR 6.2.2");
+  assert.equal(u.plano_limite_m, 39.2);
+  assert.equal(unidadEdificabilidad({ uni_edif: 9, plano_l_ue: 0 }).plano_limite_m, null);
+  assert.equal(unidadEdificabilidad({ uni_edif: 0 }), null);
+  assert.equal(unidadEdificabilidad(null), null);
 });

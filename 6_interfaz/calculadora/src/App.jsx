@@ -6,7 +6,8 @@ import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.
 import Resultado from "./Resultado.jsx";
 import Metodo from "./Metodo.jsx";
 import { Logotipo, Icono } from "./marca.jsx";
-import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial } from "./flujo.js";
+import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie } from "./flujo.js";
+import { medirSuperficie } from "./superficie.js";
 import Destinos from "./Destinos.jsx";
 import Inicio from "./Inicio.jsx";
 import { verificarContiguidad, linderasSobreEje } from "@proyecto/3_territorio/englobamiento.js";
@@ -117,12 +118,19 @@ export default function App() {
   // Englobamiento: la contiguidad se verifica con la geometria del parcelario (capa 3)
   const englobe = via === "rec" ? (e.parcela?.englobe ?? []) : [];
   const contiguidad = useMemo(() => (visor && englobe.length && smp ? verificarContiguidad(visor.receptoras.features, [smp, ...englobe]) : null), [visor, smp, englobe.join("|")]);
+  // APEV: superficie medida sobre el parcelario, como sugerencia editable (L5)
+  const [supMedida, setSupMedida] = useState({});
+  useEffect(() => {
+    if (!M || via !== "apev" || !smpNorm || smpNorm in supMedida) return;
+    medirSuperficie(smpNorm, M.normalizarSMP).then((m2) => setSupMedida((x) => ({ ...x, [smpNorm]: m2 }))).catch(() => {});
+  }, [M, via, smpNorm]);
+  const supSug = via === "apev" && smpNorm ? sugerenciaSuperficie(supMedida[smpNorm], M?.version?.parcelas?.fecha) : null;
   const entradaMotor = useMemo(() => {
     if (!M) return e;
-    const x = entradaConSugerenciasUI(via, e, M);
+    const x = entradaConSugerenciasUI(via, e, M, { superficie: supSug });
     if (!contiguidad) return x;
     return { ...x, parcela: { ...x.parcela, englobe_contiguo: contiguidad.contiguas === null ? undefined : contiguidad.contiguas } };
-  }, [M, via, e, contiguidad]);
+  }, [M, via, e, contiguidad, supSug?.valor]);
   const [resultado, error] = useMemo(() => {
     if (!M) return [null, null];
     try { return [R.fn(M, entradaMotor), null]; } catch (x) { return [null, x.message]; }
@@ -136,8 +144,9 @@ export default function App() {
     const s0 = sugerenciasDesdeTraza(resultado);
     if (via === "cat" && M) { const u = sugerenciaUso(M, e.tipologia); if (u) s0.uso = u; }
     if (via === "rec" && M) { const f = sugerenciaFrente(M, e); if (f) s0["parcela.frente_m"] = f; }
+    if (supSug) s0["parcela.superficie_parcela_m2"] = supSug;
     return s0;
-  }, [resultado, via, M, e.tipologia]);
+  }, [resultado, via, M, e.tipologia, supSug?.valor]);
 
   // Receptora: cifra a ubicar y ejes filtrados por esa cifra
   const traspaso = cifraTraspaso(ultimoEmisor);

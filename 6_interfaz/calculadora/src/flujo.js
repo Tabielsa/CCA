@@ -2,6 +2,7 @@
 // No calcula CCA: decide que mostrar, de donde viene cada valor y como pasa una cifra
 // de un paso al siguiente.
 import { conciliarEjes } from "../../../motor/index.js";
+import { proyector, area } from "../../../7_visualizacion/geometria.js";
 
 export const VIAS_EMISORAS = { sur: "Emisor Sur", cat: "Emisor Catalogado", apev: "Emisor APEV" };
 
@@ -65,7 +66,10 @@ export function sugerenciaUso(M, tipologia) {
 export const leer = (o, ruta) => ruta.split(".").reduce((x, k) => (x == null ? undefined : x[k]), o);
 
 /** Entrada que va al motor: lo del usuario y, donde no hay, lo sugerido por la interfaz (no lo que sugiere el motor, que ya lo resuelve el). */
-export function entradaConSugerenciasUI(via, e, M) {
+export function entradaConSugerenciasUI(via, e, M, extra = {}) {
+  if (via === "apev" && e.parcela?.superficie_parcela_m2 === undefined && extra.superficie) {
+    return { ...e, parcela: { ...e.parcela, superficie_parcela_m2: extra.superficie.valor } };
+  }
   if (via === "rec" && e.parcela?.frente_m === undefined) {
     const f = sugerenciaFrente(M, e);
     if (f) return { ...e, parcela: { ...e.parcela, frente_m: f.valor } };
@@ -226,3 +230,44 @@ export function preguntasMinimas(r) {
 
 // Atribucion del parcelario (licencia declarada en el dataset Codigo Urbanistico de BA Data: CC-BY-2.5-AR).
 export const ATRIBUCION_BA_DATA = 'Parcelario: <a href="https://data.buenosaires.gob.ar/dataset/codigo-urbanistico" target="_blank" rel="noopener">Buenos Aires Data</a> (GCBA), <a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a>';
+
+// ---------------- APEV: datos de apoyo (L5, opcion B, 11/12/2026) ----------------
+// La capacidad Entre Medianeras no se calcula: el Codigo da alturas, no cantidad de pisos, y la
+// L.F.I. a veces la fija el Organismo Competente. Se muestran los datos que si estan en la norma
+// y en el parcelario, y la superficie medida para la condicion de 600 m2.
+
+/** Superficie de una parcela del parcelario (Feature de una tesela), en m2, por proyeccion local. */
+export function superficieParcela(f) {
+  const g = f?.geometry;
+  if (!g) return null;
+  const pols = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  const [lon0, lat0] = pols[0][0][0];
+  const { aLocal } = proyector(lon0, lat0);
+  const total = pols.reduce((s, pol) => s + area(pol[0].slice(0, -1).map(aLocal)) - pol.slice(1).reduce((h, r) => h + area(r.slice(0, -1).map(aLocal)), 0), 0);
+  return Math.round(total);
+}
+
+/** Sugerencia editable para la superficie de la parcela emisora APEV. */
+export function sugerenciaSuperficie(m2, fecha) {
+  if (!(m2 > 0)) return null;
+  return { valor: m2, tipo: "medido", procedencia: `Medida sobre el parcelario CUR (${fecha ?? "sin fecha declarada"}), medición de gabinete que no reemplaza la mensura ni el título` };
+}
+
+// Alturas maximas de cada Unidad de Edificabilidad (CUR 6.2, sustituido por Ley 6.776). Solo para mostrar:
+// el motor no las usa.
+export const UNIDADES_EDIFICABILIDAD = [
+  { altura_m: 38, nombre: "Corredor Alto (C.A.)", art: "CUR 6.2.1", retirados: true },
+  { altura_m: 31.2, nombre: "Corredor Medio (C.M.)", art: "CUR 6.2.2", retirados: true },
+  { altura_m: 22.8, nombre: "Unidad de Sustentabilidad de Altura Alta (U.S.A.A.)", art: "CUR 6.2.3", retirados: true },
+  { altura_m: 17.2, nombre: "Unidad de Sustentabilidad de Altura Media (U.S.A.M.)", art: "CUR 6.2.4", retirados: true },
+  { altura_m: 14.6, nombre: "Unidad de Sustentabilidad de Altura Baja 2 (U.S.A.B.2)", art: "CUR 6.2.5", retirados: false },
+  { altura_m: 12, nombre: "Unidad de Sustentabilidad de Altura Baja 1 (U.S.A.B.1)", art: "CUR 6.2.6", retirados: false },
+  { altura_m: 9, nombre: "Unidad de Sustentabilidad de Altura Baja 0 (U.S.A.B.0)", art: "CUR 6.2.7", retirados: false },
+];
+
+/** Unidad de Edificabilidad de la parcela segun el parcelario, o null si no tiene una de las siete. */
+export function unidadEdificabilidad(P) {
+  const u = UNIDADES_EDIFICABILIDAD.find((x) => x.altura_m === P?.uni_edif);
+  if (!u) return null;
+  return { ...u, plano_limite_m: u.retirados && P.plano_l_ue > u.altura_m ? P.plano_l_ue : null };
+}

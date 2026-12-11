@@ -54,7 +54,7 @@ En la práctica, recibir CCA exige englobar parcelas.
 
 ## 5. Propietario de un estacionamiento en Balvanera (APEV)
 
-009-029-017b: indeterminado. Falta la capacidad constructiva Entre Medianeras de la Unidad de Edificabilidad (Título 6, no extraído), y el usuario no suele tenerla (L5).
+009-029-017b: indeterminado. Falta la capacidad constructiva Entre Medianeras de la Unidad de Edificabilidad (Título 6, no extraído), y el usuario no suele tenerla (L5). Desde el 11/12/2026 la calculadora sugiere la superficie medida sobre el parcelario (unos 101 m²), así que la condición de 600 m² sale "no cumple" salvo que el usuario cargue otra superficie.
 
 ## 6. Entornos
 
@@ -76,7 +76,7 @@ Todas cambian el resultado comercial o la interpretación, así que quedan como 
 - ~~**L2. Englobamiento.**~~ Hecho el 15/11/2026. Se suman parcelas por SMP, o con un clic las linderas sobre el mismo eje. La contigüidad se verifica sobre el parcelario (`3_territorio/englobamiento.js`) y el frente sugerido es la suma de los frentes medidos. El motor evalúa el conjunto como una sola receptora: si no lindan, no cumple; si no comparten eje o tienen planos límite de UE distintos, queda indeterminado. El volumen pone el retiro de frente en cada lote y las separaciones laterales solo en los extremos. Ejemplo en Cabildo: 025-002-010 solo no tiene caso; con 011c suma 30,47 m y entra en A.1; con 009 también suma 41,15 m y queda afuera, porque A.2 no tiene plano límite en Cabildo.
 - **L3. SupC estimada.** Hoy una SupC de "estimación propia" solo genera un aviso. Propuesta: que deje el resultado indeterminado.
 - ~~**L4. Primera pantalla.**~~ Hecho el 11/12/2026 (etapa 5.1). Mientras falten declaraciones del usuario, el veredicto dice "Faltan N respuestas" y las lista primero, con un botón que lleva al campo (`preguntasMinimas`, en `flujo.js`). La regla no cambia: el estado sigue siendo indeterminado.
-- **L5. APEV.** El parcelario trae el FOT Entre Medianeras (`fot_em_1`), pero pasar de ahí a capacidad constructiva es Título 6, que no está extraído. Hace falta extraerlo antes de sugerir nada.
+- **L5. APEV.** Resuelto el 11/12/2026 con la opción B: datos de apoyo, sin calcular la capacidad. El Título 6 define la capacidad por el área edificable (de la L.O. a la L.F.I., CUR 6.4) y el plano límite, pero el Código fija alturas y no cantidad de pisos, y en varias manzanas la L.F.I. la fija el Organismo Competente; pasar a m² exigiría inventar una altura de piso. El campo `fot_em_1` no se usa: el FOT solo rige en Áreas Especiales Individualizadas (definiciones del Título 1) y el dato no tiene definición publicada. La calculadora muestra la Unidad de Edificabilidad, su altura máxima (CUR 6.2) y el plano límite del parcelario, y sugiere la superficie medida para la condición de 600 m². La capacidad sigue siendo un dato declarado.
 - ~~**L6. Dirección en lugar de SMP.**~~ Hecho el 15/11/2026, con el normalizador de USIG (ver `urbicota.md`).
 - **L7. Frente en Entorno Azopardo.** No se mide, porque es un polígono y no un eje: hace falta la calle de frente de cada parcela.
 - **L8. Certificados.** El registro (etapa 8) no tiene interfaz ni persistencia.
