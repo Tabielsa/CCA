@@ -170,11 +170,12 @@ export function vistaInicial(enlace) {
 
 export const PUERTAS = ["genero", "recibir", "consulta"];
 
-/** Vista, lado y regimen a los que lleva cada puerta del inicio. Devuelve null si la combinacion no existe. */
+/** Vista, lado y regimen a los que lleva cada puerta del inicio. Devuelve null si la combinacion no existe.
+ *  En "consulta", el segundo argumento es lo que se escribio en el buscador (SMP o direccion): el mapa abre con eso. */
 export function destinoDePuerta(puerta, regimen) {
   if (puerta === "genero") return VIAS_EMISORAS[regimen] ? { vista: "calculadora", lado: "emisor", regimen } : null;
   if (puerta === "recibir") return { vista: "calculadora", lado: "receptor", regimen: "rec" };
-  if (puerta === "consulta") return { vista: "mapa", lado: null, regimen: null };
+  if (puerta === "consulta") return { vista: "mapa", lado: null, regimen: null, foco: (typeof regimen === "string" && regimen.trim()) || null };
   return null;
 }
 

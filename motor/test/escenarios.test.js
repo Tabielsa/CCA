@@ -175,5 +175,5 @@ test("recorrido comprador: 025-002-010 solo no tiene caso; con 011c entra en A.1
 });
 
 test("recorrido consulta: la puerta abre el mapa", () => {
-  assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null });
+  assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null, foco: null });
 });

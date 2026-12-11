@@ -157,14 +157,16 @@ Reconstruir la geometría: `python -I 3_territorio/construccion/plano_10_1.py --
 
 ## Recorridos (etapa 5.1, 11/12/2026)
 
-La primera pantalla, cuando no se abre un enlace, es el **Inicio** (`Inicio.jsx`), con tres puertas. Con un enlace (`#p=…`) se salta el inicio y abre el cálculo, como antes (`vistaInicial`). Cada puerta lleva a una vista, un lado y un régimen (`destinoDePuerta`, en `flujo.js`).
+La primera pantalla, cuando no se abre un enlace, es el **Inicio** (`Inicio.jsx`, diseño B): a la izquierda, un esquema de la Ciudad en celdas de 170 m; a la derecha, tres recorridos que iluminan su parte del esquema. Con un enlace (`#p=…`) se salta el inicio y abre el cálculo, como antes (`vistaInicial`). Cada puerta lleva a una vista, un lado y un régimen (`destinoDePuerta`, en `flujo.js`).
 
 | Recorrido | Puerta | Abre | Escenario de prueba (`escenarios.test.js`) |
 |---|---|---|---|
 | Emisor Sur | "Genero CCA", obra nueva en el Sur | Calculadora, emisor ADP Sur | 016-003-020 (Barracas): indeterminado, 3 preguntas mínimas |
 | Emisor catalogado | "Genero CCA", inmueble catalogado (o espacio verde, para APEV) | Calculadora, emisor catalogado | 002-012-025, todo el edificio: 546 m² |
 | Comprador | "Quiero recibir CCA" | Calculadora, receptora; sin parcela, "¿Hacia dónde?" | 025-002-010: solo, sin caso; con 011c (30,47 m) o con 009 (27,46 m), A.1; con 009 y 011c (41,15 m), sin caso |
-| Consulta | "Solo consulto" | Mapa | |
+| Consulta | "Solo consulto", con buscador de SMP o dirección | Mapa, con la parcela elegida si se escribió algo | |
+
+**Esquema del Inicio.** Lo genera `6_interfaz/calculadora/generar-esquema.mjs` en `predev` y `prebuild` (`src/esquema.gen.json`, unos 120 KB, no se versiona) con los mismos datos del mapa: teselas del parcelario CUR, `parcelas_cca.csv` y `plano_10_1.geojson`. Cada parcela entra por su centroide aproximado y toma la categoría del visor (`categoriaParcela`). En cada celda manda la categoría del Plano 10.1 más específica (receptora, emisor, espacio verde, ADP Sur) aunque haya una sola parcela; los catalogados, dispersos por toda la Ciudad, solo tiñen la celda si son la mayoría. Es un dibujo de orientación, no una lectura parcela por parcela: lo dice el pie, junto a la atribución. El pie del Inicio muestra el aviso corto entero y "Más" despliega el largo.
 
 **Preguntas mínimas** (L4, `preguntasMinimas`). Mientras queden restricciones indeterminadas solo porque el usuario no declaró algo, el veredicto dice "Faltan N respuestas" y las lista primero, con un botón que lleva al campo. Son: obra nueva y agotar capacidad, el trámite, el 60/30/40, las fachadas activas y la intervención total. Las indeterminadas por otra causa (borde del Plano, catálogo, faltantes de norma) y las situaciones poco frecuentes van aparte. El motor no cambia: el estado sigue siendo `indeterminado` y la traza es la misma (los casos de `casos.json` dan igual cifra y estado que antes).
 

@@ -141,7 +141,9 @@ test("inicio: cada puerta lleva a la vista, el lado y el regimen correctos", () 
   assert.equal(destinoDePuerta("genero", "rec"), null);
   assert.equal(destinoDePuerta("genero"), null);
   assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
-  assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null });
+  assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null, foco: null });
+  assert.equal(destinoDePuerta("consulta", "  25-2-10 ").foco, "25-2-10");
+  assert.equal(destinoDePuerta("consulta", "   ").foco, null);
   assert.equal(destinoDePuerta("otra"), null);
 });
 

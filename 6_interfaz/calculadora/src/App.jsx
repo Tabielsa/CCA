@@ -97,7 +97,7 @@ export default function App() {
   const irDesdeInicio = (d) => {
     if (d.lado === "receptor") setLado("receptor");
     else if (d.lado === "emisor") { setLado("emisor"); setRegEmisor(d.regimen); }
-    if (d.vista === "mapa") setFoco(null);
+    if (d.vista === "mapa") setFoco(d.foco ?? null);
     setVista(d.vista);
   };
   const op = useMemo(() => (M ? opciones(M) : null), [M]);
@@ -167,7 +167,7 @@ export default function App() {
       <main>
         {errorCarga && <p className="error">No se pudo cargar el modelo: {errorCarga}</p>}
         {!M && !errorCarga && <p className="cargando">Cargando parámetros, territorio e índice parcelario.</p>}
-        {M && vista === "inicio" && <Inicio onIr={irDesdeInicio} hayMapa={!!visor} />}
+        {M && vista === "inicio" && <Inicio M={M} onIr={irDesdeInicio} hayMapa={!!visor} />}
         {M && vista === "metodo" && <Metodo M={M} />}
         {M && visor && vista === "mapa" && <Suspense fallback={<p className="cargando">Cargando el mapa.</p>}><Mapa visor={visor} M={M} foco={foco} onEvaluar={(s, v) => { setFoco(null); abrir(s, v); }} /></Suspense>}
         {M && vista === "calculadora" && (
