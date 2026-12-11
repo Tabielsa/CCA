@@ -14,7 +14,7 @@ Se respeta estrictamente este orden. Una etapa cierra cuando cumple su criterio 
 | 2 | Reconstrucción matemática de emisores y receptores | **Cerrada** | Fórmulas, topes y casos en `params.json`. Las ambigüedades van como `interpretaciones` |
 | 3 | Geometría de parcelas y Plano 10.1 | **Cerrada** como estimación | Plano 10.1 reconstruido y validado contra la lámina oficial. La pertenencia es estimación, con regla de borde |
 | 4 | Motor matemático y validación | **Abierta** | Motor hecho. 20 casos calculados a mano (`motor/validacion/casos.json`) y 3 invariantes. Revisión independiente automatizada (`revision_independiente.md`): 17 correctos y 3 que dependen de interpretación. SUR-04 resuelto el 13/11/2026: un emisor no admisible no genera m²; la cifra va aparte, en `cca_si_fuera_admisible_m2`. **Falta:** la revisión de un profesional, **postergada** por decisión del 13/11/2026: no bloquea las etapas 5 y 6, pero ninguna salida para terceros se presenta como validada hasta que se haga |
-| 5 | Calculadora | **Versión final de interfaz** (13/11/2026), sujeta al cierre de la 4 | `6_interfaz/calculadora`, con Vite y React, según la lámina del manual de marca: barra lateral, selector Emisor/Receptora, régimen de origen, ficha de parcela por SMP (dato oficial, estimado o indicio), resultado con desglose, aviso de estimación y detalle normativo, vista Método y fuentes, adaptable a celular. Pendiente: tildes en los textos que vienen de `params.json` |
+| 5 | Calculadora | **Versión final de interfaz** (13/11/2026), sujeta al cierre de la 4. **5.1 Recorridos** (11/12/2026, rama `etapa-5-1-recorridos`): aviso único, inicio por recorrido y preguntas mínimas (L4) | `6_interfaz/calculadora`, con Vite y React, según la lámina del manual de marca: barra lateral, selector Emisor/Receptora, régimen de origen, ficha de parcela por SMP (dato oficial, estimado o indicio), resultado con desglose, aviso de estimación y detalle normativo, vista Método y fuentes, adaptable a celular. Pendiente: tildes en los textos que vienen de `params.json` |
 | 6 | Visor 3D | **Primera versión** (13/11/2026), con la revisión de la etapa 4 postergada | Vista **Mapa** con el Plano 10.1 reconstruido sobre un mapa base con la paleta de marca (OpenFreeMap, sin rótulos) y las parcelas receptoras candidatas; al elegir una se evalúa en la calculadora. **Volumen 3D** en el resultado de la receptora: gris hasta el plano límite de la UE y oliva hasta el plano límite del eje, entre la edificación existente. Desde el 13/11/2026 dibuja los retiros que la norma fija con números: 6 m de la Línea Oficial en A.1 (CUR 10.1.4.1.1); separaciones laterales del art. 6.5.2.1.3 según la categoría de UE declarada (6 m en C.A., C.M., U.S.A.A. y U.S.A.M.; 4 m en U.S.A.B.); y en B, 3 m de la LDP del lindero Entre Medianeras por encima de su altura (CUR 10.1.4.1.2). Lo que no está documentado se lista como "No dibujado": fondo de la banda edificable, disposición Perímetro Libre / Semilibre en A.2 y Línea de Edificación promedio en C. Si los retiros no dejan superficie, lo informa y muestra el contorno sin retiros |
 | 7 | Fachadas y contexto urbano | No iniciada | |
 | 8 | Valuación y registro de mercado | **Adelantada en parte, congelada** | El registro por hechos, la conciliación preliminar y la valuación sin precio se hicieron antes, a pedido. No se desarrolla más hasta terminar la etapa 7. Sus tests siguen corriendo |
@@ -97,11 +97,13 @@ Se respeta estrictamente este orden. Una etapa cierra cuando cumple su criterio 
    Usar cualquiera de estas como base de un precio es una decisión de modelo que cambia el resultado comercial: requiere validación previa y se presenta como hipótesis.
 4. **El registro de mercado no confirma precios.** Cuando la plataforma registre operaciones, el precio declarado se guarda como hecho, con fuente, fecha y partes. Una serie propia de operaciones puede volverse la primera referencia del mercado. Aun así se informa como referencia privada, con cantidad de operaciones, rango y fechas, nunca como "valor de mercado confirmado".
 5. **Calculadora y visor (etapas 5 a 7) no muestran precios.** Muestran m², vigencia y elegibilidad. Si en el futuro se muestra una valuación, lleva el aviso al lado de la cifra, no en una nota al pie.
-6. **Toda salida para terceros** (informe, ficha, exportación) lleva el aviso junto con `validacion.alcance`.
+6. **Toda salida para terceros** (informe, ficha, exportación, texto que se manda con el enlace) lleva el aviso corto de `validacion.aviso`.
 
 ## Contrato de salida (todo cálculo)
 
-`parcela`, `regimen`, `entradas`, `parametros` (con `_art`), `operaciones`, `intermedios`, `restricciones` (estado, detalle, `_art`), `resultado_m2`, `elegibilidad_territorial`, `normas`, `fecha_calculo`, `version_parametros` (params, territorio e índice parcelario con sha256), `interpretaciones`, `supuestos`, `faltantes`, `validacion` (`admisible_preliminar`, `indeterminado` o `no_admisible`, nunca "aprobado", más el alcance).
+`parcela`, `regimen`, `entradas`, `parametros` (con `_art`), `operaciones`, `intermedios`, `restricciones` (estado, detalle, `_art`), `resultado_m2`, `elegibilidad_territorial`, `normas`, `fecha_calculo`, `version_parametros` (params, territorio e índice parcelario con sha256), `interpretaciones`, `supuestos`, `faltantes`, `validacion` (`admisible_preliminar`, `indeterminado` o `no_admisible`, nunca "aprobado"; `aviso = { corto, largo }`, y `alcance`, igual al corto, que se conserva para no romper enlaces ni trazas ya descargadas).
+
+**Aviso** (`motor/traza.js`, 11/12/2026). El corto va pegado a la cifra, en el panel del mapa, en el texto que se manda y en el aviso de cálculo recibido. El largo (`avisoLargo(M)`) va en el desglose y en Método: nombra el texto consolidado del CUR al 31/12/2024, el Decreto 129/25, la Resolución 98/SECGDU/26, la versión de parámetros, la fecha del parcelario y que la pertenencia al Plano 10.1 es una reconstrucción. Las fechas de las normas están escritas en el texto; un test comprueba que `_meta.normas` siga diciendo lo mismo, para que no se desactualicen sin aviso.
 
 ## Funciones del motor
 
@@ -134,7 +136,7 @@ Reconstruir la geometría: `python -I 3_territorio/construccion/plano_10_1.py --
   - la elegibilidad territorial como estimación y quién la determina;
   - las interpretaciones adoptadas;
   - los supuestos y los faltantes;
-  - `validacion.alcance`.
+  - el aviso corto de `validacion.aviso` junto a la cifra, y el largo en el desglose.
 - `6_interfaz/index_modelo.html` queda solo como referencia visual. Tiene un espejo propio de parámetros, una fórmula de m² receptores sin respaldo, y le faltan APEV, el art. 6, el caso B y el registro.
 
 ## Contrato de la visualización (capa 7, etapas 6 y 7)
@@ -152,6 +154,21 @@ Reconstruir la geometría: `python -I 3_territorio/construccion/plano_10_1.py --
 - **"¿Hacia dónde?"** (L1, 15/11/2026): en la receptora sin parcela elegida, `destinosPorEje` lista por eje las parcelas del índice con frente medido suficiente para algún caso habilitado y con envolvente por encima de la UE. Todas quedan indeterminadas: los linderos definen el caso y la Factibilidad fija la capacidad. Para cada eje se informa cuántas quedan afuera y por qué (frente fuera de rango, sin medir, sin envolvente). Elegir una carga su SMP y el frente medido como sugerencia editable.
 - **Englobamiento** (L2, 15/11/2026): varias parcelas se evalúan como una sola receptora. La contigüidad se verifica con la geometría (capa 3), el frente es la suma de los frentes medidos (como sugerencia editable) y el eje tiene que ser común. Que el conjunto se pueda unificar es un supuesto del usuario y la salida lo declara así.
 - **Faltantes que antes daban error** (frente de la receptora, SupC del catalogado, polígono sin declarar) ahora dan `indeterminado`.
+
+## Recorridos (etapa 5.1, 11/12/2026)
+
+La primera pantalla, cuando no se abre un enlace, es el **Inicio** (`Inicio.jsx`), con tres puertas. Con un enlace (`#p=…`) se salta el inicio y abre el cálculo, como antes (`vistaInicial`). Cada puerta lleva a una vista, un lado y un régimen (`destinoDePuerta`, en `flujo.js`).
+
+| Recorrido | Puerta | Abre | Escenario de prueba (`escenarios.test.js`) |
+|---|---|---|---|
+| Emisor Sur | "Genero CCA", obra nueva en el Sur | Calculadora, emisor ADP Sur | 016-003-020 (Barracas): indeterminado, 3 preguntas mínimas |
+| Emisor catalogado | "Genero CCA", inmueble catalogado (o espacio verde, para APEV) | Calculadora, emisor catalogado | 002-012-025, todo el edificio: 546 m² |
+| Comprador | "Quiero recibir CCA" | Calculadora, receptora; sin parcela, "¿Hacia dónde?" | 025-002-010: solo, sin caso; con 011c (30,47 m) o con 009 (27,46 m), A.1; con 009 y 011c (41,15 m), sin caso |
+| Consulta | "Solo consulto" | Mapa | |
+
+**Preguntas mínimas** (L4, `preguntasMinimas`). Mientras queden restricciones indeterminadas solo porque el usuario no declaró algo, el veredicto dice "Faltan N respuestas" y las lista primero, con un botón que lleva al campo. Son: obra nueva y agotar capacidad, el trámite, el 60/30/40, las fachadas activas y la intervención total. Las indeterminadas por otra causa (borde del Plano, catálogo, faltantes de norma) y las situaciones poco frecuentes van aparte. El motor no cambia: el estado sigue siendo `indeterminado` y la traza es la misma (los casos de `casos.json` dan igual cifra y estado que antes).
+
+**Atribución.** El parcelario es de Buenos Aires Data (GCBA), bajo CC BY 2.5 AR: figura en Método y en el pie del mapa y del volumen, junto a la de OpenStreetMap.
 
 ## Escenarios de usuario
 
