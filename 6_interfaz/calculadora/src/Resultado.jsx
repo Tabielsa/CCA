@@ -5,7 +5,7 @@ import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { partirChequeos, lineaProcedencia, textoResultado } from "./flujo.js";
+import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -21,6 +21,8 @@ const TERR = {
 const NOMBRE_ESTADO = { no_cumple: "No cumple", indeterminado: "Indeterminado", aplicada: "Tope aplicado", cumple: "Cumple", informativa: "Informativa", no_aplica: "No aplica" };
 const fmt = (n, d = 0) => (n === null || n === undefined ? "s/d" : Number(n).toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
+const irAlCampo = (id) => { const el = document.getElementById(id); if (!el) return; el.scrollIntoView({ behavior: "smooth", block: "center" }); el.querySelector("select, input, button")?.focus({ preventScroll: true }); };
+
 function Chequeo({ x, sinEstado = false }) {
   return (
     <div className={"cond " + x.estado + (sinEstado ? " sin-estado" : "")}>
@@ -29,31 +31,10 @@ function Chequeo({ x, sinEstado = false }) {
         <p>{x.regla}</p>
         {x.detalle && x.detalle !== "Sin declarar" && <small>{x.detalle}</small>}
         {x._art && <span className="art-cond">{x._art}</span>}
+        {x.campo && <button type="button" className="ir-campo" onClick={() => irAlCampo(x.campo)}>Responder</button>}
       </div>
     </div>
   );
-}
-
-// "Falta definir" con las mismas preguntas que el formulario: las condiciones que se
-// responden juntas van en un solo renglon. Lo que no cumple se muestra siempre por separado.
-const GRUPOS = [
-  { t: "¿Es obra nueva y agota su capacidad?", ids: ["obra_nueva", "agotar_capacidad"] },
-  { t: "¿En qué punto está el trámite de obra?", ids: ["registro_o_permiso", "sin_inicio_obra_previo"] },
-  { t: "Superficies: 60 % vivienda, hasta 30 % comunes y 40 % otros usos", ids: ["min_vivienda_60", "max_comunes_30", "max_otros_usos_40"] },
-  { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
-];
-function agrupar(lista) {
-  const out = [], usados = new Set();
-  for (const x of lista) {
-    if (usados.has(x)) continue;
-    const g = GRUPOS.find((g) => g.ids.includes(x.id));
-    const miembros = g ? lista.filter((y) => g.ids.includes(y.id)) : [];
-    if (g && miembros.length > 1) {
-      miembros.forEach((y) => usados.add(y));
-      out.push({ id: g.t, estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones sin declarar`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
-    } else { usados.add(x); out.push(x); }
-  }
-  return out;
 }
 
 /** El enlace como funcion: pasar el calculo o pedir lo que falta a quien tiene el dato. */
@@ -109,6 +90,9 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, recibido,
   const { fallan, pasan, otras } = partirChequeos(r);
   const nFilas = fallan.filter((x) => x.estado !== "indeterminado").length + agrupar(fallan.filter((x) => x.estado === "indeterminado")).length;
   const hab = esRec ? r.envolvente.casos.filter((c) => c.habilitado) : [];
+  // Mientras falten declaraciones del usuario, el veredicto las pide primero. El estado del motor no cambia.
+  const pm = preguntasMinimas(r);
+  const nPreg = r.validacion.estado === "indeterminado" ? pm.preguntas.length : 0;
   const descargar = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" }));
@@ -135,8 +119,8 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, recibido,
           </>
         )}
         <div className={"veredicto " + vc}>
-          <b>{vt}</b>
-          <span>{nFilas ? `${nFilas} ${nFilas === 1 ? "punto define" : "puntos definen"} la respuesta` : "Ninguna condición en contra"}</span>
+          <b>{nPreg ? `Faltan ${nPreg} ${nPreg === 1 ? "respuesta" : "respuestas"}` : vt}</b>
+          <span>{nPreg ? `${vt}: respondé primero ${nPreg === 1 ? "la pregunta" : "las preguntas"} del formulario` : nFilas ? `${nFilas} ${nFilas === 1 ? "punto define" : "puntos definen"} la respuesta` : "Ninguna condición en contra"}</span>
         </div>
         <p className="linea-procedencia">{lineaProcedencia(r, cifra)}</p>
         <p className="aviso-corto">{r.validacion.aviso?.corto ?? r.validacion.alcance}</p>
@@ -145,8 +129,14 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, recibido,
       {/* ---------- lo que falla: siempre visible ---------- */}
       {fallan.length > 0 && (
         <div className="fallan">
+          {nPreg > 0 && (
+            <div className="grupo preguntas">
+              <h3>Faltan respuestas<span>{nPreg}</span></h3>
+              {pm.preguntas.map((x, i) => <Chequeo key={i} x={x} sinEstado />)}
+            </div>
+          )}
           {[["no_cumple", "No cumple"], ["indeterminado", "Falta definir"], ["aplicada", "Tope aplicado"]].map(([k, t]) => {
-            const g0 = fallan.filter((x) => x.estado === k);
+            const g0 = fallan.filter((x) => x.estado === k && !(nPreg && k === "indeterminado" && pm.minimas.includes(x)));
             const g = k === "indeterminado" ? agrupar(g0) : g0;
             return g.length > 0 && (
               <div key={k} className={"grupo " + k}>
