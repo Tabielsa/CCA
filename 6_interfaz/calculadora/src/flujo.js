@@ -150,3 +150,14 @@ export function sugerenciaFrente(M, e) {
     ? `Suma de los frentes medidos de ${smps.length} parcelas (${Ps.map((P) => P.frente_geom_m).join(" + ")} m), medición de gabinete`
     : "Medido sobre el parcelario CUR, medición de gabinete que no reemplaza la mensura" };
 }
+
+const fmtTxt = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
+/** Resumen en texto para mandar junto con el enlace, con el aviso corto (vt: rotulo del veredicto). */
+export function textoResultado(r, vt) {
+  const hab = r.regimen === "parcela_receptora" ? r.envolvente.casos.find((c) => c.habilitado) : null;
+  const cifra = r.regimen === "parcela_receptora"
+    ? (hab ? `plano límite de ${hab.plano_limite_efectivo_m} m` : "sin caso receptor")
+    : (r.resultado_m2 === null ? "sin m² de CCA" : `${fmtTxt(r.resultado_m2)} m² de CCA`);
+  return `Parcela ${r.parcela?.smp ?? "sin SMP"}: ${cifra}. ${vt}. ${r.validacion.aviso?.corto ?? r.validacion.alcance}`;
+}

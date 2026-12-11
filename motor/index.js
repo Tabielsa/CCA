@@ -12,7 +12,7 @@ import { R } from "../4_reglas/comun.js";
 import { completarDesdeParcelario } from "./parcelario.js";
 
 export { prepararModelo, opciones, ErrorParams } from "../2_parametros/modelo.js";
-export { ALCANCE } from "./traza.js";
+export { ALCANCE, avisoLargo, aviso } from "./traza.js";
 export { R as ESTADOS } from "../4_reglas/comun.js";
 export { evaluarCertificado } from "../8_registro/certificado.js";
 export { conciliar, conciliarEjes, destinosPorEje, ADVERTENCIA_CONCILIACION } from "../8_registro/conciliacion.js";

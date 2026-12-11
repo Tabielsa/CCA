@@ -4,8 +4,25 @@
 // supuestos, faltantes, validacion.
 import { R } from "../4_reglas/comun.js";
 
+// Aviso de alcance (variante 1, institucional). El corto va pegado a la cifra; el largo en el desglose y en Metodo.
+// Las fechas de las normas estan escritas aca porque params.json las tiene como frase y no como campo:
+// motor/test/motor.test.js comprueba que _meta.normas siga diciendo lo mismo, para que no se desactualicen sin aviso.
 export const ALCANCE =
-  "Estimación de gabinete. No reemplaza la Evaluación, la Consulta de Capacidad Emisora ni la Factibilidad ante el Organismo Competente.";
+  "Cálculo orientativo de gabinete. Requiere verificación contra la norma vigente y no reemplaza la Evaluación, la Consulta de Capacidad Emisora ni la Factibilidad.";
+
+/** Texto largo del aviso, con la version de parametros y la fecha del parcelario del modelo cargado. */
+export function avisoLargo(M) {
+  const version = M?.version?.params?.version ?? "sin versión declarada";
+  const fecha = M?.version?.parcelas?.fecha ?? "sin fecha declarada";
+  return "Este resultado es orientativo. Se calculó con el Código Urbanístico (Ley 6.099) en su texto consolidado al 31/12/2024, " +
+    "que no incluye la Ley 6.899/2025, junto con el Decreto 129/25 y la Resolución 98/SECGDU/26 " +
+    `(parámetros versión ${version}). La parcela sale del parcelario CUR (${fecha}) y la pertenencia al Plano 10.1 es una reconstrucción, ` +
+    "no la geometría oficial. Verificá cada parámetro contra la norma vigente en el Sistema de Información Normativa antes de usarlo. " +
+    "La admisibilidad, la pertenencia territorial y la cifra las determina el Organismo Competente. " +
+    "El cálculo no fue revisado por un profesional y no es un valor de mercado.";
+}
+
+export const aviso = (M) => ({ corto: ALCANCE, largo: avisoLargo(M) });
 
 const red = (x) => (typeof x === "number" && Number.isFinite(x) ? Math.round(x * 1e6) / 1e6 : x);
 
@@ -64,7 +81,8 @@ export function nuevaTraza({ M, regimen, parcela, entradas, fecha }) {
         interpretaciones: c.interpretaciones,
         supuestos: c.supuestos,
         faltantes: c.faltantes,
-        validacion: { estado, motivo: nc.length ? nc : ind, alcance: ALCANCE },
+        // alcance se conserva (igual al corto) para no romper enlaces ni trazas ya descargadas.
+        validacion: { estado, motivo: nc.length ? nc : ind, alcance: ALCANCE, aviso: aviso(M) },
       };
     },
   };

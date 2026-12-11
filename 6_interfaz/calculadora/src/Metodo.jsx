@@ -1,4 +1,5 @@
 // Metodo y fuentes: de donde sale cada numero y que no hace la herramienta.
+import { avisoLargo } from "@proyecto/motor/index.js";
 export default function Metodo({ M }) {
   const v = M.version;
   return (
@@ -29,7 +30,7 @@ export default function Metodo({ M }) {
         </article>
         <article className="oscuro">
           <h3>Límites de la herramienta</h3>
-          <p>Es una estimación de gabinete. No reemplaza la Evaluación, la Consulta de Capacidad Emisora ni la Factibilidad ante el Organismo Competente.</p>
+          <p>{avisoLargo(M)}</p>
           <p>La parcela receptora no tiene capacidad en m²: el Código define una envolvente y la Factibilidad fija la capacidad.</p>
           <p>No existe una referencia pública de precio del m² de CCA que pueda presentarse como valor de mercado confirmado. La calculadora no muestra precios.</p>
         </article>

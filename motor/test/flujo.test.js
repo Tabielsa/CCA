@@ -6,7 +6,7 @@ import { cargarModelo } from "../node.js";
 import { calcularEmisorSur, calcularEmisorCatalogado, evaluarReceptora } from "../index.js";
 import {
   cifraTraspaso, cifraEfectiva, ejesParaCifra, sugerenciasDesdeTraza, sugerenciaUso,
-  entradaConSugerenciasUI, partirChequeos, lineaProcedencia,
+  entradaConSugerenciasUI, partirChequeos, lineaProcedencia, textoResultado,
 } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
@@ -113,4 +113,15 @@ test("captura del usuario: poligono sin declarar ya no da 'no admisible'", () =>
   const r = calcularEmisorSur(M, { superficies: {}, declaraciones: {} }, { fecha: FECHA });
   assert.notEqual(r.validacion.estado, "no_admisible");
   assert.equal(r.restricciones.find((x) => x.id === "localizacion").estado, "indeterminado");
+});
+
+// ---------------- aviso en el texto que se manda ----------------
+test("textoResultado: lleva el aviso corto en emisor y en receptora", () => {
+  const t = textoResultado(sur, "Admisible, en forma preliminar");
+  assert.match(t, /^Parcela 016-044-038: 3\.762 m² de CCA\./);
+  assert.ok(t.endsWith(sur.validacion.aviso.corto));
+  const rec = evaluarReceptora(M, { parcela: { smp: "025-002-010" } }, { fecha: FECHA });
+  const tr = textoResultado(rec, "Indeterminado");
+  assert.match(tr, /^Parcela 025-002-010: /);
+  assert.ok(tr.endsWith(rec.validacion.aviso.corto));
 });
