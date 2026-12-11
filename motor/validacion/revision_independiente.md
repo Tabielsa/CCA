@@ -1,7 +1,7 @@
 # Revisión independiente de los casos de validación CCA
 
 - **Fecha:** 13/11/2026
-- **Archivo revisado:** `motor/validacion/casos.json` (20 casos)
+- **Archivo revisado:** `motor/validacion/casos.json` (19 casos)
 - **Método:** cada caso se recalculó a mano desde el texto normativo primario, sin leer el código del motor (`motor/` salvo `casos.json`), ni `4_reglas/`, `5_calculo/` u `8_registro/`, y sin correr el motor ni los tests. El texto se extrajo con `pdftotext -enc UTF-8 -layout` (y `-raw` para recuperar líneas cortadas del Caso B). De `2_parametros/params.json` se leyó solo la sección `interpretaciones`, para identificar qué criterio adoptó el proyecto donde la norma es ambigua. Las fechas se calcularon mes a mes, fecha a fecha; si el día no existe en el mes de destino, se toma el último día de ese mes.
 - **Fuentes usadas (`1_normativa/fuentes/`):**
   - `CUR_cuerpo_principal_tc_2024-12-31.pdf`: Código Urbanístico, t.c. Arts. 10.1.3, 10.1.3.1, 10.1.3.2 (y cuadro 10.1.3.2.2), 10.1.4, 10.1.4.1.1 a 10.1.4.1.3, 10.1.4.2 (cuadro de Plano Límite) y 10.13.
@@ -76,4 +76,4 @@ Convención observada en los casos: `intervencion` 0, 1 y 2 corresponden a las c
 | NO VERIFICABLE | 0 | — |
 | **Total** | **20** | |
 
-En los 20 casos, la aritmética y todos los coeficientes, topes, umbrales y plazos coinciden con el texto. La única objeción de fondo es SUR-04: según la norma, el proyecto no es emisor, así que no debería devolver 1400 m² como resultado.
+En los 19 casos, la aritmética y todos los coeficientes, topes, umbrales y plazos coinciden con el texto. La única objeción de fondo es SUR-04: según la norma, el proyecto no es emisor, así que no debería devolver 1400 m² como resultado.

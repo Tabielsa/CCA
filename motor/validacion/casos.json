@@ -1,7 +1,7 @@
 {
   "_meta": {
     "descripcion": "Casos de validacion de la Etapa 4. El resultado esperado esta calculado a mano desde el texto de la norma, no desde el codigo. Cada caso lleva la cuenta escrita y el articulo. Para agregar un caso: escribir la cuenta primero, despues correr npm test",
-    "estado": "Revision automatizada: 17 correctos tras resolver SUR-04, 3 dependen de interpretacion (CERT-01 a 03). Falta la revision profesional.",
+    "estado": "Revision automatizada: 16 correctos tras resolver SUR-04, 3 dependen de interpretacion (CERT-01 a 03). Falta la revision profesional.",
     "revisado_por": "Revision automatizada independiente (sub-agente de IA, sin acceso al codigo, contra los PDF de 1_normativa/fuentes), 13/11/2026. Ver revision_independiente.md. Falta la revision de un profesional."
   },
   "casos": [
