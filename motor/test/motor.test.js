@@ -278,8 +278,15 @@ test("aviso: las fechas escritas en el texto largo siguen coincidiendo con _meta
   const n = M.p._meta.normas;
   // Si alguien actualiza params.json, este test falla y obliga a revisar avisoLargo en motor/traza.js.
   assert.match(n.CUR, /31\/12\/2024/);
-  assert.match(n.LEY_6899, /^Ley 6\.899 \(sanc\. 27\/11\/2025/);
-  assert.match(n.LEY_6899, /No modifica el Titulo 10\.1/);
+  // Modificatorias posteriores: ninguna toca el 10.1, y las que cambian el Catalogo son las que nombra el aviso largo.
+  assert.match(n.MODIFICATORIAS_POSTERIORES, /ninguna modifica el Titulo 10\.1/);
+  const leyes = (t) => (t.match(/6\.\d{3}/g) ?? []).sort();
+  const enParams = leyes(n.MODIFICATORIAS_POSTERIORES.match(/Las ([^.]*(?:\.\d{3}[^.]*)*) modifican el Anexo I Catalogo/)?.[1] ?? "");
+  const largo = calcularEmisorSur(M, sur(), { fecha: FECHA }).validacion.aviso.largo;
+  const enAviso = leyes(largo.match(/las Leyes (.*?) cambiaron el Catálogo/)?.[1] ?? "");
+  assert.ok(enParams.length > 0, "params sin leyes que modifiquen el Catalogo");
+  assert.deepEqual(enAviso, enParams, "el aviso largo no nombra las mismas leyes de Catalogo que params.json");
+  assert.ok(!/6\.899/.test(largo), "el aviso largo no deberia nombrar la Ley 6.899, que no toca el 10.1 ni el Catalogo");
   assert.match(n.DEC_129_25, /^Decreto 129\/25/);
   assert.match(n.RES_98_26, /^Resolucion 98\/SECGDU\/26/);
 });

@@ -15,8 +15,10 @@ export function avisoLargo(M) {
   const version = M?.version?.params?.version ?? "sin versión declarada";
   const fecha = M?.version?.parcelas?.fecha ?? "sin fecha declarada";
   return "Este resultado es orientativo. Se calculó con el Código Urbanístico (Ley 6.099) en su texto consolidado al 31/12/2024, " +
-    "que no incluye la Ley 6.899/2025, junto con el Decreto 129/25 y la Resolución 98/SECGDU/26 " +
-    `(parámetros versión ${version}). La parcela sale del parcelario CUR (${fecha}) y la pertenencia al Plano 10.1 es una reconstrucción, ` +
+    "junto con el Decreto 129/25 y la Resolución 98/SECGDU/26 " +
+    `(parámetros versión ${version}). Según las fichas del Sistema de Información Normativa, las leyes que modificaron el Código ` +
+    "después de esa fecha no tocan el Título 10.1, pero las Leyes 6.920, 6.921, 6.922 y 6.985 cambiaron el Catálogo de Inmuebles " +
+    `Protegidos: si el inmueble es catalogado, verificá su situación en el Catálogo vigente. La parcela sale del parcelario CUR (${fecha}) y la pertenencia al Plano 10.1 es una reconstrucción, ` +
     "no la geometría oficial. Verificá cada parámetro contra la norma vigente en el Sistema de Información Normativa antes de usarlo. " +
     "La admisibilidad, la pertenencia territorial y la cifra las determina el Organismo Competente. " +
     "El cálculo no fue revisado por un profesional y no es un valor de mercado.";
