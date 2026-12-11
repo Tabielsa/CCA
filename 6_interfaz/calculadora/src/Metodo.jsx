@@ -20,6 +20,7 @@ export default function Metodo({ M }) {
             <li>Territorio {v.territorio.version}. Huella {v.territorio.sha256?.slice(0, 12) ?? "no calculada (conexión sin https)"}</li>
             {v.parcelas && <li>Indice parcelario: {v.parcelas.filas.toLocaleString("es-AR")} parcelas</li>}
             {M.parcelario && <li>Parcelario: {M.parcelario.fuente}, {v.parcelas.fecha}. {M.parcelario.fecha_corte_nota} Publicado el {M.parcelario.fecha_publicacion.split("-").reverse().join("/")}, descargado el {M.parcelario.fecha_descarga.split("-").reverse().join("/")}. {M.parcelario.limitacion}</li>}
+            <li>Licencias: el parcelario es de <a href="https://data.buenosaires.gob.ar/dataset/codigo-urbanistico" target="_blank" rel="noopener">Buenos Aires Data</a> (GCBA), bajo <a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a>. El mapa base es de OpenFreeMap y OpenMapTiles, con datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
           </ul>
         </article>
         <article>

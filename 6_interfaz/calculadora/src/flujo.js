@@ -222,3 +222,6 @@ export function preguntasMinimas(r) {
   });
   return { minimas, preguntas, otras: ind.filter((x) => !PREGUNTA_MINIMA[x.id]) };
 }
+
+// Atribucion del parcelario (licencia declarada en el dataset Codigo Urbanistico de BA Data: CC-BY-2.5-AR).
+export const ATRIBUCION_BA_DATA = 'Parcelario: <a href="https://data.buenosaires.gob.ar/dataset/codigo-urbanistico" target="_blank" rel="noopener">Buenos Aires Data</a> (GCBA), <a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a>';

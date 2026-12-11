@@ -1,6 +1,7 @@
 // Volumen 3D de la parcela receptora: referencia hasta el plano limite de la UE
 // y envolvente CCA hasta el plano limite del eje. Esquema, sin retiros.
 import { useEffect, useRef, useState as useEstado } from "react";
+import { ATRIBUCION_BA_DATA } from "./flujo.js";
 import * as maplibregl from "maplibre-gl";
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -19,7 +20,7 @@ export default function Volumen3D({ feature, r, M, ejes }) {
     if (!v) return;
     const map = new maplibregl.Map({
       container: caja.current, style: estiloBase({ edificios3d: true }), center: centro(feature), zoom: 16.4, pitch: 55, bearing: -30,
-      attributionControl: { compact: true },
+      attributionControl: { compact: true, customAttribution: ATRIBUCION_BA_DATA },
     });
     mapa.current = map;
     map.on("error", (ev) => { if (/tiles\.openfreemap|Failed to fetch|NetworkError/i.test(String(ev?.error?.message ?? ev?.error ?? ""))) setMapaCaido(true); });

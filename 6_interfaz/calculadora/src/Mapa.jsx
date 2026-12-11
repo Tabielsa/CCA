@@ -11,6 +11,7 @@ import { normalizarDireccion, pareceDireccion } from "./direcciones.js";
 import urlIndiceTeselas from "@proyecto/3_territorio/visor/teselas/indice.json?url";
 import { leerRecientes, sumarReciente } from "./recientes.js";
 import { ALCANCE } from "@proyecto/motor/index.js";
+import { ATRIBUCION_BA_DATA } from "./flujo.js";
 
 const URLS = Object.fromEntries(Object.entries(import.meta.glob("@proyecto/3_territorio/visor/teselas/*_*.json", { query: "?url", import: "default", eager: true }))
   .map(([k, u]) => [k.split("/").pop().replace(/\.json$/, ""), u]));
@@ -40,7 +41,7 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
   const [zoom, setZoom] = useState(VISTA_CIUDAD.zoom);
 
   useEffect(() => {
-    const map = new maplibregl.Map({ container: caja.current, style: estiloBase(), ...VISTA_CIUDAD, attributionControl: { compact: true } });
+    const map = new maplibregl.Map({ container: caja.current, style: estiloBase(), ...VISTA_CIUDAD, attributionControl: { compact: true, customAttribution: ATRIBUCION_BA_DATA } });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
     map.on("error", (ev) => { if (/tiles\.openfreemap|Failed to fetch|NetworkError/i.test(String(ev?.error?.message ?? ev?.error ?? ""))) setMapaCaido(true); });
 
