@@ -7,6 +7,7 @@ import { calcularEmisorSur, calcularEmisorCatalogado, evaluarReceptora } from ".
 import {
   cifraTraspaso, cifraEfectiva, ejesParaCifra, sugerenciasDesdeTraza, sugerenciaUso,
   entradaConSugerenciasUI, partirChequeos, lineaProcedencia, textoResultado,
+  vistaInicial, destinoDePuerta,
 } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
@@ -124,4 +125,22 @@ test("textoResultado: lleva el aviso corto en emisor y en receptora", () => {
   const tr = textoResultado(rec, "Indeterminado");
   assert.match(tr, /^Parcela 025-002-010: /);
   assert.ok(tr.endsWith(rec.validacion.aviso.corto));
+});
+
+// ---------------- entrada por recorrido ----------------
+test("inicio: con enlace se salta el inicio; sin enlace se abre", () => {
+  assert.equal(vistaInicial({ smp: "024-022-001", via: "sur", datos: null }), "calculadora");
+  assert.equal(vistaInicial({ smp: null, via: null, datos: { superficies: {} } }), "calculadora");
+  assert.equal(vistaInicial({ smp: null, via: null, datos: null }), "inicio");
+  assert.equal(vistaInicial(null), "inicio");
+});
+test("inicio: cada puerta lleva a la vista, el lado y el regimen correctos", () => {
+  assert.deepEqual(destinoDePuerta("genero", "sur"), { vista: "calculadora", lado: "emisor", regimen: "sur" });
+  assert.deepEqual(destinoDePuerta("genero", "cat"), { vista: "calculadora", lado: "emisor", regimen: "cat" });
+  assert.deepEqual(destinoDePuerta("genero", "apev"), { vista: "calculadora", lado: "emisor", regimen: "apev" });
+  assert.equal(destinoDePuerta("genero", "rec"), null);
+  assert.equal(destinoDePuerta("genero"), null);
+  assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
+  assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null });
+  assert.equal(destinoDePuerta("otra"), null);
 });

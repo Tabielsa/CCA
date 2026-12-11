@@ -161,3 +161,19 @@ export function textoResultado(r, vt) {
     : (r.resultado_m2 === null ? "sin m² de CCA" : `${fmtTxt(r.resultado_m2)} m² de CCA`);
   return `Parcela ${r.parcela?.smp ?? "sin SMP"}: ${cifra}. ${vt}. ${r.validacion.aviso?.corto ?? r.validacion.alcance}`;
 }
+
+// ---------------- entrada por recorrido (etapa 5.1, paso 2) ----------------
+/** Que se abre al entrar: con un enlace (#p=… o datos) el calculo, como siempre; si no, el inicio. */
+export function vistaInicial(enlace) {
+  return enlace && (enlace.smp || enlace.datos) ? "calculadora" : "inicio";
+}
+
+export const PUERTAS = ["genero", "recibir", "consulta"];
+
+/** Vista, lado y regimen a los que lleva cada puerta del inicio. Devuelve null si la combinacion no existe. */
+export function destinoDePuerta(puerta, regimen) {
+  if (puerta === "genero") return VIAS_EMISORAS[regimen] ? { vista: "calculadora", lado: "emisor", regimen } : null;
+  if (puerta === "recibir") return { vista: "calculadora", lado: "receptor", regimen: "rec" };
+  if (puerta === "consulta") return { vista: "mapa", lado: null, regimen: null };
+  return null;
+}

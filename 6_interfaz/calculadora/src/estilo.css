@@ -315,3 +315,19 @@ kbd { font-family: inherit; font-size: 10.5px; font-weight: 700; background: var
 .recibido button { justify-self: start; border: 0; background: var(--oliva); color: var(--arena); font-size: 11.5px; font-weight: 600; padding: 5px 10px; cursor: pointer; margin-top: 2px; }
 .bloque-raro { background: var(--arena-2); padding: 10px 12px; margin: 6px 0; }
 .bloque-raro .ayuda { margin-top: 4px; }
+
+/* ---------- inicio: tres puertas ---------- */
+.inicio .puertas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 24px; align-items: start; }
+.puerta { background: #fff; }
+.puerta-principal { display: block; width: 100%; text-align: left; background: var(--pizarra); color: var(--arena); border: 0; padding: 22px 22px 24px; cursor: pointer; font: inherit; }
+.puerta-principal b { display: block; font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.puerta-principal span { font-size: 12.5px; opacity: .85; }
+.puerta-principal:hover:not(:disabled), .puerta.abierta .puerta-principal { background: var(--oliva); }
+.puerta-principal:disabled { opacity: .5; cursor: default; }
+.puerta-opciones { padding: 14px 16px 16px; display: grid; gap: 4px; }
+.puerta-opciones p { font-size: 12px; font-weight: 600; color: var(--pizarra); margin-bottom: 4px; }
+.puerta-opciones button { text-align: left; background: var(--arena); border: 0; padding: 10px 12px; cursor: pointer; font: inherit; color: var(--carbon); }
+.puerta-opciones button:hover { background: var(--terracota-claro); }
+.puerta-opciones b { display: block; font-size: 13px; }
+.puerta-opciones small { font-size: 11px; color: var(--pizarra-2); }
+@media (max-width: 900px) { .inicio .puertas { grid-template-columns: 1fr; } }

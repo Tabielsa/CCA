@@ -6,8 +6,9 @@ import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.
 import Resultado from "./Resultado.jsx";
 import Metodo from "./Metodo.jsx";
 import { Logotipo, Icono } from "./marca.jsx";
-import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra } from "./flujo.js";
+import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial } from "./flujo.js";
 import Destinos from "./Destinos.jsx";
+import Inicio from "./Inicio.jsx";
 import { verificarContiguidad, linderasSobreEje } from "@proyecto/3_territorio/englobamiento.js";
 import { destinosPorEje } from "@proyecto/motor/index.js";
 import { leerRecientes, sumarReciente, leerEnlace, escribirEnlace, armarEnlace } from "./recientes.js";
@@ -65,7 +66,7 @@ function Ficha({ M, smp, onMapa }) {
 export default function App() {
   const [M, setM] = useState(null);
   const [errorCarga, setErrorCarga] = useState(null);
-  const [vista, setVista] = useState("calculadora");
+  const [vista, setVista] = useState(() => vistaInicial(leerEnlace()));
   const [lado, setLado] = useState("emisor");
   const [regEmisor, setRegEmisor] = useState("sur");
   const [entradas, setEntradas] = useState(INICIAL);
@@ -92,6 +93,13 @@ export default function App() {
     if (L.datos || L.error) setRecibido({ via: v, huella: L.huella, error: L.error });
   }, []);
   const verEnMapa = (s) => { setFoco(s); setVista("mapa"); };
+  // Puerta del inicio: vista, lado y regimen (flujo.js, destinoDePuerta)
+  const irDesdeInicio = (d) => {
+    if (d.lado === "receptor") setLado("receptor");
+    else if (d.lado === "emisor") { setLado("emisor"); setRegEmisor(d.regimen); }
+    if (d.vista === "mapa") setFoco(null);
+    setVista(d.vista);
+  };
   const op = useMemo(() => (M ? opciones(M) : null), [M]);
 
   const via = lado === "receptor" ? "rec" : regEmisor;
@@ -148,6 +156,7 @@ export default function App() {
         <Logotipo />
         <p className="lema">Cartografía normativa.<br />Inteligencia urbana.</p>
         <nav>
+          <button aria-current={vista === "inicio"} onClick={() => setVista("inicio")}><Icono.inicio />Inicio</button>
           <button aria-current={vista === "calculadora"} onClick={() => setVista("calculadora")}><Icono.calc />Calculadora</button>
           <button aria-current={vista === "mapa"} onClick={() => { setFoco(smpNorm ?? null); setVista("mapa"); }} disabled={!visor}><Icono.mapa />Mapa</button>
           <button aria-current={vista === "metodo"} onClick={() => setVista("metodo")}><Icono.doc />Método y fuentes</button>
@@ -158,6 +167,7 @@ export default function App() {
       <main>
         {errorCarga && <p className="error">No se pudo cargar el modelo: {errorCarga}</p>}
         {!M && !errorCarga && <p className="cargando">Cargando parámetros, territorio e índice parcelario.</p>}
+        {M && vista === "inicio" && <Inicio onIr={irDesdeInicio} hayMapa={!!visor} />}
         {M && vista === "metodo" && <Metodo M={M} />}
         {M && visor && vista === "mapa" && <Suspense fallback={<p className="cargando">Cargando el mapa.</p>}><Mapa visor={visor} M={M} foco={foco} onEvaluar={(s, v) => { setFoco(null); abrir(s, v); }} /></Suspense>}
         {M && vista === "calculadora" && (
