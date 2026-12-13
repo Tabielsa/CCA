@@ -277,6 +277,8 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
       {ver("cca") && <CifraCCA e={e} set={set} cifra={cifra} traspaso={traspaso} />}
       {ver("parcela") && <>
       <Englobamiento M={M} e={e} set={set} englobe={englobe} />
+      </>}
+      {ver("frente") && <>
       <Num etiqueta={e.parcela?.englobe?.length ? "Frente del conjunto" : "Frente de la parcela"} nota="Define el caso, CUR 10.1.4.1" valor={e.parcela?.frente_m} paso={0.1} unidad="m"
         set={(v) => set({ ...e, parcela: { ...e.parcela, frente_m: v } })} sug={sug["parcela.frente_m"]} />
       <Sel etiqueta="Linderos consolidados" nota="CUR 10.1.4.1" valor={e.contexto} set={(v) => set({ ...e, contexto: v })} opciones={op.contextosReceptora} />

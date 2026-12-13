@@ -301,8 +301,9 @@ export const CAPITULOS = {
   ],
   rec: [
     CAP("cca", "CCA a ubicar", ["cca_m2"], [["cca_m2"]]),
-    CAP("parcela", "Parcela y englobe", ["parcela.smp", "parcela.englobe", "parcela.frente_m", "contexto", "plano_limite_ue_m", "eje", "frente_sobre_eje", "plano_limite_consolidado_mas_alto_m"],
-      [["parcela.smp"], ["parcela.frente_m"], ["contexto"], ["plano_limite_ue_m"], ["eje"]]),
+    CAP("parcela", "Parcela y englobe", ["parcela.smp", "parcela.englobe"], [["parcela.smp"]]),
+    CAP("frente", "Frente y eje", ["parcela.frente_m", "contexto", "plano_limite_ue_m", "eje", "frente_sobre_eje", "plano_limite_consolidado_mas_alto_m"],
+      [["parcela.frente_m"], ["contexto"], ["plano_limite_ue_m"], ["eje"]]),
     CAP("volumetria", "Volumetría", ["unidad_edificabilidad", "lado_lindero_em", "altura_lindero_em_m", "lindero_catalogado"], [["unidad_edificabilidad"]]),
     CAP("exclusiones", "Exclusiones", ["exclusiones.*"], [["exclusiones.tiene_catalogado"], ["exclusiones.aloja_emisor", "exclusiones.emite_y_recibe", "exclusiones.convenio_urbanistico"]]),
   ],
@@ -326,7 +327,7 @@ const RESTRICCION_CAPITULO = {
   cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
     cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
   apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },
-  rec: { borde_reconstruido: "parcela", frentista_eje: "parcela", caso_admisible: "parcela", frente_vs_geometria: "parcela", plano_limite_por_contexto: "parcela", sobre_plano_limite: "parcela",
+  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", caso_admisible: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", sobre_plano_limite: "frente",
     englobamiento_parcelas: "parcela", englobamiento_contiguo: "parcela", englobamiento_eje: "parcela", linderos_catalogados: "volumetria",
     excl_catalogado: "exclusiones", excl_aloja_emisor: "exclusiones", excl_doble_condicion: "exclusiones", excl_convenio_urbanistico: "exclusiones" },
 };

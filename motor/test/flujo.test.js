@@ -239,7 +239,7 @@ test("capitulos: el orden de cada regimen", () => {
   assert.deepEqual(capitulos("sur").map((c) => c.titulo), ["Parcela", "Localización", "Superficies sobre rasante", "El proyecto", "Situaciones poco frecuentes"]);
   assert.deepEqual(capitulos("cat").map((c) => c.titulo), ["Parcela", "Inmueble", "Intervención", "Situaciones poco frecuentes"]);
   assert.deepEqual(capitulos("apev").map((c) => c.titulo), ["Parcela", "Condiciones"]);
-  assert.deepEqual(capitulos("rec").map((c) => c.titulo), ["CCA a ubicar", "Parcela y englobe", "Volumetría", "Exclusiones"]);
+  assert.deepEqual(capitulos("rec").map((c) => c.titulo), ["CCA a ubicar", "Parcela y englobe", "Frente y eje", "Volumetría", "Exclusiones"]);
 });
 
 test("capitulos: cada campo de cada formulario esta en exactamente un capitulo", () => {
