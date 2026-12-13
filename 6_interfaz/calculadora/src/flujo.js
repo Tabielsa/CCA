@@ -271,3 +271,89 @@ export function unidadEdificabilidad(P) {
   if (!u) return null;
   return { ...u, plano_limite_m: u.retirados && P.plano_l_ue > u.altura_m ? P.plano_l_ue : null };
 }
+
+// ---------------- capitulos de la calculadora (etapa 5.2, paso 1) ----------------
+// Cada formulario se parte en capitulos que se completan de a uno. Un capitulo junta campos (rutas dentro de
+// la entrada; "x.*" cubre todas las claves de x) y dice cuales hacen falta para darlo por completo
+// (requeridos: grupos en los que alcanza con uno). No cambia lo que llega al motor.
+const CAP = (id, titulo, campos, requeridos = []) => ({ id, titulo, campos, requeridos });
+export const CAPITULOS = {
+  sur: [
+    CAP("parcela", "Parcela", ["parcela.smp"], [["parcela.smp"]]),
+    CAP("localizacion", "Localización", ["localizacion", "poligono"], [["localizacion", "poligono"]]),
+    CAP("superficies", "Superficies sobre rasante", ["superficie_edificable_m2", "superficies.*"], [["superficies.*"]]),
+    CAP("proyecto", "El proyecto", ["declaraciones.obra_nueva", "declaraciones.agota_capacidad", "declaraciones.registro_o_permiso", "declaraciones.inicio_obra_aprobado_previo", "declaraciones.fachada_activa_pb"],
+      [["declaraciones.obra_nueva"], ["declaraciones.registro_o_permiso", "declaraciones.inicio_obra_aprobado_previo"]]),
+    CAP("raras", "Situaciones poco frecuentes", ["declaraciones.zona_excluida", "declaraciones.convenio_urbanistico"], [["declaraciones.zona_excluida", "declaraciones.convenio_urbanistico"]]),
+  ],
+  cat: [
+    CAP("parcela", "Parcela", ["parcela.smp"], [["parcela.smp"]]),
+    CAP("inmueble", "Inmueble", ["parcela.superficie_parcela_m2", "supC_m2", "nivel_proteccion", "tipologia", "uso", "ubicacion", "particularidad", "fuentes.*", "en_microcentro"],
+      [["supC_m2"], ["nivel_proteccion"], ["tipologia"], ["ubicacion"], ["particularidad"]]),
+    CAP("intervencion", "Intervención", ["intervencion", "intervencion_total", "cautelar_ampliado.*", "emision_previa.*"], [["intervencion"], ["intervencion_total"]]),
+    CAP("raras", "Situaciones poco frecuentes", ["convenio_urbanistico"], [["convenio_urbanistico"]]),
+  ],
+  apev: [
+    CAP("parcela", "Parcela", ["parcela.smp", "poligono", "parcela.superficie_parcela_m2", "capacidad_constructiva_em_m2"],
+      [["parcela.smp"], ["poligono"], ["parcela.superficie_parcela_m2"], ["capacidad_constructiva_em_m2"]]),
+    CAP("condiciones", "Condiciones", ["es_estacionamiento_o_baldio", "cesion_en_condiciones", "solicitante_ejecuta_espacio_verde", "prioridad", "convenio_urbanistico"],
+      [["es_estacionamiento_o_baldio"], ["cesion_en_condiciones"], ["convenio_urbanistico"]]),
+  ],
+  rec: [
+    CAP("cca", "CCA a ubicar", ["cca_m2"], [["cca_m2"]]),
+    CAP("parcela", "Parcela y englobe", ["parcela.smp", "parcela.englobe", "parcela.frente_m", "contexto", "plano_limite_ue_m", "eje", "frente_sobre_eje", "plano_limite_consolidado_mas_alto_m"],
+      [["parcela.smp"], ["parcela.frente_m"], ["contexto"], ["plano_limite_ue_m"], ["eje"]]),
+    CAP("volumetria", "Volumetría", ["unidad_edificabilidad", "lado_lindero_em", "altura_lindero_em_m", "lindero_catalogado"], [["unidad_edificabilidad"]]),
+    CAP("exclusiones", "Exclusiones", ["exclusiones.*"], [["exclusiones.tiene_catalogado"], ["exclusiones.aloja_emisor", "exclusiones.emite_y_recibe", "exclusiones.convenio_urbanistico"]]),
+  ],
+};
+
+/** Capitulos de un regimen (sur, cat, apev, rec), en orden. */
+export function capitulos(via) {
+  return CAPITULOS[via] ?? [];
+}
+
+const cubre = (patron, ruta) => patron === ruta || (patron.endsWith(".*") && ruta.startsWith(patron.slice(0, -1)));
+
+/** Capitulo donde se carga un campo (ruta dentro de la entrada), o null. */
+export function capituloDeCampo(via, ruta) {
+  return capitulos(via).find((c) => c.campos.some((p) => cubre(p, ruta)))?.id ?? null;
+}
+
+const ANCLA_CAPITULO = { "campo-obra": "proyecto", "campo-tramite": "proyecto", "campo-fachada": "proyecto", "campo-superficies": "superficies", "campo-intervencion": "intervencion" };
+const RESTRICCION_CAPITULO = {
+  sur: { adps_parcelario: "parcela", borde_reconstruido: "parcela", localizacion: "localizacion", superficies_sin_bucket: "superficies", exclusiones: "raras", convenio_urbanistico: "raras" },
+  cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
+    cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
+  apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },
+  rec: { borde_reconstruido: "parcela", frentista_eje: "parcela", caso_admisible: "parcela", frente_vs_geometria: "parcela", plano_limite_por_contexto: "parcela", sobre_plano_limite: "parcela",
+    englobamiento_parcelas: "parcela", englobamiento_contiguo: "parcela", englobamiento_eje: "parcela", linderos_catalogados: "volumetria",
+    excl_catalogado: "exclusiones", excl_aloja_emisor: "exclusiones", excl_doble_condicion: "exclusiones", excl_convenio_urbanistico: "exclusiones" },
+};
+
+/** Capitulo donde se resuelve una restriccion de la traza. Reusa PREGUNTA_MINIMA (ancla del campo) y completa
+ *  con las que no son preguntas minimas. null: la restriccion no se resuelve cargando un dato (informativas). */
+export function capituloDeRestriccion(via, id) {
+  return RESTRICCION_CAPITULO[via]?.[id] ?? ANCLA_CAPITULO[PREGUNTA_MINIMA[id]] ?? null;
+}
+
+const valorDe = (e, ruta) => {
+  if (!ruta.endsWith(".*")) return leer(e, ruta);
+  const o = leer(e, ruta.slice(0, -2));
+  return o && typeof o === "object" && Object.values(o).some((v) => v !== undefined) ? true : undefined;
+};
+
+/**
+ * Estado de un capitulo: "completo", "falta" o "no_aplica".
+ * Falta si queda un grupo de requeridos sin ningun valor en e, o si una restriccion del capitulo esta indeterminada.
+ * No aplica si el capitulo no pide nada y todas sus restricciones quedaron en no_aplica.
+ * e es lo que cargo el usuario: una sugerencia sin confirmar no completa el capitulo.
+ */
+export function estadoCapitulo(via, e, r, capId) {
+  const cap = capitulos(via).find((c) => c.id === capId);
+  if (!cap) return null;
+  const propias = (r?.restricciones ?? []).filter((x) => capituloDeRestriccion(via, x.id) === capId);
+  if (!cap.requeridos.length && propias.length && propias.every((x) => x.estado === "no_aplica")) return "no_aplica";
+  const faltaDato = cap.requeridos.some((g) => g.every((ruta) => valorDe(e, ruta) === undefined));
+  return faltaDato || propias.some((x) => x.estado === "indeterminado") ? "falta" : "completo";
+}

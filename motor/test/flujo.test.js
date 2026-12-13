@@ -4,11 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cargarModelo } from "../node.js";
 import { calcularEmisorSur, calcularEmisorCatalogado, evaluarReceptora } from "../index.js";
+import * as motor from "../index.js";
+import { readFileSync } from "node:fs";
 import {
   cifraTraspaso, cifraEfectiva, ejesParaCifra, sugerenciasDesdeTraza, sugerenciaUso,
   entradaConSugerenciasUI, partirChequeos, lineaProcedencia, textoResultado,
   vistaInicial, destinoDePuerta, preguntasMinimas,
   superficieParcela, sugerenciaSuperficie, unidadEdificabilidad,
+  capitulos, capituloDeCampo, capituloDeRestriccion, estadoCapitulo,
 } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
@@ -202,4 +205,70 @@ test("APEV: Unidad de Edificabilidad desde el parcelario, sin calcular m2", () =
   assert.equal(unidadEdificabilidad({ uni_edif: 9, plano_l_ue: 0 }).plano_limite_m, null);
   assert.equal(unidadEdificabilidad({ uni_edif: 0 }), null);
   assert.equal(unidadEdificabilidad(null), null);
+});
+
+// ---------------- capitulos (etapa 5.2, paso 1) ----------------
+// Campos que escribe cada formulario, leidos del codigo de formularios.jsx (y los que pone App: el SMP).
+function camposDeFormularios() {
+  const src = readFileSync(new URL("../../6_interfaz/calculadora/src/formularios.jsx", import.meta.url), "utf8");
+  const trozo = (desde, hasta) => src.slice(src.indexOf(desde), hasta ? src.indexOf(hasta) : undefined);
+  const sacar = (t) => {
+    const out = new Set(["parcela.smp"]);
+    for (const [, k] of t.matchAll(/set\(\{ \.\.\.e, (\w+):/g)) if (!["parcela", "superficies", "cautelar_ampliado", "exclusiones", "emision_previa", "fuentes", "declaraciones"].includes(k)) out.add(k);
+    for (const [, o, k] of t.matchAll(/(parcela|cautelar_ampliado): \{ \.\.\.e\.\1, (\w+):/g)) out.add(`${o}.${k}`);
+    if (/superficies: \{ \.\.\.\(e\.superficies/.test(t)) out.add("superficies.*");
+    for (const [, k] of t.matchAll(/emision_previa: v \? \{ (\w+):/g)) out.add(`emision_previa.${k}`);
+    for (const [, k] of t.matchAll(/setD\("(\w+)"\)/g)) out.add(`declaraciones.${k}`);
+    for (const [, o] of t.matchAll(/setDs\(([^;]*?)\)\s*\}/gs)) for (const [, k] of o.matchAll(/(\w+): (?:true|false|undefined|v)\b/g)) out.add(`declaraciones.${k}`);
+    for (const [, k] of t.matchAll(/setF\("(\w+)"\)/g)) out.add(`fuentes.${k}`);
+    for (const [, k] of t.matchAll(/setX\("(\w+)"\)/g)) out.add(`exclusiones.${k}`);
+    for (const [, l] of t.matchAll(/\[("\w+"(?:, "\w+")*)\]\.map\(\(k\) => \[k,/g)) for (const [, k] of l.matchAll(/"(\w+)"/g)) out.add(`exclusiones.${k}`);
+    return [...out];
+  };
+  return {
+    sur: sacar(trozo("export function FormSur", "export function FormCatalogado")),
+    cat: sacar(trozo("export function FormCatalogado", "const fmtM =")),
+    apev: sacar(trozo("export function FormApev", "const RESP =")),
+    rec: [...sacar(trozo("function CifraCCA")), "parcela.englobe"],
+  };
+}
+
+test("capitulos: el orden de cada regimen", () => {
+  assert.deepEqual(capitulos("sur").map((c) => c.titulo), ["Parcela", "Localización", "Superficies sobre rasante", "El proyecto", "Situaciones poco frecuentes"]);
+  assert.deepEqual(capitulos("cat").map((c) => c.titulo), ["Parcela", "Inmueble", "Intervención", "Situaciones poco frecuentes"]);
+  assert.deepEqual(capitulos("apev").map((c) => c.titulo), ["Parcela", "Condiciones"]);
+  assert.deepEqual(capitulos("rec").map((c) => c.titulo), ["CCA a ubicar", "Parcela y englobe", "Volumetría", "Exclusiones"]);
+});
+
+test("capitulos: cada campo de cada formulario esta en exactamente un capitulo", () => {
+  for (const [via, campos] of Object.entries(camposDeFormularios())) {
+    assert.ok(campos.length > 3, `${via}: se leyeron ${campos.length} campos`);
+    for (const ruta of campos) {
+      const n = capitulos(via).filter((c) => c.campos.some((p) => p === ruta || (p.endsWith(".*") && ruta.startsWith(p.slice(0, -1))))).length;
+      assert.equal(n, 1, `${via} ${ruta}: en ${n} capitulos`);
+    }
+    // y cada requerido es un campo de su capitulo
+    for (const c of capitulos(via)) for (const g of c.requeridos) for (const ruta of g) assert.equal(capituloDeCampo(via, ruta), c.id, `${via} ${ruta}`);
+  }
+});
+
+test("capitulos: un Sur vacio queda en falta salvo Parcela", () => {
+  const e = { parcela: { smp: "016-003-020" } };
+  const r = calcularEmisorSur(M, e, { fecha: FECHA });
+  const est = Object.fromEntries(capitulos("sur").map((c) => [c.id, estadoCapitulo("sur", e, r, c.id)]));
+  assert.deepEqual(est, { parcela: "completo", localizacion: "falta", superficies: "falta", proyecto: "falta", raras: "falta" });
+});
+
+test("capitulos: cada restriccion no informativa de los casos de validacion tiene capitulo", () => {
+  const casos = JSON.parse(readFileSync(new URL("../validacion/casos.json", import.meta.url), "utf8")).casos;
+  const VIA = { calcularEmisorSur: "sur", calcularEmisorCatalogado: "cat", calcularEmisorApev: "apev", evaluarReceptora: "rec" };
+  let vistas = 0;
+  for (const c of casos.filter((c) => VIA[c.funcion])) {
+    const r = motor[c.funcion](M, c.entrada, { fecha: c.fecha ? c.fecha + "T12:00:00Z" : FECHA });
+    for (const x of r.restricciones.filter((x) => x.estado !== "informativa")) {
+      vistas++;
+      assert.ok(capituloDeRestriccion(VIA[c.funcion], x.id), `${c.id}: ${x.id} (${x.estado}) sin capitulo`);
+    }
+  }
+  assert.ok(vistas > 50);
 });
