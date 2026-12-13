@@ -32,7 +32,7 @@ button, input, select { font-family: inherit; }
 main { padding: 34px 36px 60px; min-width: 0; }
 .titulo h1 { font-size: 27px; font-weight: 700; color: var(--pizarra); letter-spacing: -.01em; }
 .titulo p { font-size: 13px; color: var(--pizarra-2); margin-top: 4px; max-width: 640px; }
-.trabajo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; margin-top: 24px; align-items: start; }
+.trabajo { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 4px; margin-top: 24px; align-items: start; }
 
 /* ---------- formulario ---------- */
 .formulario { background: var(--arena-2); padding: 22px 24px 30px; }
@@ -425,4 +425,64 @@ kbd { font-family: inherit; font-size: 10.5px; font-weight: 700; background: var
   .ficha.corta .dato { grid-template-columns: minmax(0, 1fr) auto; }
   .ficha.corta .dato i { display: none; }
   .ficha.corta .dato b { text-align: right; }
+}
+
+/* Capitulos (etapa 5.2, paso 3): banda numerada, un capitulo por pantalla */
+.capitulos { margin-top: 12px; scroll-margin-top: 12px; }
+.capitulos .banda { list-style: none; margin: 0 0 4px; padding: 0; display: flex; gap: 3px; flex-wrap: wrap; }
+.capitulos .banda li { flex: 1 1 0; min-width: 92px; }
+.capitulos .cap { width: 100%; height: 100%; border: 0; cursor: pointer; text-align: left; padding: 8px 10px 9px; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; font: inherit; color: var(--pizarra); background: var(--arena-3); box-shadow: inset 0 -4px 0 var(--arena-4); }
+.capitulos .cap b { font-size: 15px; font-weight: 800; }
+.capitulos .cap span { font-size: 11.5px; font-weight: 600; line-height: 1.25; }
+.capitulos .cap.completo { box-shadow: inset 0 -4px 0 var(--oliva); }
+.capitulos .cap.falta { box-shadow: inset 0 -4px 0 var(--terracota); }
+.capitulos .cap.no_aplica { color: var(--pizarra-2); opacity: .7; }
+.capitulos .cap.abierto { background: var(--pizarra); color: var(--arena); }
+.capitulos .cap.final { background: var(--oliva); color: var(--arena); box-shadow: none; }
+.capitulos .cap:hover:not(.abierto) { background: var(--arena-4); }
+.capitulo-cuerpo { background: #fff; padding: 4px 16px 16px; }
+.capitulo-cuerpo .titulo-capitulo { font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--pizarra); background: none; padding: 12px 0 4px; margin: 0; }
+.pasos-nav { display: flex; justify-content: space-between; gap: 4px; margin-top: 4px; }
+.pasos-nav button { border: 0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; padding: 10px 14px; background: var(--arena-3); color: var(--pizarra); }
+.pasos-nav button.siguiente { background: var(--oliva); color: var(--arena); margin-left: auto; }
+.pasos-nav button:hover { filter: brightness(.95); }
+.solo-angosto { display: none; }
+@media (max-width: 1100px) {
+  .solo-angosto { display: initial; }
+  .pasos-nav .solo-angosto { display: inline-block; }
+  .trabajo:not(.ver-resultado) > .resultado { display: none; }
+  .trabajo.ver-resultado .capitulo-cuerpo, .trabajo.ver-resultado .regimenes { display: none; }
+}
+/* Situaciones poco frecuentes: una pregunta, las opciones de a una */
+.raras { background: var(--arena-2); padding: 12px 14px; margin: 8px 0; display: grid; gap: 8px; }
+.raras .pregunta { font-size: 14px; font-weight: 700; color: var(--pizarra); margin: 0; display: grid; gap: 2px; }
+.raras .pregunta small, .raras.respondida small { font-size: 10.5px; font-weight: 600; color: var(--terracota); display: block; }
+.raras .cuenta { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--pizarra-2); margin: 0; }
+.raras .ayuda { font-size: 11.5px; color: var(--pizarra-2); margin: 0; }
+.raras .sugerencia-rara { font-size: 11.5px; background: var(--terracota-claro); padding: 6px 8px; margin: 0; }
+.raras .botones { display: flex; flex-wrap: wrap; gap: 4px; }
+.raras button { border: 0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; padding: 9px 14px; background: var(--arena-3); color: var(--pizarra); }
+.raras button.primario { background: var(--pizarra); color: var(--arena); }
+.raras button.texto { background: none; text-decoration: underline; padding: 9px 6px; }
+.raras.respondida { grid-template-columns: 1fr auto; align-items: center; background: var(--oliva-claro); }
+.raras.respondida p { margin: 0; display: grid; gap: 2px; font-size: 13px; }
+/* Mas compacto para que cada capitulo entre en una pantalla: la procedencia corre en linea */
+.procedencia { display: block; line-height: 1.45; }
+.procedencia b { margin-right: 4px; }
+.procedencia button { margin-left: 6px; }
+details.englobe { background: var(--arena-2); padding: 6px 10px; }
+details.englobe summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--pizarra); list-style: none; }
+details.englobe summary::before { content: "+ "; color: var(--oliva); font-weight: 800; }
+details.englobe[open] summary::before { content: "− "; }
+@media (max-width: 560px) {
+  .capitulos .banda { flex-wrap: nowrap; }
+  .capitulos .banda li { flex: 0 0 auto; min-width: 0; }
+  .capitulos .banda li:has(.abierto), .capitulos .banda li.solo-angosto { flex: 1 1 auto; }
+  .capitulos .cap { grid-template-columns: auto; padding: 9px 12px 11px; }
+  .capitulos .cap:not(.abierto):not(.final) span { display: none; }
+  .capitulos .cap.abierto, .capitulos .cap.final { grid-template-columns: auto 1fr; }
+}
+@media (max-width: 560px) {
+  .capitulos .banda li:has(.abierto), .capitulos .banda li.solo-angosto { flex: 1 1 0; min-width: 0; }
+  .capitulos .cap span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }

@@ -6,7 +6,8 @@ import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.
 import Resultado from "./Resultado.jsx";
 import Metodo from "./Metodo.jsx";
 import { Logotipo, Icono } from "./marca.jsx";
-import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES } from "./flujo.js";
+import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES, capituloInicial, capituloDeAncla, primerCapituloEnFalta } from "./flujo.js";
+import Capitulos from "./Capitulos.jsx";
 import { medirSuperficie, buscarParcela } from "./parcelaGeo.js";
 import Destinos from "./Destinos.jsx";
 import Inicio from "./Inicio.jsx";
@@ -79,6 +80,13 @@ function Ficha({ M, smp, via, geo, onMapa }) {
   );
 }
 
+/** true en pantallas donde el resultado va debajo del formulario (el corte de .trabajo en estilo.css). */
+function useAngosto(q = "(max-width: 1100px)") {
+  const [v, setV] = useState(() => typeof matchMedia === "function" && matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q); const h = () => setV(m.matches); m.addEventListener("change", h); return () => m.removeEventListener("change", h); }, [q]);
+  return v;
+}
+
 export default function App() {
   const [M, setM] = useState(null);
   const [errorCarga, setErrorCarga] = useState(null);
@@ -91,6 +99,8 @@ export default function App() {
   const [foco, setFoco] = useState(null);
   const [recientes, setRecientes] = useState(leerRecientes);
   const [recibido, setRecibido] = useState(null);   // calculo abierto desde un enlace
+  const [caps, setCaps] = useState({});              // capitulo abierto por regimen (etapa 5.2)
+  const angosto = useAngosto();
 
   useEffect(() => { cargarModelo().then(setM).catch((e) => setErrorCarga(String(e))); cargarVisor().then(setVisor).catch(() => setVisor(null)); }, []);
   // Elegir una parcela (mapa, enlace o recientes) y abrir la calculadora en el regimen indicado
@@ -107,6 +117,7 @@ export default function App() {
     setEntradas((x) => ({ ...x, [v]: { ...INICIAL[v], ...(L.datos ?? {}), parcela: { ...(L.datos?.parcela ?? {}), smp: L.smp ?? undefined } } }));
     if (v === "rec") setLado("receptor"); else { setLado("emisor"); setRegEmisor(v); }
     if (L.datos || L.error) setRecibido({ via: v, huella: L.huella, error: L.error });
+    if (L.capitulo) setCaps({ [v]: L.capitulo });
   }, []);
   const verEnMapa = (s) => { setFoco(s); setVista("mapa"); };
   // Puerta del inicio: vista, lado y regimen (flujo.js, destinoDePuerta)
@@ -125,7 +136,11 @@ export default function App() {
   const smp = e.parcela?.smp;
   const smpNorm = M?.normalizarSMP?.(smp);
   // El enlace sigue al calculo (parcela, regimen y todo lo declarado); los recientes, a la parcela
-  const enlace = useMemo(() => (M ? armarEnlace({ smp: smpNorm, via, e, huella: M.version.params.sha256 }) : ""), [M, smpNorm, via, e]);
+  // Capitulo abierto: el elegido, o el del enlace, o el primero. El resultado como capitulo solo existe en pantallas angostas
+  const capElegido = capituloInicial(via, caps[via]);
+  const capActual = capElegido === "resultado" && !angosto ? capituloInicial(via, null) : capElegido;
+  const irCap = (c) => setCaps((x) => ({ ...x, [via]: c }));
+  const enlace = useMemo(() => (M ? armarEnlace({ smp: smpNorm, via, e, huella: M.version.params.sha256, capitulo: capActual }) : ""), [M, smpNorm, via, e, capActual]);
   useEffect(() => { if (M) escribirEnlace(smpNorm || enlace.includes("d=") ? enlace : ""); }, [M, enlace]);
   useEffect(() => { if (M && smpNorm && M.parcela(smpNorm)) setRecientes(sumarReciente(smpNorm)); }, [M, smpNorm]);
 
@@ -183,6 +198,14 @@ export default function App() {
     : null), [M, via, entradas.rec, sug, cifra.valor]);
 
   // L1 "¿Hacia dónde?": receptora sin parcela elegida
+  // "Responder" en el resultado: abre el capitulo del campo y lo enfoca (Resultado.jsx emite el evento)
+  useEffect(() => {
+    const h = (ev) => { const c = capituloDeAncla(ev.detail); if (c) irCap(c); };
+    addEventListener("ir-campo", h);
+    return () => removeEventListener("ir-campo", h);
+  }, [via]);
+  // El pedido de datos abre en el primer capitulo en falta
+  const enlacePedido = useMemo(() => (M ? armarEnlace({ smp: smpNorm, via, e, huella: M.version.params.sha256, capitulo: primerCapituloEnFalta(via, e, resultado) ?? capActual }) : ""), [M, smpNorm, via, e, resultado, capActual]);
   const destinos = useMemo(() => (M && via === "rec" && !smp ? destinosPorEje(M, { cca_m2: cifra.valor }) : null), [M, via, smp, cifra.valor]);
   const elegirDestino = (s) => setEntradas((x) => ({ ...x, rec: { ...x.rec, parcela: { smp: s } } }));
 
@@ -212,13 +235,25 @@ export default function App() {
               <h1>Calculadora de CCA</h1>
               <p>Capacidad Constructiva Adicional generada por un proyecto emisor, o envolvente que puede recibir una parcela.</p>
             </header>
-            <div className="trabajo">
+            <div className={"trabajo" + (capActual === "resultado" ? " ver-resultado" : "")}>
               <section className="formulario">
                 <div className="segmento" role="tablist">
                   <button role="tab" aria-selected={lado === "emisor"} onClick={() => setLado("emisor")}>CCA generada<small>Emisor</small></button>
                   <button role="tab" aria-selected={lado === "receptor"} onClick={() => setLado("receptor")}>CCA absorbible<small>Receptora</small></button>
                 </div>
 
+                {lado === "emisor" && (
+                  <div className="regimenes" role="radiogroup" aria-label="Régimen de origen">
+                    {EMISORES.map(([k, t, linea]) => (
+                      <button key={k} type="button" role="radio" aria-checked={regEmisor === k} className={"regimen r-" + k + (regEmisor === k ? " elegido" : "")} onClick={() => setRegEmisor(k)}>
+                        <b>{t}</b><span>{linea}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <Capitulos via={via} e={e} r={resultado} actual={capActual} ir={irCap} resultado={angosto ? (destinos ? "¿Hacia dónde?" : "Resultado") : null}>
+                  {capActual === "parcela" && <>
                 <div className="campo grande">
                   <label><Icono.pin className="ico" />Parcela<span className="art">SMP (por ejemplo 045-086-009) o dirección (Av. Cabildo 1996)</span></label>
                   <div className="control">
@@ -240,20 +275,12 @@ export default function App() {
                   <button type="button" className="volver" onClick={() => set({ ...e, parcela: {} })}>Volver a ¿Hacia dónde? y ver otras candidatas</button>
                 )}
 
-                {lado === "emisor" && (
-                  <div className="regimenes" role="radiogroup" aria-label="Régimen de origen">
-                    {EMISORES.map(([k, t, linea]) => (
-                      <button key={k} type="button" role="radio" aria-checked={regEmisor === k} className={"regimen r-" + k + (regEmisor === k ? " elegido" : "")} onClick={() => setRegEmisor(k)}>
-                        <b>{t}</b><span>{linea}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <R.F M={M} op={op} e={e} set={set} sug={sug} cifra={cifra} traspaso={traspaso} ejes={ejes} res={resultado}
+                  </>}
+                <R.F cap={capActual} M={M} op={op} e={e} set={set} sug={sug} cifra={cifra} traspaso={traspaso} ejes={ejes} res={resultado}
                   englobe={via === "rec" ? { contiguidad, linderas: visor && smp ? linderasSobreEje(visor.receptoras.features, [smp, ...englobe], M.parcela(smp)?.poligono_receptor ?? M.parcela(smp)?.ejes?.[0]) : [] } : null} />
+                </Capitulos>
               </section>
-              {destinos ? <Destinos destinos={destinos} cifra={cifra} onElegir={elegirDestino} /> : <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} enlace={enlace}
+              {destinos ? <Destinos destinos={destinos} cifra={cifra} onElegir={elegirDestino} /> : <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} enlace={enlace} enlacePedido={enlacePedido}
                 recibido={recibido?.via === via ? recibido : null} onCerrarRecibido={() => setRecibido(null)} />}
             </div>
           </>

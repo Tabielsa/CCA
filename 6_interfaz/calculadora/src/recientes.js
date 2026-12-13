@@ -17,7 +17,7 @@ export function sumarReciente(smp) {
 // ---------------------------------------------------------------- enlace del calculo
 // El enlace es la unidad de intercambio entre personas: lleva la parcela, el regimen,
 // todo lo declarado y la huella de los parametros con que se calculo.
-//   #p=SMP&v=rec|sur|cat|apev&d=<entradas en base64url>&h=<huella de parametros, 8>
+//   #p=SMP&v=rec|sur|cat|apev&d=<entradas en base64url>&h=<huella de parametros, 8>&c=<capitulo abierto>
 
 const aB64 = (txt) => btoa(String.fromCharCode(...new TextEncoder().encode(txt))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const deB64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
@@ -37,21 +37,27 @@ function compactar(e) {
   return limpio({ ...resto, parcela: Object.keys(par).length ? par : undefined }) ?? {};
 }
 
-export function armarEnlace({ smp, via, e, huella }) {
+export function armarEnlace({ smp, via, e, huella, capitulo }) {
   const q = new URLSearchParams();
   if (smp) q.set("p", smp);
   if (via) q.set("v", via);
   const d = compactar(e);
   if (Object.keys(d).length) q.set("d", aB64(JSON.stringify(d)));
   if (huella) q.set("h", huella.slice(0, 8));
+  if (capitulo) q.set("c", capitulo);
   return q.toString();
 }
 
 export function leerEnlace() {
-  const q = new URLSearchParams(location.hash.replace(/^#/, ""));
+  return parsearEnlace(location.hash);
+}
+
+/** Lee un hash de enlace (con o sin #). Sin efectos: se verifica en Node. */
+export function parsearEnlace(hash) {
+  const q = new URLSearchParams(String(hash ?? "").replace(/^#/, ""));
   let datos = null, error = null;
   if (q.get("d")) { try { datos = JSON.parse(deB64(q.get("d"))); } catch { error = "El enlace trae datos que no se pueden leer: se abre solo la parcela."; } }
-  return { smp: q.get("p") || null, via: q.get("v") || null, datos, huella: q.get("h") || null, error };
+  return { smp: q.get("p") || null, via: q.get("v") || null, datos, huella: q.get("h") || null, capitulo: q.get("c") || null, error };
 }
 
 export function escribirEnlace(hash) {

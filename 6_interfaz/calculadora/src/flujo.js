@@ -442,3 +442,27 @@ export function ejesCercanos(plano, f, maxM = 60) {
   });
   return lineas.filter((l) => { const ll = l.map(aLocal); return pts.some((p) => distPuntoLinea(p, ll) <= maxM); });
 }
+
+// ---------------- navegacion entre capitulos (etapa 5.2, paso 3) ----------------
+/** Capitulo que contiene el campo de una pregunta minima (ancla del formulario), o null. */
+export function capituloDeAncla(ancla) {
+  return ANCLA_CAPITULO[ancla] ?? null;
+}
+
+/** Capitulo con el que abre un regimen: el del enlace si existe ("resultado" vale en pantallas angostas), si no el primero. */
+export function capituloInicial(via, c) {
+  if (c === "resultado" || capitulos(via).some((x) => x.id === c)) return c;
+  return capitulos(via)[0]?.id ?? null;
+}
+
+/** Primer capitulo en falta (para el enlace de pedido de datos), o null si no falta ninguno. */
+export function primerCapituloEnFalta(via, e, r) {
+  return capitulos(via).find((c) => estadoCapitulo(via, e, r, c.id) === "falta")?.id ?? null;
+}
+
+/** Capitulo anterior y siguiente. En pantallas angostas el resultado es el ultimo capitulo. */
+export function vecinos(via, actual, conResultado = false) {
+  const ids = [...capitulos(via).map((c) => c.id), ...(conResultado ? ["resultado"] : [])];
+  const i = ids.indexOf(actual);
+  return { anterior: i > 0 ? ids[i - 1] : null, siguiente: i >= 0 && i < ids.length - 1 ? ids[i + 1] : null };
+}

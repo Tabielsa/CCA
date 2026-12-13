@@ -21,7 +21,11 @@ const TERR = {
 const NOMBRE_ESTADO = { no_cumple: "No cumple", indeterminado: "Indeterminado", aplicada: "Tope aplicado", cumple: "Cumple", informativa: "Informativa", no_aplica: "No aplica" };
 const fmt = (n, d = 0) => (n === null || n === undefined ? "s/d" : Number(n).toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
-const irAlCampo = (id) => { const el = document.getElementById(id); if (!el) return; el.scrollIntoView({ behavior: "smooth", block: "center" }); el.querySelector("select, input, button")?.focus({ preventScroll: true }); };
+// Abre el capitulo del campo (App escucha "ir-campo") y, ya dibujado, lo lleva a la vista
+const irAlCampo = (id) => {
+  dispatchEvent(new CustomEvent("ir-campo", { detail: id }));
+  setTimeout(() => { const el = document.getElementById(id); if (!el) return; el.scrollIntoView({ behavior: "smooth", block: "center" }); el.querySelector("select, input, button")?.focus({ preventScroll: true }); }, 60);
+};
 
 function Chequeo({ x, sinEstado = false }) {
   return (
@@ -38,15 +42,15 @@ function Chequeo({ x, sinEstado = false }) {
 }
 
 /** El enlace como funcion: pasar el calculo o pedir lo que falta a quien tiene el dato. */
-function Pasar({ r, vt, enlace, fallan }) {
+function Pasar({ r, vt, enlace, enlacePedido, fallan }) {
   const [hecho, setHecho] = useState(null);
   if (!enlace) return null;
   const url = urlCompleta(enlace);
   const faltan = agrupar(fallan.filter((x) => x.estado === "indeterminado"));
-  const enviar = async (texto, clave) => {
-    const completo = `${texto}\n${url}`;
+  const enviar = async (texto, clave, u = url) => {
+    const completo = `${texto}\n${u}`;
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Motor CCA", text: texto, url });
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Motor CCA", text: texto, url: u });
       else await navigator.clipboard.writeText(completo);
       setHecho(clave);
     } catch { setHecho(null); }
@@ -57,7 +61,7 @@ function Pasar({ r, vt, enlace, fallan }) {
       <h3>Pasar este cálculo</h3>
       <p>El enlace lleva la parcela y todo lo declarado: quien lo abre ve este mismo cálculo y puede completarlo.</p>
       <div className="acciones">
-        {faltan.length > 0 && <button type="button" className="primario" onClick={() => enviar(pedido, "pedido")}>{hecho === "pedido" ? "Pedido copiado" : `Pedir ${faltan.length === 1 ? "el dato que falta" : `los ${faltan.length} datos que faltan`}`}</button>}
+        {faltan.length > 0 && <button type="button" className="primario" onClick={() => enviar(pedido, "pedido", enlacePedido ? urlCompleta(enlacePedido) : url)}>{hecho === "pedido" ? "Pedido copiado" : `Pedir ${faltan.length === 1 ? "el dato que falta" : `los ${faltan.length} datos que faltan`}`}</button>}
         <button type="button" onClick={() => enviar(textoResultado(r, vt), "resultado")}>{hecho === "resultado" ? "Resultado copiado" : "Mandar el resultado"}</button>
         <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(url); setHecho("enlace"); } catch { /* sin portapapeles */ } }}>{hecho === "enlace" ? "Enlace copiado" : "Copiar enlace"}</button>
       </div>
@@ -81,7 +85,7 @@ function Recibido({ recibido, M, aviso, onCerrar }) {
   );
 }
 
-export default function Resultado({ r, error, visor, M, cifra, enlace, recibido, onCerrarRecibido }) {
+export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePedido, recibido, onCerrarRecibido }) {
   if (error) return <section className="resultado"><div className="box"><h2>Resultado</h2><p className="falta">{error}</p></div></section>;
   if (!r) return <section className="resultado"><div className="box"><h2>Resultado</h2></div></section>;
 
@@ -149,7 +153,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, recibido,
         </div>
       )}
 
-      <Pasar r={r} vt={vt} enlace={enlace} fallan={fallan} />
+      <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} fallan={fallan} />
 
       {/* ---------- lo que pasa: resumido ---------- */}
       <details className="detalle pasan">

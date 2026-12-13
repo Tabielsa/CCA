@@ -8,23 +8,52 @@ const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 
 const art = (x) => x?._art;
 
 /**
- * Situaciones poco frecuentes en un solo bloque. "Ninguna de estas" las declara todas en No;
- * elegir una la declara en Si y el resto en No. Cada una sigue llegando al motor por separado.
+ * Situaciones poco frecuentes (etapa 5.2, paso 3). Primero "¿Aplica alguna de estas?" con "Ninguna de estas"
+ * como respuesta principal; solo si contesta que si, las opciones aparecen de a una. "Ninguna" las declara
+ * todas en No; elegir una la declara en Si y el resto en No. Cada una sigue llegando al motor por separado.
  *   items: [{ id, t, valor: true | false | undefined }]   elegir(id | "__ninguna" | undefined)
  */
-function Raras({ titulo = "Situaciones poco frecuentes", nota, items, elegir, sug }) {
+function Raras({ nota, items, elegir, sug }) {
+  const [revisando, setRevisando] = useState(null);   // indice de la opcion que se pregunta, o null
   const elegida = items.find((x) => x.valor === true);
-  const actual = elegida ? elegida.id : items.every((x) => x.valor === false) ? "__ninguna" : undefined;
+  const ninguna = !elegida && items.every((x) => x.valor === false);
+  const sugerida = sug && items.find((x) => x.id === sug.valor);
+  if (elegida || ninguna) return (
+    <div className="raras respondida">
+      <p><b>{elegida ? `Aplica: ${elegida.t}` : "No aplica ninguna"}</b><small>{nota}</small></p>
+      <button type="button" onClick={() => { setRevisando(null); elegir(undefined); }}>Cambiar</button>
+    </div>
+  );
+  if (revisando !== null) {
+    const x = items[revisando];
+    const ultima = revisando === items.length - 1;
+    return (
+      <div className="raras">
+        <p className="cuenta">Situación {revisando + 1} de {items.length}</p>
+        <p className="pregunta">{x.t}</p>
+        <div className="botones">
+          <button type="button" className="primario" onClick={() => { setRevisando(null); elegir(x.id); }}>Sí, aplica esta</button>
+          <button type="button" onClick={() => (ultima ? (setRevisando(null), elegir("__ninguna")) : setRevisando(revisando + 1))}>{ultima ? "No, ninguna" : "No, la siguiente"}</button>
+          <button type="button" className="texto" onClick={() => setRevisando(null)}>Volver</button>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="bloque-raro">
-      <Sel etiqueta={titulo} nota={nota} valor={actual} set={elegir} sug={sug}
-        opciones={[{ v: "__ninguna", t: "Ninguna de estas" }, ...items.map((x) => ({ v: x.id, t: x.t }))]} />
-      {actual === undefined && <p className="ayuda">Casi nunca aplican. Si no aplica ninguna, elegí «Ninguna de estas».</p>}
+    <div className="raras">
+      <p className="pregunta">¿Aplica alguna de estas?<small>{nota}</small></p>
+      <p className="ayuda">{items.length === 1 ? "Casi nunca aplica." : `Son ${items.length} situaciones que casi nunca aplican. Si contestás que sí, te las mostramos de a una.`}</p>
+      {sugerida && <p className="sugerencia-rara">Sugerido: {sugerida.t}. {sug.procedencia} <button type="button" onClick={() => elegir(sugerida.id)}>Usar</button></p>}
+      <div className="botones">
+        <button type="button" className="primario" onClick={() => elegir("__ninguna")}>Ninguna de estas</button>
+        <button type="button" onClick={() => setRevisando(0)}>Sí, alguna</button>
+      </div>
     </div>
   );
 }
 
-export function FormSur({ M, op, e, set, sug = {}, res }) {
+export function FormSur({ M, op, e, set, sug = {}, res, cap }) {
+  const ver = (id) => !cap || cap === id;
   const S = M.p.emisor_sur;
   const d = e.declaraciones ?? {};
   const setDs = (cambios) => set({ ...e, declaraciones: { ...d, ...cambios } });
@@ -37,19 +66,21 @@ export function FormSur({ M, op, e, set, sug = {}, res }) {
   const zonaSug = sug["declaraciones.zona_excluida"];
   return (
     <>
-      <h3>Localización</h3>
+      {ver("localizacion") && <>
       <Sel etiqueta="Localización" nota={art(S.localizacion[0])} valor={e.localizacion} set={(v) => set({ ...e, localizacion: v })} vacio="Polígono emisor"
         opciones={[{ v: "manzana_parcela_unica", t: "Manzana de parcela única en ADPS" }]} />
       {e.localizacion !== "manzana_parcela_unica" && (
         <Sel etiqueta="Polígono emisor" nota="CUR 10.1.3.1.1" valor={e.poligono} set={(v) => set({ ...e, poligono: v })} opciones={op.poligonosEmisores} sug={sug["poligono"]} />
       )}
+      </>}
+      {ver("superficies") && <div id="campo-superficies">
       <Num etiqueta="Superficie edificable de la parcela" nota="Base textual del 60 %" valor={e.superficie_edificable_m2} set={(v) => set({ ...e, superficie_edificable_m2: v })} unidad="m²" />
-      <h3 id="campo-superficies">Superficies sobre rasante</h3>
       {M.p.superficie_computable.buckets.map((b) => (
         <Num key={b.id} etiqueta={b.etiqueta} nota={b._art} valor={e.superficies?.[b.id]} unidad="m²"
           set={(v) => set({ ...e, superficies: { ...(e.superficies ?? {}), [b.id]: v } })} />
       ))}
-      <h3>El proyecto</h3>
+      </div>}
+      {ver("proyecto") && <>
       <Sel ancla="campo-obra" etiqueta="¿Es obra nueva y agota su capacidad constructiva?" nota={A.obra_nueva._art} valor={obra}
         set={(v) => setDs(v === "agota" ? { obra_nueva: true, agota_capacidad: true } : v === "no_agota" ? { obra_nueva: true, agota_capacidad: false } : v === "no_nueva" ? { obra_nueva: false, agota_capacidad: undefined } : { obra_nueva: undefined, agota_capacidad: undefined })}
         opciones={[{ v: "agota", t: "Sí, obra nueva que agota la capacidad" }, { v: "no_agota", t: "Obra nueva que no agota la capacidad" }, { v: "no_nueva", t: "No es obra nueva" }]} />
@@ -59,27 +90,29 @@ export function FormSur({ M, op, e, set, sug = {}, res }) {
       {fachada && fachada.estado !== "no_aplica" && (
         <Tri ancla="campo-fachada" etiqueta="¿La planta baja tiene todas sus fachadas activas?" nota={A.fachada_activa_pb._art + ": porque destina superficie a otros usos"} valor={d.fachada_activa_pb} set={setD("fachada_activa_pb")} />
       )}
-      <Raras nota={S.exclusiones._art + " y CUR 10.1"} sug={zonaSug && typeof zonaSug.valor === "string" ? zonaSug : undefined}
+      </>}
+      {ver("raras") && <Raras nota={S.exclusiones._art + " y CUR 10.1"} sug={zonaSug && typeof zonaSug.valor === "string" ? zonaSug : undefined}
         items={[
           ...S.exclusiones.lista.map((x) => ({ id: x.id, t: x.texto, valor: d.zona_excluida === undefined ? undefined : d.zona_excluida === x.id })),
           { id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: d.convenio_urbanistico },
         ]}
         elegir={(v) => setDs(v === undefined ? { zona_excluida: undefined, convenio_urbanistico: undefined }
           : v === "__ninguna" ? { zona_excluida: false, convenio_urbanistico: false }
-          : v === "convenio" ? { zona_excluida: false, convenio_urbanistico: true } : { zona_excluida: v, convenio_urbanistico: false })} />
+          : v === "convenio" ? { zona_excluida: false, convenio_urbanistico: true } : { zona_excluida: v, convenio_urbanistico: false })} />}
     </>
   );
 }
 
-export function FormCatalogado({ M, op, e, set, sug = {} }) {
+export function FormCatalogado({ M, op, e, set, sug = {}, cap }) {
+  const ver = (id) => !cap || cap === id;
   const C = M.p.emisor_catalogado;
   const f = e.fuentes ?? {};
   const setF = (k) => (v) => set({ ...e, fuentes: { ...f, [k]: v } });
   const tip = [...op.tipologiasCatalogado.residencial, ...op.tipologiasCatalogado.no_residencial];
   return (
     <>
+      {ver("inmueble") && <>
       <p className="aviso-fuente">Prioridad de fuentes: Catálogo de Inmuebles Protegidos, documentacion APH, relevamiento. El campo catalogado del parcelario es solo indicio.</p>
-      <h3>Inmueble</h3>
       <Num etiqueta="Superficie de la parcela" nota="Tope del 10 % si supera 5.000 m²" valor={e.parcela?.superficie_parcela_m2} unidad="m²"
         set={(v) => set({ ...e, parcela: { ...e.parcela, superficie_parcela_m2: v } })} />
       <Campo etiqueta="SupC, superficie del catalogado" nota={C.supC._art}>
@@ -97,8 +130,6 @@ export function FormCatalogado({ M, op, e, set, sug = {} }) {
         </select><Fuente valor={f.tipologia} set={setF("tipologia")} />
       </Campo>
       <Sel etiqueta="Uso" nota="Uso actual, Dec. 129/25 Anexo I art. 8" valor={e.uso} set={(v) => set({ ...e, uso: v })} opciones={[{ v: "residencial", t: "Residencial" }, { v: "no_residencial", t: "No residencial" }]} sug={sug["uso"]} />
-      <Sel etiqueta="Tipo de intervención" nota="Acumulativa, CUR 10.1.3.2.1" valor={e.intervencion === undefined ? undefined : String(e.intervencion)} set={(v) => set({ ...e, intervencion: v === undefined ? undefined : Number(v) })}
-        opciones={op.intervenciones.map((t, i) => ({ v: String(i), t: `${i + 1}) ${t}` }))} />
       <Campo etiqueta="Ubicación" nota={C.ubi._art}>
         <select value={e.ubicacion ?? ""} onChange={(x) => set({ ...e, ubicacion: x.target.value || undefined })}>
           <option value="">Sin declarar</option>{op.ubicaciones.map((n) => <option key={n}>{n}</option>)}
@@ -110,8 +141,11 @@ export function FormCatalogado({ M, op, e, set, sug = {} }) {
           <option value="con_particularidad">Con particularidad</option><option value="sin_particularidad">Sin particularidad</option>
         </select><Fuente valor={f.particularidad} set={setF("particularidad")} />
       </Campo>
-      <h3>Condiciones</h3>
       <Tri etiqueta="En el Polígono Microcentro" nota="CUR 10.1.3.2 y 10.13" valor={e.en_microcentro} set={(v) => set({ ...e, en_microcentro: v })} sug={sug["en_microcentro"]} />
+      </>}
+      {ver("intervencion") && <>
+      <Sel etiqueta="Tipo de intervención" nota="Acumulativa, CUR 10.1.3.2.1" valor={e.intervencion === undefined ? undefined : String(e.intervencion)} set={(v) => set({ ...e, intervencion: v === undefined ? undefined : Number(v) })}
+        opciones={op.intervenciones.map((t, i) => ({ v: String(i), t: `${i + 1}) ${t}` }))} />
       <Tri ancla="campo-intervencion" etiqueta="La intervención alcanza al bien en su totalidad" nota="Dec. 129/25 Anexo I art. 7" valor={e.intervencion_total} set={(v) => set({ ...e, intervencion_total: v })} />
       {e.nivel_proteccion === "Cautelar" && (
         <>
@@ -121,8 +155,9 @@ export function FormCatalogado({ M, op, e, set, sug = {} }) {
       )}
       <Texto etiqueta="Emision previa: fecha de AVO o permiso" nota="CUR 10.1.3.2, recupera a los 10 años" ph="AAAA-MM-DD" valor={e.emision_previa?.fecha_aviso_o_permiso}
         set={(v) => set({ ...e, emision_previa: v ? { fecha_aviso_o_permiso: v } : undefined })} />
-      <Raras nota="CUR 10.1" items={[{ id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: e.convenio_urbanistico }]}
-        elegir={(v) => set({ ...e, convenio_urbanistico: v === undefined ? undefined : v === "convenio" })} />
+      </>}
+      {ver("raras") && <Raras nota="CUR 10.1" items={[{ id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: e.convenio_urbanistico }]}
+        elegir={(v) => set({ ...e, convenio_urbanistico: v === undefined ? undefined : v === "convenio" })} />}
     </>
   );
 }
@@ -144,18 +179,20 @@ function DatosUE({ P }) {
   );
 }
 
-export function FormApev({ M, op, e, set, sug = {} }) {
+export function FormApev({ M, op, e, set, sug = {}, cap }) {
+  const ver = (id) => !cap || cap === id;
   const A = M.p.emisor_apev;
   return (
     <>
-      <h3>Parcela emisora</h3>
+      {ver("parcela") && <>
       <Sel etiqueta="Polígono APEV" nota="CUR 10.13" valor={e.poligono} set={(v) => set({ ...e, poligono: v })} opciones={op.poligonosApev} sug={sug["poligono"]} />
       <Num etiqueta="Superficie de la parcela" nota={A.sup_min_parcela_m2._art + ", mínimo " + A.sup_min_parcela_m2.valor + " m²"} valor={e.parcela?.superficie_parcela_m2} unidad="m²"
         set={(v) => set({ ...e, parcela: { ...e.parcela, superficie_parcela_m2: v } })} sug={sug["parcela.superficie_parcela_m2"]} />
       <Num etiqueta="Capacidad constructiva Entre Medianeras según la UE" nota="Dato declarado, de una consulta o prefactibilidad" valor={e.capacidad_constructiva_em_m2} unidad="m²"
         set={(v) => set({ ...e, capacidad_constructiva_em_m2: v })} />
       <DatosUE P={e.parcela?.smp ? M.parcela?.(e.parcela.smp) : null} />
-      <h3>Condiciones</h3>
+      </>}
+      {ver("condiciones") && <>
       <Tri etiqueta="Estacionamiento de una planta o lote baldío" nota={A._art} valor={e.es_estacionamiento_o_baldio} set={(v) => set({ ...e, es_estacionamiento_o_baldio: v })} />
       <Tri etiqueta="Cesión en las condiciones del 10.13" nota={A.condiciones_cesion._art} valor={e.cesion_en_condiciones} set={(v) => set({ ...e, cesion_en_condiciones: v })} />
       <Tri etiqueta="El solicitante ejecuta el espacio verde" nota={A.factor_ejecucion_espacio_verde._art + ", factor " + A.factor_ejecucion_espacio_verde.valor} valor={e.solicitante_ejecuta_espacio_verde}
@@ -163,6 +200,7 @@ export function FormApev({ M, op, e, set, sug = {} }) {
       <Sel etiqueta="Característica prioritaria" nota={A.prioridades._art} valor={e.prioridad} set={(v) => set({ ...e, prioridad: v })} opciones={A.prioridades.lista} vacio="Ninguna" />
       <Raras nota="CUR 10.1" items={[{ id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: e.convenio_urbanistico }]}
         elegir={(v) => set({ ...e, convenio_urbanistico: v === undefined ? undefined : v === "convenio" })} />
+      </>}
     </>
   );
 }
@@ -199,7 +237,8 @@ function Englobamiento({ M, e, set, englobe }) {
   const agregar = (s) => { const n = M.normalizarSMP?.(s); if (n && n !== M.normalizarSMP(e.parcela.smp) && !lista.includes(n)) poner([...lista, n]); setNuevo(""); };
   const c = englobe?.contiguidad;
   return (
-    <div className="englobe">
+    <details className="englobe" open={lista.length > 0}>
+      <summary>Englobar con linderas{lista.length ? ` (${lista.length})` : ", opcional"}</summary>
       <p className="ayuda">Sumá parcelas linderas para evaluarlas como una sola receptora. Que se puedan unificar es un supuesto tuyo.</p>
       {lista.length > 0 && (
         <ul className="chips">
@@ -221,11 +260,12 @@ function Englobamiento({ M, e, set, englobe }) {
         <input type="text" value={nuevo} placeholder="Otro SMP" onChange={(x) => setNuevo(x.target.value)} onKeyDown={(x) => { if (x.key === "Enter") agregar(nuevo); }} aria-label="SMP a englobar" />
         <button type="button" onClick={() => agregar(nuevo)}>Sumar</button>
       </div>
-    </div>
+    </details>
   );
 }
 
-export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, englobe }) {
+export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, englobe, cap }) {
+  const ver = (id) => !cap || cap === id;
   const ex = e.exclusiones ?? {};
   const setX = (k) => (v) => set({ ...e, exclusiones: { ...ex, [k]: v } });
   const visibles = ejes?.visibles ?? op.ejesReceptores.map((x) => ({ eje: x.id, tramo: x.tramo, respuesta: "indeterminado" }));
@@ -234,11 +274,9 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
     .map((x) => ({ v: x.eje, t: `${x.eje}: ${RESP[x.respuesta]}${x.plano_limite_m ? `, hasta ${x.plano_limite_m} m` : ""}` }));
   return (
     <>
-      <h3>CCA a ubicar</h3>
-      <CifraCCA e={e} set={set} cifra={cifra} traspaso={traspaso} />
-      <h3>Englobamiento</h3>
+      {ver("cca") && <CifraCCA e={e} set={set} cifra={cifra} traspaso={traspaso} />}
+      {ver("parcela") && <>
       <Englobamiento M={M} e={e} set={set} englobe={englobe} />
-      <h3>Parcela</h3>
       <Num etiqueta={e.parcela?.englobe?.length ? "Frente del conjunto" : "Frente de la parcela"} nota="Define el caso, CUR 10.1.4.1" valor={e.parcela?.frente_m} paso={0.1} unidad="m"
         set={(v) => set({ ...e, parcela: { ...e.parcela, frente_m: v } })} sug={sug["parcela.frente_m"]} />
       <Sel etiqueta="Linderos consolidados" nota="CUR 10.1.4.1" valor={e.contexto} set={(v) => set({ ...e, contexto: v })} opciones={op.contextosReceptora} />
@@ -257,7 +295,8 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
         <Num etiqueta="Plano límite del consolidado más alto de la manzana" nota="Tope del caso B, CUR 10.1.4.1.2" valor={e.plano_limite_consolidado_mas_alto_m} paso={0.1} unidad="m"
           set={(v) => set({ ...e, plano_limite_consolidado_mas_alto_m: v })} />
       )}
-      <h3>Volumetría</h3>
+      </>}
+      {ver("volumetria") && <>
       <Sel etiqueta="Categoría de la Unidad de Edificabilidad" nota="Separaciones laterales, CUR 6.5.2.1.3" valor={e.unidad_edificabilidad} set={(v) => set({ ...e, unidad_edificabilidad: v })}
         opciones={Object.keys(M.p.receptoras.separacion_ejes_medianeros.por_unidad_edificabilidad_m)} />
       {e.contexto && /Semilibre/.test(e.contexto) && (
@@ -268,7 +307,8 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
         </>
       )}
       <Texto etiqueta="Lindero catalogado (nivel)" nota="CUR 10.1.4: requiere consulta" valor={e.lindero_catalogado} set={(v) => set({ ...e, lindero_catalogado: v })} ph="Integral, Estructural, Cautelar" />
-      <h3>Exclusiones</h3>
+      </>}
+      {ver("exclusiones") && <>
       <Tri etiqueta="Tiene bienes catalogados" nota="CUR 10.1.4" valor={ex.tiene_catalogado} set={setX("tiene_catalogado")} sug={sug["exclusiones.tiene_catalogado"]} />
       <Raras nota="CUR 10.1.4 y 10.1" items={[
           { id: "aloja_emisor", t: "Aloja un proyecto emisor", valor: ex.aloja_emisor },
@@ -276,6 +316,7 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
           { id: "convenio_urbanistico", t: "Objeto de Convenio Urbanístico", valor: ex.convenio_urbanistico },
         ]}
         elegir={(v) => set({ ...e, exclusiones: { ...ex, ...Object.fromEntries(["aloja_emisor", "emite_y_recibe", "convenio_urbanistico"].map((k) => [k, v === undefined ? undefined : v === k])) } })} />
+      </>}
     </>
   );
 }

@@ -13,6 +13,7 @@ import {
   superficieParcela, sugerenciaSuperficie, unidadEdificabilidad,
   capitulos, capituloDeCampo, capituloDeRestriccion, estadoCapitulo,
   camposFicha, filasFicha, silueta, ejesCercanos, EMISORES,
+  capituloInicial, primerCapituloEnFalta, vecinos, capituloDeAncla,
 } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
@@ -310,4 +311,35 @@ test("cabecera: silueta de 025-002-010 desde la geometria del indice, con su eje
   for (const [, x, y] of s.parcela.matchAll(/[ML]([\d.]+) ([\d.]+)/g)) assert.ok(+x >= 0 && +x <= w && +y >= 0 && +y <= h);
   assert.ok(s.lado_m > 5 && s.lado_m < 200, `lado ${s.lado_m} m`);
   assert.equal(silueta(null), null);
+});
+
+// ---------------- navegacion por capitulos (etapa 5.2, paso 3) ----------------
+import { armarEnlace, parsearEnlace } from "../../6_interfaz/calculadora/src/recientes.js";
+
+test("capitulos: el enlace con c= abre ese capitulo", () => {
+  const h = armarEnlace({ smp: "016-003-020", via: "sur", e: { parcela: { smp: "016-003-020" } }, huella: "abcdef0123", capitulo: "proyecto" });
+  const L = parsearEnlace("#" + h);
+  assert.equal(L.capitulo, "proyecto");
+  assert.equal(capituloInicial(L.via, L.capitulo), "proyecto");
+  assert.equal(capituloInicial("sur", null), "parcela");
+  assert.equal(capituloInicial("sur", "volumetria"), "parcela", "un capitulo de otro regimen no vale");
+  assert.equal(capituloInicial("rec", "resultado"), "resultado");
+  assert.equal(parsearEnlace("#p=1-1-1").capitulo, null);
+});
+
+test("capitulos: el pedido de datos lleva al primer capitulo en falta", () => {
+  const e = { parcela: { smp: "016-003-020" }, localizacion: "manzana_parcela_unica" };
+  const r = calcularEmisorSur(M, e, { fecha: FECHA });
+  assert.equal(primerCapituloEnFalta("sur", e, r), "superficies");
+  const h = armarEnlace({ smp: "016-003-020", via: "sur", e, capitulo: primerCapituloEnFalta("sur", e, r) });
+  assert.equal(capituloInicial("sur", parsearEnlace(h).capitulo), "superficies");
+});
+
+test("capitulos: anterior, siguiente y el resultado como ultimo en pantallas angostas", () => {
+  assert.deepEqual(vecinos("apev", "parcela"), { anterior: null, siguiente: "condiciones" });
+  assert.deepEqual(vecinos("apev", "condiciones"), { anterior: "parcela", siguiente: null });
+  assert.deepEqual(vecinos("apev", "condiciones", true), { anterior: "parcela", siguiente: "resultado" });
+  assert.deepEqual(vecinos("apev", "resultado", true), { anterior: "condiciones", siguiente: null });
+  // "Responder" en el resultado abre el capitulo del campo
+  for (const [ancla, cap] of [["campo-obra", "proyecto"], ["campo-superficies", "superficies"], ["campo-intervencion", "intervencion"]]) assert.equal(capituloDeAncla(ancla), cap);
 });
