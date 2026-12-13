@@ -2,7 +2,7 @@
 // No calcula CCA: decide que mostrar, de donde viene cada valor y como pasa una cifra
 // de un paso al siguiente.
 import { conciliarEjes } from "../../../motor/index.js";
-import { proyector, area } from "../../../7_visualizacion/geometria.js";
+import { proyector, area, distPuntoLinea } from "../../../7_visualizacion/geometria.js";
 
 export const VIAS_EMISORAS = { sur: "Emisor Sur", cat: "Emisor Catalogado", apev: "Emisor APEV" };
 
@@ -356,4 +356,89 @@ export function estadoCapitulo(via, e, r, capId) {
   if (!cap.requeridos.length && propias.length && propias.every((x) => x.estado === "no_aplica")) return "no_aplica";
   const faltaDato = cap.requeridos.some((g) => g.every((ruta) => valorDe(e, ruta) === undefined));
   return faltaDato || propias.some((x) => x.estado === "indeterminado") ? "falta" : "completo";
+}
+
+// ---------------- cabecera: ficha corta, silueta y regimen (etapa 5.2, paso 2) ----------------
+/** Los tres regimenes emisores, con la linea que los explica (la misma del inicio). */
+export const EMISORES = [
+  ["sur", "Obra nueva en el Sur", "Área de Desarrollo Prioritario Sur"],
+  ["cat", "Inmueble catalogado", "Puesta en valor del bien completo"],
+  ["apev", "Espacio verde", "Área de Promoción de Espacios Verdes"],
+];
+
+const fmtNum = (n) => n.toLocaleString("es-AR");
+// Datos de la ficha: clave -> (P) => [rotulo, valor, origen]
+const DATOS_FICHA = {
+  adps: (P) => ["Área de Desarrollo Prioritario Sur", P.adps ? "Sí" : "No", "oficial"],
+  poligono_emisor: (P) => ["Polígono emisor", P.poligono_emisor ?? "No", "estimado"],
+  plano_l_ue: (P) => ["Plano límite de la UE", P.plano_l_ue ? `${fmtNum(P.plano_l_ue)} m` : "s/d", "oficial"],
+  catalogado: (P) => ["Catalogado", P.catalogado > 0 ? "Sí" : "No", "indicio"],
+  barrio: (P) => ["Barrio", `${P.barrio}, comuna ${P.comuna}`, "oficial"],
+  microcentro: (P) => ["Polígono Microcentro", P.poligono_apev === "Microcentro" ? "Sí" : "No", "estimado"],
+  poligono_apev: (P) => ["Polígono APEV", P.poligono_apev ?? "No", "estimado"],
+  uni_edif: (P) => ["Unidad de Edificabilidad", unidadEdificabilidad(P)?.nombre ?? "s/d", "oficial"],
+  eje: (P) => ["Eje receptor", P.poligono_receptor ?? (P.ejes.join(", ") || "No"), "estimado"],
+  frente: (P) => ["Frente al eje (medido)", P.frente_geom_m ? `${fmtNum(P.frente_geom_m)} m` : "no medido", "medido"],
+  distrito: (P) => ["Distrito", P.distrito ?? P.distrito_cpu ?? "s/d", "oficial"],
+};
+const FICHA_CORTA = {
+  sur: ["adps", "poligono_emisor", "plano_l_ue"],
+  cat: ["catalogado", "barrio", "microcentro"],
+  apev: ["poligono_apev", "uni_edif", "barrio"],
+  rec: ["eje", "frente", "plano_l_ue"],
+};
+
+/** Los tres datos de la ficha corta de cada regimen. */
+export function camposFicha(via) {
+  return FICHA_CORTA[via] ?? [];
+}
+
+/** Filas de la ficha de una parcela: las tres del regimen primero (corta) y el resto plegado. */
+export function filasFicha(P, via) {
+  const fila = (k) => { const [rotulo, valor, origen] = DATOS_FICHA[k](P); return { k, rotulo, valor, origen }; };
+  const corta = camposFicha(via);
+  return { corta: corta.map(fila), resto: Object.keys(DATOS_FICHA).filter((k) => !corta.includes(k)).map(fila) };
+}
+
+/**
+ * Silueta de la parcela para la cabecera, en metros locales con el norte arriba.
+ * f: Feature de la parcela (tesela). lineas: [[lon, lat], ...] de los ejes cercanos que corresponda dibujar.
+ * Devuelve { viewBox, parcela, ejes } con los "d" de los path del SVG, o null.
+ */
+export function silueta(f, lineas = [], margen = 0.25) {
+  const g = f?.geometry;
+  if (!g) return null;
+  const anillos = (g.type === "Polygon" ? [g.coordinates] : g.coordinates).map((p) => p[0]);
+  const [lon0, lat0] = anillos[0][0];
+  const { aLocal } = proyector(lon0, lat0);
+  const loc = anillos.map((r) => r.map(aLocal).map(([x, y]) => [x, -y]));
+  const xs = loc.flat().map((p) => p[0]), ys = loc.flat().map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const lado = Math.max(x1 - x0, y1 - y0), m = lado * margen;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, L = lado / 2 + m;
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const d = (pts, cerrar) => pts.map(([x, y], i) => `${i ? "L" : "M"}${r1(x - cx + L)} ${r1(y - cy + L)}`).join("") + (cerrar ? "Z" : "");
+  return {
+    viewBox: `0 0 ${r1(2 * L)} ${r1(2 * L)}`,
+    lado_m: Math.round(lado),
+    parcela: loc.map((r) => d(r, true)).join(""),
+    ejes: lineas.map((l) => d(l.map(aLocal).map(([x, y]) => [x, -y]), false)),
+  };
+}
+
+/** Lineas de ejes del Plano 10.1 (visor.plano) a menos de maxM metros de la parcela: las que se dibujan en la silueta. */
+export function ejesCercanos(plano, f, maxM = 60) {
+  const g = f?.geometry;
+  if (!g || !plano) return [];
+  const anillo = (g.type === "Polygon" ? g.coordinates[0] : g.coordinates[0][0]);
+  const [lon0, lat0] = anillo[0];
+  const { aLocal } = proyector(lon0, lat0);
+  const pts = anillo.map(aLocal);
+  const lineas = plano.features.flatMap((x) => {
+    const { capa } = x.properties, gg = x.geometry;
+    if (capa === "poligonos_receptores") return gg.type === "Polygon" ? [gg.coordinates[0]] : gg.coordinates.map((p) => p[0]);
+    if (capa !== "eje_receptor" && capa !== "calle_plano_limite_por_contexto") return [];
+    return gg.type === "LineString" ? [gg.coordinates] : gg.coordinates;
+  });
+  return lineas.filter((l) => { const ll = l.map(aLocal); return pts.some((p) => distPuntoLinea(p, ll) <= maxM); });
 }

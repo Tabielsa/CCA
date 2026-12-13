@@ -12,6 +12,7 @@ import {
   vistaInicial, destinoDePuerta, preguntasMinimas,
   superficieParcela, sugerenciaSuperficie, unidadEdificabilidad,
   capitulos, capituloDeCampo, capituloDeRestriccion, estadoCapitulo,
+  camposFicha, filasFicha, silueta, ejesCercanos, EMISORES,
 } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
@@ -271,4 +272,42 @@ test("capitulos: cada restriccion no informativa de los casos de validacion tien
     }
   }
   assert.ok(vistas > 50);
+});
+
+// ---------------- cabecera (etapa 5.2, paso 2) ----------------
+import { decodificarTesela, teselasDeSmp } from "../../7_visualizacion/teselas.js";
+const teselaDe = (smp) => {
+  const ind = JSON.parse(readFileSync(new URL("../../3_territorio/visor/teselas/indice.json", import.meta.url), "utf8"));
+  for (const k of teselasDeSmp(ind, smp)) {
+    const f = decodificarTesela(JSON.parse(readFileSync(new URL(`../../3_territorio/visor/teselas/${k}.json`, import.meta.url), "utf8"))).find((x) => M.normalizarSMP(x.properties.smp) === smp);
+    if (f) return f;
+  }
+  return null;
+};
+
+test("cabecera: tres datos de ficha por regimen y el resto plegado", () => {
+  assert.deepEqual(camposFicha("sur"), ["adps", "poligono_emisor", "plano_l_ue"]);
+  assert.deepEqual(camposFicha("cat"), ["catalogado", "barrio", "microcentro"]);
+  assert.deepEqual(camposFicha("rec"), ["eje", "frente", "plano_l_ue"]);
+  for (const via of ["sur", "cat", "apev", "rec"]) {
+    const { corta, resto } = filasFicha(M.parcela("025-002-010"), via);
+    assert.equal(corta.length, 3, via);
+    assert.equal(new Set([...corta, ...resto].map((x) => x.k)).size, corta.length + resto.length, `${via}: sin repetidos`);
+  }
+  assert.deepEqual(EMISORES.map((x) => x[0]), ["sur", "cat", "apev"]);
+});
+
+test("cabecera: silueta de 025-002-010 desde la geometria del indice, con su eje", () => {
+  const f = teselaDe("025-002-010");
+  assert.ok(f, "la parcela esta en las teselas");
+  const lineas = ejesCercanos(JSON.parse(readFileSync(new URL("../../3_territorio/visor/plano_10_1.geojson", import.meta.url), "utf8")), f);
+  assert.ok(lineas.length >= 1, "el eje queda cerca");
+  const s = silueta(f, lineas);
+  assert.match(s.parcela, /^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+)+Z$/);
+  const [, , w, h] = s.viewBox.split(" ").map(Number);
+  assert.equal(w, h);
+  // todos los vertices de la parcela caen dentro del cuadro
+  for (const [, x, y] of s.parcela.matchAll(/[ML]([\d.]+) ([\d.]+)/g)) assert.ok(+x >= 0 && +x <= w && +y >= 0 && +y <= h);
+  assert.ok(s.lado_m > 5 && s.lado_m < 200, `lado ${s.lado_m} m`);
+  assert.equal(silueta(null), null);
 });

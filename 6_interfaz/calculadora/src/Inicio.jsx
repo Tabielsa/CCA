@@ -3,13 +3,8 @@
 // a la derecha, tres recorridos que iluminan su parte del esquema.
 import { useEffect, useState } from "react";
 import { ALCANCE, avisoLargo } from "@proyecto/motor/index.js";
-import { destinoDePuerta } from "./flujo.js";
+import { destinoDePuerta, EMISORES } from "./flujo.js";
 
-const EMISORES = [
-  ["sur", "Obra nueva en el Sur", "Área de Desarrollo Prioritario Sur"],
-  ["cat", "Inmueble catalogado", "Puesta en valor del bien completo"],
-  ["apev", "Espacio verde", "Área de Promoción de Espacios Verdes"],
-];
 const CAPAS = ["fuera", "adps", "apev", "emi", "cat", "rec"];
 
 function Esquema({ D, filtro }) {

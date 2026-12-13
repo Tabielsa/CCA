@@ -6,8 +6,8 @@ import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.
 import Resultado from "./Resultado.jsx";
 import Metodo from "./Metodo.jsx";
 import { Logotipo, Icono } from "./marca.jsx";
-import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie } from "./flujo.js";
-import { medirSuperficie } from "./superficie.js";
+import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES } from "./flujo.js";
+import { medirSuperficie, buscarParcela } from "./parcelaGeo.js";
 import Destinos from "./Destinos.jsx";
 import Inicio from "./Inicio.jsx";
 import { verificarContiguidad, linderasSobreEje } from "@proyecto/3_territorio/englobamiento.js";
@@ -29,7 +29,25 @@ const INICIAL = {
   rec: { parcela: {}, contexto: "Flanqueada por dos edificios Entre Medianeras consolidados" },
 };
 
-function Ficha({ M, smp, onMapa }) {
+/** Silueta de la parcela con su forma real; tocarla abre el mapa. Sin parcela, el plano invita a elegirla en el mapa. */
+function Silueta({ geo, onMapa, smp }) {
+  if (!geo) return (
+    <button type="button" className="silueta vacia" onClick={() => onMapa?.(smp ?? null)} disabled={!onMapa} aria-label="Elegir la parcela en el mapa">
+      <Icono.pin className="ico" /><span>{smp ? "Ver en el mapa" : "Elegir en el mapa"}</span>
+    </button>
+  );
+  return (
+    <button type="button" className="silueta" onClick={() => onMapa?.(smp)} disabled={!onMapa} aria-label="Ver la parcela en el mapa" title="Ver en el mapa">
+      <svg viewBox={geo.viewBox} preserveAspectRatio="xMidYMid meet">
+        {geo.ejes.map((d, i) => <path key={i} className="eje" d={d} />)}
+        <path className="lote" d={geo.parcela} />
+      </svg>
+      <span>{geo.lado_m} m</span>
+    </button>
+  );
+}
+
+function Ficha({ M, smp, via, geo, onMapa }) {
   if (!smp) return null;
   const norm = M.normalizarSMP?.(smp);
   if (!norm) return (
@@ -42,24 +60,21 @@ function Ficha({ M, smp, onMapa }) {
   const P = M.parcela(smp);
   const fecha = M.version.parcelas?.fecha ?? "sin fecha declarada";
   if (!P) return <div className="ficha vacia">{norm}: no figura entre las parcelas con atributos CCA. Está fuera de los polígonos, ejes y franjas de borde del Plano 10.1 reconstruido, el SMP no existe o la parcela es posterior al parcelario CUR ({fecha}), por subdivisión o englobamiento.{M.parcelario?.indice_incluye_catalogados ? " Tampoco figura como catalogada en ese parcelario." : ""}</div>;
-  const filas = [
-    ["Barrio", `${P.barrio}, comuna ${P.comuna}`, "oficial"],
-    ["Área de Desarrollo Prioritario Sur", P.adps ? "Si" : "No", "oficial"],
-    ["Plano límite de la UE", P.plano_l_ue ? `${P.plano_l_ue.toLocaleString("es-AR")} m` : "s/d", "oficial"],
-    ["Frente al eje (medido)", P.frente_geom_m ? `${P.frente_geom_m.toLocaleString("es-AR")} m` : "no medido", "medido"],
-    ["Distrito", P.distrito ?? P.distrito_cpu ?? "s/d", "oficial"],
-    ["Polígono emisor", P.poligono_emisor ?? "No", "estimado"],
-    ["Polígono APEV", P.poligono_apev ?? "No", "estimado"],
-    ["Eje receptor", P.poligono_receptor ?? (P.ejes.join(", ") || "No"), "estimado"],
-    ["Catalogado", P.catalogado > 0 ? "Si" : "No", "indicio"],
-    ["Parcelario", fecha, "oficial"],
-  ];
+  const { corta, resto } = filasFicha(P, via);
+  const fila = (x) => <div key={x.k} className="dato"><span>{x.rotulo}</span><b>{x.valor}</b><i className={x.origen}>{x.origen}</i></div>;
   return (
-    <div className={"ficha" + (P.bordes.length ? " borde" : "")}>
-      {filas.map(([k, v, o]) => <div key={k} className="dato"><span>{k}</span><b>{v}</b><i className={o}>{o}</i></div>)}
+    <div className={"ficha corta" + (P.bordes.length ? " borde" : "")}>
+      <div className="cabeza">
+        <Silueta geo={geo} onMapa={onMapa} smp={norm} />
+        <div className="tres">{corta.map(fila)}</div>
+      </div>
       {P.bordes.length > 0 && <p className="alerta">Parcela en borde dudoso del Plano 10.1 reconstruido ({P.bordes.join(", ")}). La pertenencia no se estima.</p>}
-      <p className="identidad">La parcela se toma como figura en el parcelario CUR. Subdivisiones y englobamientos posteriores no están: confirmala con el certificado de información catastral.</p>
-      {onMapa && <button type="button" className="ver-mapa" onClick={() => onMapa(norm)}>Ver en el mapa</button>}
+      <p className="fuente-parcela">Parcelario CUR, {fecha}</p>
+      <details className="completa">
+        <summary>Ficha completa</summary>
+        {resto.map(fila)}
+        <p className="identidad">La parcela se toma como figura en el parcelario CUR. Subdivisiones y englobamientos posteriores no están: confirmala con el certificado de información catastral.</p>
+      </details>
     </div>
   );
 }
@@ -120,6 +135,18 @@ export default function App() {
   const contiguidad = useMemo(() => (visor && englobe.length && smp ? verificarContiguidad(visor.receptoras.features, [smp, ...englobe]) : null), [visor, smp, englobe.join("|")]);
   // APEV: superficie medida sobre el parcelario, como sugerencia editable (L5)
   const [supMedida, setSupMedida] = useState({});
+  // Geometria de la parcela elegida, para la silueta de la cabecera
+  const [geoParcela, setGeoParcela] = useState({});
+  useEffect(() => {
+    if (!M || !smpNorm || smpNorm in geoParcela) return;
+    buscarParcela(smpNorm, M.normalizarSMP).then((f) => setGeoParcela((x) => ({ ...x, [smpNorm]: f }))).catch(() => {});
+  }, [M, smpNorm]);
+  const fGeo = smpNorm ? geoParcela[smpNorm] : null;
+  const geo = useMemo(() => {
+    if (!fGeo) return null;
+    const P = M.parcela(smpNorm);
+    return silueta(fGeo, P && (P.ejes.length || P.poligono_receptor) ? ejesCercanos(visor?.plano, fGeo) : []);
+  }, [fGeo, visor]);
   useEffect(() => {
     if (!M || via !== "apev" || !smpNorm || smpNorm in supMedida) return;
     medirSuperficie(smpNorm, M.normalizarSMP).then((m2) => setSupMedida((x) => ({ ...x, [smpNorm]: m2 }))).catch(() => {});
@@ -207,20 +234,19 @@ export default function App() {
                     {recientes.map((s) => <button key={s} type="button" onClick={() => set({ ...e, parcela: { ...e.parcela, smp: s } })}>{s}</button>)}
                   </div>
                 )}
-                {!smp && <button type="button" className="ver-mapa" onClick={() => verEnMapa(null)} disabled={!visor}>Elegir la parcela en el mapa</button>}
-                <Ficha M={M} smp={smp} onMapa={visor ? verEnMapa : null} />
+                {!smp && <Silueta geo={null} onMapa={visor ? verEnMapa : null} />}
+                <Ficha M={M} smp={smp} via={via} geo={geo} onMapa={visor ? verEnMapa : null} />
                 {via === "rec" && smp && (
                   <button type="button" className="volver" onClick={() => set({ ...e, parcela: {} })}>Volver a ¿Hacia dónde? y ver otras candidatas</button>
                 )}
 
                 {lado === "emisor" && (
-                  <div className="campo grande">
-                    <label>Régimen de origen</label>
-                    <div className="control">
-                      <select value={regEmisor} onChange={(x) => setRegEmisor(x.target.value)} aria-label="Régimen de origen">
-                        {["sur", "cat", "apev"].map((k) => <option key={k} value={k}>{REGIMENES[k].t}</option>)}
-                      </select>
-                    </div>
+                  <div className="regimenes" role="radiogroup" aria-label="Régimen de origen">
+                    {EMISORES.map(([k, t, linea]) => (
+                      <button key={k} type="button" role="radio" aria-checked={regEmisor === k} className={"regimen r-" + k + (regEmisor === k ? " elegido" : "")} onClick={() => setRegEmisor(k)}>
+                        <b>{t}</b><span>{linea}</span>
+                      </button>
+                    ))}
                   </div>
                 )}
 
