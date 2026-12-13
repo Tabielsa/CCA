@@ -1,11 +1,11 @@
-// Resultado en un box unico: cifra, veredicto y una linea de procedencia.
-// Las validaciones que fallan (no cumple, indeterminado) quedan siempre a la vista:
-// son las que cambian la respuesta. Las que pasan se resumen. El desglose va plegado.
+// Resultado en un box unico: cifra, veredicto con su contador y aviso corto (etapa 5.2, paso 4).
+// Debajo, pasar el calculo en una fila y las pestañas No cumple, Falta definir y Tope aplicado, una a la vista,
+// cada punto con "Resolver" que abre su capitulo. La procedencia y lo que cumple van al desglose.
 import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas } from "./flujo.js";
+import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -21,13 +21,19 @@ const TERR = {
 const NOMBRE_ESTADO = { no_cumple: "No cumple", indeterminado: "Indeterminado", aplicada: "Tope aplicado", cumple: "Cumple", informativa: "Informativa", no_aplica: "No aplica" };
 const fmt = (n, d = 0) => (n === null || n === undefined ? "s/d" : Number(n).toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
-// Abre el capitulo del campo (App escucha "ir-campo") y, ya dibujado, lo lleva a la vista
+// Abre el capitulo (App escucha "ir-campo": un campo o un capitulo) y, ya dibujado, lleva el campo a la vista
 const irAlCampo = (id) => {
   dispatchEvent(new CustomEvent("ir-campo", { detail: id }));
-  setTimeout(() => { const el = document.getElementById(id); if (!el) return; el.scrollIntoView({ behavior: "smooth", block: "center" }); el.querySelector("select, input, button")?.focus({ preventScroll: true }); }, 60);
+  setTimeout(() => {
+    const el = document.getElementById(id) ?? document.querySelector(".capitulos");
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (el.id === id) el.querySelector("select, input, button")?.focus({ preventScroll: true });
+  }, 60);
 };
 
 function Chequeo({ x, sinEstado = false }) {
+  const destino = x.campo ?? x.cap;
   return (
     <div className={"cond " + x.estado + (sinEstado ? " sin-estado" : "")}>
       {!sinEstado && <i>{NOMBRE_ESTADO[x.estado]}</i>}
@@ -35,8 +41,41 @@ function Chequeo({ x, sinEstado = false }) {
         <p>{x.regla}</p>
         {x.detalle && x.detalle !== "Sin declarar" && <small>{x.detalle}</small>}
         {x._art && <span className="art-cond">{x._art}</span>}
-        {x.campo && <button type="button" className="ir-campo" onClick={() => irAlCampo(x.campo)}>Responder</button>}
+        {sinEstado && destino && <button type="button" className="ir-campo" onClick={() => irAlCampo(destino)}>Resolver</button>}
       </div>
+    </div>
+  );
+}
+
+/** Aviso corto: dos oraciones en el box y "Más" para el resto, en el mismo lugar. Nunca se saca. */
+function AvisoCorto({ texto }) {
+  const [abierto, setAbierto] = useState(false);
+  const { breve, resto } = partirAviso(texto);
+  return (
+    <p className="aviso-corto">
+      {abierto || !resto ? texto : breve}
+      {resto && <button type="button" className="mas" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>{abierto ? "Menos" : "Más"}</button>}
+    </p>
+  );
+}
+
+/** Pestañas con contador, una visible por vez. */
+function Pestanas({ pt }) {
+  const [elegida, setElegida] = useState(null);
+  const visibles = pt.pestanas.filter((p) => p.puntos.length);
+  if (!visibles.length) return null;
+  const k = visibles.some((p) => p.k === elegida) ? elegida : pt.abierta;
+  const abierta = visibles.find((p) => p.k === k);
+  return (
+    <div className="fallan pestanas">
+      <div className="pestanas-barra" role="tablist">
+        {visibles.map((p) => (
+          <button key={p.k} type="button" role="tab" aria-selected={p.k === k} className={"pestana " + p.k + (p.k === k ? " abierta" : "")} onClick={() => setElegida(p.k)}>
+            {p.t}<span>{p.puntos.length}</span>
+          </button>
+        ))}
+      </div>
+      <div className={"grupo " + k} role="tabpanel">{abierta.puntos.map((x, i) => <Chequeo key={i} x={x} sinEstado />)}</div>
     </div>
   );
 }
@@ -57,9 +96,7 @@ function Pasar({ r, vt, enlace, enlacePedido, fallan }) {
   };
   const pedido = `Para estimar la CCA de la parcela ${r.parcela?.smp ?? ""} falta confirmar:\n${faltan.map((x) => `- ${x.regla}`).join("\n")}\n${r.validacion.aviso?.corto ?? r.validacion.alcance}\nCompletalo en el enlace y devolvémelo:`;
   return (
-    <div className="pasar">
-      <h3>Pasar este cálculo</h3>
-      <p>El enlace lleva la parcela y todo lo declarado: quien lo abre ve este mismo cálculo y puede completarlo.</p>
+    <div className="pasar" title="El enlace lleva la parcela y todo lo declarado: quien lo abre ve este mismo cálculo y puede completarlo.">
       <div className="acciones">
         {faltan.length > 0 && <button type="button" className="primario" onClick={() => enviar(pedido, "pedido", enlacePedido ? urlCompleta(enlacePedido) : url)}>{hecho === "pedido" ? "Pedido copiado" : `Pedir ${faltan.length === 1 ? "el dato que falta" : `los ${faltan.length} datos que faltan`}`}</button>}
         <button type="button" onClick={() => enviar(textoResultado(r, vt), "resultado")}>{hecho === "resultado" ? "Resultado copiado" : "Mandar el resultado"}</button>
@@ -92,11 +129,11 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
   const [vt, vc] = VAL[r.validacion.estado];
   const esRec = r.regimen === "parcela_receptora";
   const { fallan, pasan, otras } = partirChequeos(r);
-  const nFilas = fallan.filter((x) => x.estado !== "indeterminado").length + agrupar(fallan.filter((x) => x.estado === "indeterminado")).length;
+  const pt = pestanasResultado(r);
   const hab = esRec ? r.envolvente.casos.filter((c) => c.habilitado) : [];
   // Mientras falten declaraciones del usuario, el veredicto las pide primero. El estado del motor no cambia.
-  const pm = preguntasMinimas(r);
-  const nPreg = r.validacion.estado === "indeterminado" ? pm.preguntas.length : 0;
+  const nPreg = r.validacion.estado === "indeterminado" ? preguntasMinimas(r).preguntas.length : 0;
+  const cumplen = pasan.filter((x) => x.estado === "cumple");
   const descargar = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" }));
@@ -124,41 +161,18 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
         )}
         <div className={"veredicto " + vc}>
           <b>{nPreg ? `Faltan ${nPreg} ${nPreg === 1 ? "respuesta" : "respuestas"}` : vt}</b>
-          <span>{nPreg ? `${vt}: respondé primero ${nPreg === 1 ? "la pregunta" : "las preguntas"} del formulario` : nFilas ? `${nFilas} ${nFilas === 1 ? "punto define" : "puntos definen"} la respuesta` : "Ninguna condición en contra"}</span>
+          <span>{pt.total ? `${nPreg ? vt + ", " : ""}${pt.total} ${pt.total === 1 ? "punto" : "puntos"}` : "Ninguna condición en contra"}</span>
         </div>
-        <p className="linea-procedencia">{lineaProcedencia(r, cifra)}</p>
-        <p className="aviso-corto">{r.validacion.aviso?.corto ?? r.validacion.alcance}</p>
+        <AvisoCorto texto={r.validacion.aviso?.corto ?? r.validacion.alcance} />
       </div>
 
-      {/* ---------- lo que falla: siempre visible ---------- */}
-      {fallan.length > 0 && (
-        <div className="fallan">
-          {nPreg > 0 && (
-            <div className="grupo preguntas">
-              <h3>Faltan respuestas<span>{nPreg}</span></h3>
-              {pm.preguntas.map((x, i) => <Chequeo key={i} x={x} sinEstado />)}
-            </div>
-          )}
-          {[["no_cumple", "No cumple"], ["indeterminado", "Falta definir"], ["aplicada", "Tope aplicado"]].map(([k, t]) => {
-            const g0 = fallan.filter((x) => x.estado === k && !(nPreg && k === "indeterminado" && pm.minimas.includes(x)));
-            const g = k === "indeterminado" ? agrupar(g0) : g0;
-            return g.length > 0 && (
-              <div key={k} className={"grupo " + k}>
-                <h3>{t}<span>{g.length}</span></h3>
-                {g.map((x, i) => <Chequeo key={i} x={x} sinEstado />)}
-              </div>
-            );
-          })}
-          {fallan.filter((x) => !["no_cumple", "indeterminado", "aplicada"].includes(x.estado)).map((x, i) => <Chequeo key={"o" + i} x={x} />)}
-        </div>
-      )}
-
       <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} fallan={fallan} />
+      <Pestanas key={r.regimen} pt={pt} />
 
       {/* ---------- lo que pasa: resumido ---------- */}
       <details className="detalle pasan">
-        <summary>{pasan.length} {pasan.length === 1 ? "chequeo cumple" : "chequeos cumplen"}, {otras.length} informativos o que no aplican<span>{pasan.length + otras.length}</span></summary>
-        <div className="contenido">{[...pasan, ...otras].map((x, i) => <Chequeo key={i} x={x} />)}</div>
+        <summary>{cumplen.length} {cumplen.length === 1 ? "chequeo cumple" : "chequeos cumplen"}, {otras.length} informativos o que no aplican<span>{cumplen.length + otras.length}</span></summary>
+        <div className="contenido">{[...cumplen, ...otras].map((x, i) => <Chequeo key={i} x={x} />)}</div>
       </details>
 
       {esRec && visor && r.parcela?.smp && (
@@ -174,6 +188,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
       <details className="detalle completo">
         <summary>Desglose completo<span>{r.operaciones.length + r.interpretaciones.length + r.supuestos.length + r.faltantes.length}</span></summary>
         <div className="contenido">
+          <div className="bloque-det procedencia-det"><h4>Procedencia</h4><p>{lineaProcedencia(r, cifra)}</p></div>
           {esRec ? (
             <div className="desglose">
               <h4>Envolvente por caso</h4>

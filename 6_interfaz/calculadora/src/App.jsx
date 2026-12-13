@@ -6,7 +6,7 @@ import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.
 import Resultado from "./Resultado.jsx";
 import Metodo from "./Metodo.jsx";
 import { Logotipo, Icono } from "./marca.jsx";
-import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES, capituloInicial, capituloDeAncla, primerCapituloEnFalta } from "./flujo.js";
+import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES, capituloInicial, capituloDeAncla, primerCapituloEnFalta, capitulos } from "./flujo.js";
 import Capitulos from "./Capitulos.jsx";
 import { medirSuperficie, buscarParcela } from "./parcelaGeo.js";
 import Destinos from "./Destinos.jsx";
@@ -198,9 +198,9 @@ export default function App() {
     : null), [M, via, entradas.rec, sug, cifra.valor]);
 
   // L1 "¿Hacia dónde?": receptora sin parcela elegida
-  // "Responder" en el resultado: abre el capitulo del campo y lo enfoca (Resultado.jsx emite el evento)
+  // "Resolver" en el resultado: abre el capitulo (o el del campo) y lo enfoca (Resultado.jsx emite el evento)
   useEffect(() => {
-    const h = (ev) => { const c = capituloDeAncla(ev.detail); if (c) irCap(c); };
+    const h = (ev) => { const c = capituloDeAncla(ev.detail) ?? (capitulos(via).some((x) => x.id === ev.detail) ? ev.detail : null); if (c) irCap(c); };
     addEventListener("ir-campo", h);
     return () => removeEventListener("ir-campo", h);
   }, [via]);

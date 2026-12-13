@@ -343,3 +343,40 @@ test("capitulos: anterior, siguiente y el resultado como ultimo en pantallas ang
   // "Responder" en el resultado abre el capitulo del campo
   for (const [ancla, cap] of [["campo-obra", "proyecto"], ["campo-superficies", "superficies"], ["campo-intervencion", "intervencion"]]) assert.equal(capituloDeAncla(ancla), cap);
 });
+
+// ---------------- resultado mas corto (etapa 5.2, paso 4) ----------------
+import { pestanasResultado, partirAviso } from "../../6_interfaz/calculadora/src/flujo.js";
+
+test("resultado: con un no admisible la pestaña abierta es No cumple", () => {
+  const casos = JSON.parse(readFileSync(new URL("../validacion/casos.json", import.meta.url), "utf8")).casos;
+  let vistos = 0;
+  for (const c of casos.filter((c) => typeof motor[c.funcion] === "function")) {
+    const r = motor[c.funcion](M, c.entrada, { fecha: c.fecha ? c.fecha + "T12:00:00Z" : FECHA });
+    if (r?.validacion?.estado !== "no_admisible" || !r.restricciones?.some((x) => x.estado === "no_cumple")) continue;
+    vistos++;
+    assert.equal(pestanasResultado(r).abierta, "no_cumple", c.id);
+  }
+  assert.ok(vistos > 0);
+});
+
+test("resultado: cada punto de las tres pestañas tiene capitulo", () => {
+  const casos = JSON.parse(readFileSync(new URL("../validacion/casos.json", import.meta.url), "utf8")).casos;
+  const VIA = { calcularEmisorSur: "sur", calcularEmisorCatalogado: "cat", calcularEmisorApev: "apev", evaluarReceptora: "rec" };
+  let puntos = 0;
+  for (const c of casos.filter((c) => VIA[c.funcion])) {
+    const r = motor[c.funcion](M, c.entrada, { fecha: c.fecha ? c.fecha + "T12:00:00Z" : FECHA });
+    for (const p of pestanasResultado(r).pestanas) for (const x of p.puntos) {
+      puntos++;
+      assert.ok(x.cap && capitulos(VIA[c.funcion]).some((k) => k.id === x.cap), `${c.id}: ${p.t}, ${x.regla} sin capitulo`);
+    }
+  }
+  assert.ok(puntos > 20);
+});
+
+test("resultado: el aviso corto queda entero entre las dos partes", () => {
+  const t = sur.validacion.aviso.corto;
+  const { breve, resto } = partirAviso(t);
+  assert.equal(breve, "Cálculo orientativo de gabinete. Requiere verificación contra la norma vigente.");
+  assert.equal(breve.slice(0, -1) + " " + resto, t);
+  assert.deepEqual(partirAviso("Una sola oración."), { breve: "Una sola oración.", resto: "" });
+});

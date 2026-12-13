@@ -199,7 +199,7 @@ export function agrupar(lista) {
     const miembros = g ? lista.filter((y) => g.ids.includes(y.id)) : [];
     if (g && miembros.length > 1) {
       miembros.forEach((y) => usados.add(y));
-      out.push({ id: g.t, estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones sin declarar`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
+      out.push({ id: g.t, ids: miembros.map((y) => y.id), estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones sin declarar`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
     } else { usados.add(x); out.push(x); }
   }
   return out;
@@ -466,4 +466,40 @@ export function vecinos(via, actual, conResultado = false) {
   const ids = [...capitulos(via).map((c) => c.id), ...(conResultado ? ["resultado"] : [])];
   const i = ids.indexOf(actual);
   return { anterior: i > 0 ? ids[i - 1] : null, siguiente: i >= 0 && i < ids.length - 1 ? ids[i + 1] : null };
+}
+
+// ---------------- resultado mas corto (etapa 5.2, paso 4) ----------------
+const VIA_DE_REGIMEN = { emisor_sur: "sur", emisor_catalogado: "cat", emisor_apev: "apev", parcela_receptora: "rec" };
+export const viaDeRegimen = (regimen) => VIA_DE_REGIMEN[regimen] ?? null;
+
+const PESTANAS = [["no_cumple", "No cumple"], ["indeterminado", "Falta definir"], ["aplicada", "Tope aplicado"]];
+
+/**
+ * Pestañas del resultado: No cumple, Falta definir y Tope aplicado, con sus puntos y el capitulo donde se
+ * resuelve cada uno. En Falta definir van primero las preguntas del formulario (con su campo) y despues las
+ * indeterminadas por otra causa. abierta: la primera pestaña con puntos, en ese orden.
+ */
+export function pestanasResultado(r) {
+  const via = viaDeRegimen(r?.regimen);
+  const x = r?.restricciones ?? [];
+  const pm = preguntasMinimas(r);
+  const conCap = (p) => ({ ...p, cap: capituloDeRestriccion(via, (p.ids ?? [p.id])[0]) });
+  const pestanas = PESTANAS.map(([k, t]) => {
+    const puntos = k === "indeterminado"
+      ? [...pm.preguntas, ...agrupar(pm.otras)].map(conCap)
+      : x.filter((c) => c.estado === k).map(conCap);
+    return { k, t, puntos };
+  });
+  return { pestanas, abierta: pestanas.find((p) => p.puntos.length)?.k ?? null, total: pestanas.reduce((n, p) => n + (p.k === "aplicada" ? 0 : p.puntos.length), 0) };
+}
+
+/** El aviso corto en dos partes: lo que queda siempre en el box y el resto, que "Más" muestra en el lugar.
+ *  Corta en la conjuncion de la segunda oracion ("... norma vigente" / "y no reemplaza ..."). Si no encuentra
+ *  donde cortar, el aviso queda entero. */
+export function partirAviso(texto) {
+  const t = texto ?? "";
+  const i = t.indexOf(". ");
+  const j = i < 0 ? -1 : t.indexOf(" y ", i + 2);
+  if (j < 0) return { breve: t, resto: "" };
+  return { breve: t.slice(0, j) + ".", resto: t.slice(j + 1) };
 }
