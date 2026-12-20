@@ -172,6 +172,23 @@ La primera pantalla, cuando no se abre un enlace, es el **Inicio** (`Inicio.jsx`
 
 **Atribución.** El parcelario es de Buenos Aires Data (GCBA), bajo CC BY 2.5 AR: figura en Método y en el pie del mapa y del volumen, junto a la de OpenStreetMap.
 
+## Flujo de la calculadora por pasos (etapa 5.2, 20/12/2026)
+
+La lógica vive en `flujo.js`, con tests en `motor/test/flujo.test.js`; los componentes solo dibujan. El motor, los parámetros y las reglas no cambiaron: los casos de `casos.json` dan la misma cifra y el mismo estado.
+
+- **Capítulos** (`capitulos(via)`, `Capitulos.jsx`): cada régimen se completa de a un capítulo por pantalla, con una banda numerada arriba (oliva completo, terracota falta) y Anterior/Siguiente.
+  - Sur: Parcela, Localización, Superficies sobre rasante, El proyecto, Situaciones poco frecuentes.
+  - Catalogado: Parcela, Inmueble, Intervención, Situaciones poco frecuentes.
+  - APEV: Parcela, Condiciones.
+  - Receptora: CCA a ubicar, Parcela y englobe, Frente y eje, Volumetría, Exclusiones. "Frente y eje" se separó de "Parcela y englobe" en la detención 3 para que cada capítulo entre en una pantalla.
+  - `estadoCapitulo` sale de lo cargado y de las restricciones de la traza; `capituloDeRestriccion` dice dónde se resuelve cada una.
+- **Situaciones poco frecuentes:** primero "¿Aplica alguna de estas?", con "Ninguna de estas" como respuesta principal; si aplica, las opciones de a una.
+- **Enlace:** guarda el capítulo abierto (`&c=`). El pedido de datos abre en el primer capítulo en falta. En pantallas angostas el resultado es el último capítulo.
+- **Cabecera:** ficha corta con tres datos según el régimen (`camposFicha`) y el resto plegado; silueta de la parcela con el eje, que lleva al mapa; régimen de origen en tres planos.
+- **Resultado:** cifra, veredicto con contador y aviso corto. En el box el aviso muestra dos oraciones ("Cálculo orientativo de gabinete. Requiere verificación contra la norma vigente.") y "Más" despliega el resto en el lugar (`partirAviso`); el texto completo no cambia en el motor ni en lo que se copia. Debajo: "Pasar este cálculo" en una fila de tres acciones y pestañas No cumple, Falta definir y Tope aplicado (`pestanasResultado`), cada punto con "Resolver", que abre su capítulo. La procedencia pasa al desglose.
+- **"¿Hacia dónde?" con candidatas dibujadas:** barra por eje proporcional a sus candidatas (Entorno Azopardo rayado, sin frente medido), franja del eje con todas las frentistas y fila de fichas con la forma de cada candidata y sus linderas frentistas. Las cifras salen de `destinosPorEje` en vivo; las formas, de `3_territorio/visor/candidatas.json`, que genera `3_territorio/construccion/exportar_candidatas.py` desde `parcelas_cca.csv`, `receptoras.geojson` y `plano_10_1.geojson` (en metros, rotadas para que el eje quede horizontal). Es un derivado de dibujo: no agrega ni cambia datos.
+- **Panel del mapa:** una sola leyenda (`leyendaUnica`) que sigue a las capas prendidas; ficha con franja de color (SMP, barrio, lectura del Plano) y eje, polígono, plano límite y frente; alertas en una línea con el texto completo al tocarlas; identidad del parcelario y aviso corto una sola vez, al pie; acción sugerida como botón y los otros regímenes en un menú. Las capas se dibujan con relleno plano y un solo grosor de borde (`simplificarCapa`), y los nombres de ejes y polígonos van como rótulos en HTML a zoom bajo.
+
 ## Escenarios de usuario
 
 Prueba del 15/11/2026, antes del despliegue: `motor/validacion/escenarios_usuario.md`. Incluye seis perfiles, los entornos, lo corregido y las limitaciones L1 a L8, que quedan como propuestas a validar.
