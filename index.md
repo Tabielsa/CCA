@@ -189,6 +189,18 @@ La lógica vive en `flujo.js`, con tests en `motor/test/flujo.test.js`; los comp
 - **"¿Hacia dónde?" con candidatas dibujadas:** barra por eje proporcional a sus candidatas (L7: en el Entorno Azopardo entran solo las parcelas de un solo frente; esquinas y pasantes se avisan aparte, con `notaSinMedir`), franja del eje con todas las frentistas y fila de fichas con la forma de cada candidata y sus linderas frentistas. Las cifras salen de `destinosPorEje` en vivo; las formas, de `3_territorio/visor/candidatas.json`, que genera `3_territorio/construccion/exportar_candidatas.py` desde `parcelas_cca.csv`, `receptoras.geojson` y `plano_10_1.geojson` (en metros, rotadas para que el eje quede horizontal). Es un derivado de dibujo: no agrega ni cambia datos.
 - **Panel del mapa:** una sola leyenda (`leyendaUnica`) que sigue a las capas prendidas; ficha con franja de color (SMP, barrio, lectura del Plano) y eje, polígono, plano límite y frente; alertas en una línea con el texto completo al tocarlas; identidad del parcelario y aviso corto una sola vez, al pie; acción sugerida como botón y los otros regímenes en un menú. Las capas se dibujan con relleno plano y un solo grosor de borde (`simplificarCapa`), y los nombres de ejes y polígonos van como rótulos en HTML a zoom bajo.
 
+### Correcciones de las pruebas de producto (20/12/2026)
+
+Siete hallazgos de los ocho recorridos en producción. Las cifras y los estados de `casos.json` no cambian.
+
+1. **Cambiar de parcela** (`conOtraParcela`): si el SMP es otro, se descartan el englobe, el frente, la superficie y lo tomado del registro de la anterior (eje, polígono, plano límite, catalogado), aunque se hubieran confirmado. El mismo SMP escrito de otra forma no borra nada.
+2. **"Ubicar en una receptora"**: en un resultado emisor con cifra, la fila "Pasar este cálculo" lleva a la receptora con la cifra como cálculo anterior.
+3. **Cifra sin caso**: dice "Falta el frente" si no hay frente y "Caso a definir" si el caso es indeterminado; "Sin caso" queda para cuando ninguno cumple.
+4. **Textos del motor**: con tildes y coma decimal (`nf` en `4_reglas/comun.js`). Solo cambian los textos que se muestran, no los ids ni los valores que se comparan. La huella de `params.json` cambia: los enlaces anteriores avisan que los parámetros son otros.
+5. **Nombres de ejes y polígonos** con tilde para mostrar (`nombreVisible`): los ids de los datos siguen sin tildes.
+6. **Leyenda del mapa** cerrada al abrir en pantallas angostas.
+7. **Parcelario**: la parcela buscada se dibuja antes de volar, las teselas de alrededor se bajan durante el vuelo y un aviso "Cargando el parcelario…" queda mientras haya teselas en camino.
+
 ## Escenarios de usuario
 
 Prueba del 15/11/2026, antes del despliegue: `motor/validacion/escenarios_usuario.md`. Incluye seis perfiles, los entornos, lo corregido y las limitaciones L1 a L8, que quedan como propuestas a validar.

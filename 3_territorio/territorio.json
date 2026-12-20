@@ -4,19 +4,19 @@
     "version": "2026-11-13b",
     "fuente": "Delimitaciones textuales del CUR 10.1.3.1.1, 10.1.4.2 y 10.13 (t.c. 31/12/2024). Las claves de ejes coinciden con 2_parametros/params.json receptoras.plano_limite_m",
     "geometria": "construida (no oficial): plano_10_1.geojson (EPSG:4326) y parcelas_cca.csv, generados por construccion/plano_10_1.py desde el texto del CUR, el callejero y el parcelario CUR de BA Data. Validada contra la lamina del Plano 10.1 (Ley 6.776 Anexo I, pag. 3). Controles en construccion/informe_plano_10_1.json",
-    "advertencia": "La geometria es una reconstruccion: la pertenencia que surge de ella se informa como dato territorial construido, no como dictamen. Lo declarado por el usuario prevalece y, si contradice el indice, queda indeterminado",
+    "advertencia": "La geometría es una reconstrucción: la pertenencia que surge de ella se informa como dato territorial construido, no como dictamen. Lo declarado por el usuario prevalece y, si contradice el índice, queda indeterminado",
     "lamina_oficial": {
       "fuente": "Ley 6.776 Anexo I (IF-2024-47980128-GCABA-SECDU), pagina 3, raster",
       "url": "https://documentosboletinoficial.buenosaires.gob.ar/publico/PL-LEY-LCABA-LCBA-6776-24-ANX.pdf"
     },
     "regla_borde": "B (validada 13/11/2026): indeterminada solo si el borde reconstruido atraviesa la parcela, si esta a 40 m o menos de un tramo sintetico (union entre calles que no se cruzan o puente sobre un corte), en la banda de primer frente dudoso o a 20 m o menos del extremo de un tramo. El ADPS sale del campo oficial y no tiene borde. Detalle en construccion/delimitaciones.json",
-    "naturaleza": "Estimacion. La pertenencia la determinan la Consulta de Capacidad Emisora (Dec. 129/25 Anexo I art. 2 c) y la Factibilidad (arts. 9 y 2 e)"
+    "naturaleza": "Estimación. La pertenencia la determinan la Consulta de Capacidad Emisora (Dec. 129/25 Anexo I art. 2 c) y la Factibilidad (arts. 9 y 2 e)"
   },
   "adps": {
     "nombre": "Area de Desarrollo Prioritario Sur",
     "_art": "CUR 7.2.13.1",
     "geometria": "plano_10_1.geojson#adps/Area de Desarrollo Prioritario Sur",
-    "metodo": "Union de parcelas con adps=SI del parcelario CUR, cerrada 60 m, sin huecos"
+    "metodo": "Unión de parcelas con adps=SI del parcelario CUR, cerrada 60 m, sin huecos"
   },
   "poligonos_emisores_adps": {
     "_art": "CUR 10.1.3.1.1",
@@ -55,7 +55,7 @@
   },
   "poligonos_apev": {
     "_art": "CUR 10.13",
-    "_nota": "El Poligono Microcentro es ademas el que habilita a superar SupC en catalogados (CUR 10.1.3.2). El campo 'microcentr' del parcelario CUR delimita otra area (247 ha, IoU 0,14 con este poligono): no se usa para CCA",
+    "_nota": "El Polígono Microcentro es además el que habilita a superar SupC en catalogados (CUR 10.1.3.2). El campo 'microcentr' del parcelario CUR delimita otra área (247 ha, IoU 0,14 con este polígono): no se usa para CCA",
     "lista": [
       {
         "id": "Microcentro",
@@ -132,7 +132,7 @@
       "tramo": "Entre Av. Gral. Paz y Av. Escalada",
       "geometria": "plano_10_1.geojson#eje_receptor/Av. Alberdi"
     },
-    "_nota_lamina": "La lamina rotula 'Cabildo 1', 'Cabildo 2' y 'Cabildo 3'; la tabla del 10.1.4.2 tiene una sola fila Av. Cabildo con dos subtramos (vereda par / ambas veredas). Se sigue la tabla"
+    "_nota_lamina": "La lámina rotula 'Cabildo 1', 'Cabildo 2' y 'Cabildo 3'; la tabla del 10.1.4.2 tiene una sola fila Av. Cabildo con dos subtramos (vereda par / ambas veredas). Se sigue la tabla"
   },
   "calles_plano_limite_por_contexto": {
     "_art": "CUR 10.1.4.2",
@@ -153,7 +153,7 @@
       "Ley 6.922",
       "Ley 6.985 (descataloga Av. Belgrano 1772)"
     ],
-    "_nota": "El parcelario CUR trae el campo 'catalogado' al 31/12/2024; no incluye las Leyes 6.920, 6.921, 6.922 y 6.985. El nivel de proteccion sigue siendo dato declarado",
+    "_nota": "El parcelario CUR trae el campo 'catalogado' al 31/12/2024; no incluye las Leyes 6.920, 6.921, 6.922 y 6.985. El nivel de protección sigue siendo dato declarado",
     "prioridad_fuentes": [
       "Catalogo de Inmuebles Protegidos vigente (Anexo I CUR + Leyes 6.920, 6.921, 6.922, 6.985) y ficha de catalogacion",
       "Documentacion APH (normativa y planos del Area de Proteccion Historica)",
@@ -166,14 +166,14 @@
     "archivo": "parcelas_cca.csv",
     "fuente": "Parcelario CUR (BA Data, Codigo Urbanistico actualizado al 31/12/2024, archivo del 14/05/2025)",
     "campos": "smp, adps, microcentro (campo del parcelario), poligono_emisor, poligono_apev, poligono_receptor, ejes_frentista, calle_por_contexto, catalogado, plano_l_ue, uni_edif_1, fot_em_1, dist_1_esp, dist_cpu_1, barrio, comuna",
-    "_nota": "Incluye solo parcelas con algun atributo CCA (ADPS, poligono o frente a eje)"
+    "_nota": "Incluye solo parcelas con algún atributo CCA (ADPS, polígono o frente a eje)"
   },
   "frente_geometrico": {
     "tolerancia_m": 1.0,
-    "metodo": "Suma de los lados del contorno de la parcela (parcelario CUR) que dan al eje: casi paralelos (<= 30 grados) y a no mas de 1,5 m de la distancia de la parcela al eje. Columna frente_geom_m de parcelas_cca.csv",
-    "naturaleza": "Medicion de gabinete sobre el parcelario, no reemplaza la mensura. Se usa solo para avisar si el frente declarado no coincide; no modifica el calculo",
-    "no_medido": "0 o vacio: la forma de la parcela no permite medirlo con este metodo",
-    "metodo_poligono": "Poligono receptor (Entorno Azopardo, L7 aprobada el 20/12/2026): suma de los lados del contorno que la parcela no comparte con otra parcela de su manzana, solo si todos van en una direccion y sobre una linea (un_frente). Columna forma_frente de parcelas_cca.csv; lo calcula 3_territorio/construccion/frente_poligono.py",
+    "metodo": "Suma de los lados del contorno de la parcela (parcelario CUR) que dan al eje: casi paralelos (<= 30 grados) y a no más de 1,5 m de la distancia de la parcela al eje. Columna frente_geom_m de parcelas_cca.csv",
+    "naturaleza": "Medición de gabinete sobre el parcelario, no reemplaza la mensura. Se usa solo para avisar si el frente declarado no coincide; no modifica el cálculo",
+    "no_medido": "0 o vacío: la forma de la parcela no permite medirlo con este método",
+    "metodo_poligono": "Polígono receptor (Entorno Azopardo, L7 aprobada el 20/12/2026): suma de los lados del contorno que la parcela no comparte con otra parcela de su manzana, solo si todos van en una dirección y sobre una línea (un_frente). Columna forma_frente de parcelas_cca.csv; lo calcula 3_territorio/construccion/frente_poligono.py",
     "forma_sin_medir": {
       "pasante": "Parcela pasante, con frente a dos calles opuestas",
       "varias": "Parcela en esquina, con frente a varias calles, o manzana entera"

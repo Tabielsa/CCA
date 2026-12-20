@@ -5,6 +5,7 @@
 // procedencia al lado. Es editable: "Usar" lo confirma como dato del usuario; escribir
 // o elegir otro valor lo reemplaza. Nunca es un valor fijo.
 
+import { nombreVisible } from "./flujo.js";
 const ETIQ_TIPO = { oficial: "Dato oficial", estimado: "Estimación", indicio: "Indicio", calculo: "Cálculo anterior", medido: "Medición" };
 
 function Procedencia({ sug, usar }) {
@@ -58,7 +59,7 @@ export function Sel({ etiqueta, nota, valor, set, opciones, vacio = "Sin declara
     <Campo ancla={ancla} etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(sug.valor)}>
       <select className={sugerido ? "sugerido" : ""} value={actual === false ? "" : actual} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)}>
         {vacio !== null && <option value="">{vacio}</option>}
-        {opciones.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.t}</option>))}
+        {opciones.map((o) => (typeof o === "string" ? <option key={o} value={o}>{nombreVisible(o)}</option> : <option key={o.v} value={o.v}>{o.t}</option>))}
       </select>
     </Campo>
   );

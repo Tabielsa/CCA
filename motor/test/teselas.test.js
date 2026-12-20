@@ -56,7 +56,7 @@ test("la traza declara fuente y fecha del parcelario y que la identidad de la pa
   const r = evaluarReceptora(M, { parcela: { smp: "025-002-010" } });
   assert.match(r.version_parametros.parcelas.fecha, /13\/05\/2025/);
   assert.equal(r.version_parametros.parcelas.fecha_corte, null);
-  assert.ok(r.supuestos.some((s) => /parcelario CUR .*13\/05\/2025.*certificado de informacion catastral/.test(s)));
+  assert.ok(r.supuestos.some((s) => /parcelario CUR .*13\/05\/2025.*certificado de información catastral/.test(s)));
   const fuera = evaluarReceptora(M, { parcela: { smp: "019-021-019" } });
   assert.ok(fuera.faltantes.some((f) => /posterior al parcelario/.test(JSON.stringify(f))));
 });

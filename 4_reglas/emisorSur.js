@@ -14,13 +14,13 @@ export function reglasEmisorSur(M, e, x, t) {
 
   // --- Localizacion: poligono emisor o manzana de parcela unica en ADPS ---
   if (e.localizacion === "manzana_parcela_unica") {
-    t.restriccion({ id: "localizacion", regla: L.manzana_parcela_unica.regla, estado: R.CUMPLE, detalle: "Declarado; geometria del ADPS no disponible", art: L.manzana_parcela_unica._art });
-    t.supuesto("La manzana es de parcela unica y esta dentro del ADPS (declarado).");
+    t.restriccion({ id: "localizacion", regla: L.manzana_parcela_unica.regla, estado: R.CUMPLE, detalle: "Declarado; geometría del ADPS no disponible", art: L.manzana_parcela_unica._art });
+    t.supuesto("La manzana es de parcela única y esta dentro del ADPS (declarado).");
   } else {
     const pol = M.poligonoEmisor(e.poligono);
     t.restriccion({ id: "localizacion", regla: L.poligono_emisor.regla, estado: pol ? R.CUMPLE : e.poligono === undefined ? R.INDETERMINADO : R.NO_CUMPLE,
-      detalle: pol ? `${pol.id}: ${pol.delimitacion}` : e.poligono === undefined ? "Falta el poligono: no se declaro ni se pudo estimar desde el SMP" : `"${e.poligono}" no es un poligono emisor`, art: M.t.poligonos_emisores_adps._art });
-    if (pol) t.supuesto("Pertenencia al poligono declarada: el Plano 10.1 no esta incorporado.");
+      detalle: pol ? `${pol.id}: ${pol.delimitacion}` : e.poligono === undefined ? "Falta el polígono: no se declaro ni se pudo estimar desde el SMP" : `"${e.poligono}" no es un polígono emisor`, art: M.t.poligonos_emisores_adps._art });
+    if (pol) t.supuesto("Pertenencia al polígono declarada: el Plano 10.1 no esta incorporado.");
   }
 
   // --- Exclusiones territoriales y generales ---
@@ -39,14 +39,14 @@ export function reglasEmisorSur(M, e, x, t) {
   }
   t.restriccion({ id: "sin_inicio_obra_previo", regla: A.sin_inicio_obra_previo.regla, estado: decl(d.inicio_obra_aprobado_previo, true),
     detalle: d.inicio_obra_aprobado_previo === undefined ? "Sin declarar" : null, art: A.sin_inicio_obra_previo._art });
-  t.faltante("Criterio cuantitativo de 'agotar la capacidad constructiva'", "Se toma la declaracion", A.agotar_capacidad._art);
+  t.faltante("Criterio cuantitativo de 'agotar la capacidad constructiva'", "Se toma la declaración", A.agotar_capacidad._art);
 
   // --- Porcentajes segun interpretacion de base ---
   const I = M.interp("base_porcentajes_sur");
   t.interpretacion(I);
   const bases = { superficie_proyectada: x.proyectada, superficie_computable: x.viv + x.otros };
   if (e.superficie_edificable_m2 > 0) bases.superficie_edificable = Number(e.superficie_edificable_m2);
-  else t.faltante("Superficie edificable de la parcela", "Base textual del 60 %; se evalua con las otras bases", A.min_vivienda_60._art);
+  else t.faltante("Superficie edificable de la parcela", "Base textual del 60 %; se evalúa con las otras bases", A.min_vivienda_60._art);
   const usar = I.adoptada === "todas" ? Object.keys(bases) : [I.adoptada].filter((b) => b in bases);
 
   const evaluar = (id, num, cmp) => {
@@ -55,7 +55,7 @@ export function reglasEmisorSur(M, e, x, t) {
     for (const [b, v] of Object.entries(rs)) t.intermedio(`${id}.sobre_${b}`, v);
     const oks = Object.values(rs).filter((v) => v !== null).map((v) => cmp(v, a.umbral));
     const estado = !oks.length ? R.INDETERMINADO : oks.every(Boolean) ? R.CUMPLE : oks.every((o) => !o) ? R.NO_CUMPLE : R.INDETERMINADO;
-    const detalle = Object.entries(rs).map(([b, v]) => `${b}: ${pct(v)}`).join("; ") + (estado === R.INDETERMINADO && oks.length ? ". Cambia segun la base" : "");
+    const detalle = Object.entries(rs).map(([b, v]) => `${b}: ${pct(v)}`).join("; ") + (estado === R.INDETERMINADO && oks.length ? ". Cambia según la base" : "");
     return { id, regla: a.regla, estado, detalle, art: a._art };
   };
   t.restriccion(evaluar("min_vivienda_60", x.viv, (v, u) => v >= u));
@@ -72,7 +72,7 @@ export function reglasEmisorSur(M, e, x, t) {
     const alt = t.op(ccaSurSinExcesoComunes({ ...x, baseTope, tope: A.max_comunes_30.umbral }), A.max_comunes_30._art);
     if (com.estado === R.NO_CUMPLE && IE.adoptada === "exceso_no_computa") {
       com.estado = R.APLICADA;
-      com.detalle += ". El exceso no computa (interpretacion adoptada)";
+      com.detalle += ". El exceso no computa (interpretación adoptada)";
       resultadoAlternativo = alt;
     } else if (com.estado === R.NO_CUMPLE && IE.adoptada === "mostrar_ambas") {
       com.estado = R.INDETERMINADO;

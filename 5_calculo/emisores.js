@@ -23,7 +23,7 @@ export function superficiesPorCategoria(buckets, sup) {
 export function ccaSur({ viv, otros, kViv, kOtros, factor }) {
   const base = viv * kViv + otros * kOtros;
   return [
-    op("cca_sin_factor", "CCA antes del factor de poligono", "SupViv * kViv + SupOtros * kOtros", `${viv} * ${kViv} + ${otros} * ${kOtros}`, base),
+    op("cca_sin_factor", "CCA antes del factor de polígono", "SupViv * kViv + SupOtros * kOtros", `${viv} * ${kViv} + ${otros} * ${kOtros}`, base),
     op("cca_generada", "CCA generada", "(SupViv * kViv + SupOtros * kOtros) * factor", `${base} * ${factor}`, base * factor),
   ];
 }
@@ -50,9 +50,9 @@ export function ccaApev({ capacidadEM, factor }) {
 }
 
 export function alturaSobreUE(caso, plEje, plUE) {
-  return op(`altura_sobre_ue.${caso}`, `Altura de envolvente CCA sobre el plano limite de la UE, caso ${caso}`, "PL_eje - PL_UE", `${plEje} - ${plUE}`, plEje - plUE);
+  return op(`altura_sobre_ue.${caso}`, `Altura de envolvente CCA sobre el plano límite de la UE, caso ${caso}`, "PL_eje - PL_UE", `${plEje} - ${plUE}`, plEje - plUE);
 }
 
 export function plCasoB(plEje, plManzana) {
-  return op("plano_limite_B_topeado", "Plano limite caso B topeado por el consolidado mas alto de la manzana", "min(PL_eje, PL_consolidado_mas_alto)", `min(${plEje}, ${plManzana})`, Math.min(plEje, plManzana));
+  return op("plano_limite_B_topeado", "Plano límite caso B topeado por el consolidado más alto de la manzana", "min(PL_eje, PL_consolidado_mas_alto)", `min(${plEje}, ${plManzana})`, Math.min(plEje, plManzana));
 }

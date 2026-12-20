@@ -465,3 +465,27 @@ test("mapa: ficha con eje, plano limite y frente; rotulos uno por eje o poligono
   assert.ok(r.some((x) => x.t === "Cabildo" && x.tipo === "eje"));
   assert.ok(r.some((x) => x.id === "Entorno Azopardo"));
 });
+
+// Hallazgos de las pruebas de producto (20/12/2026)
+import { conOtraParcela, nombreVisible } from "../../6_interfaz/calculadora/src/flujo.js";
+test("hallazgo 1: cambiar de parcela descarta el englobe, el frente y lo tomado de la anterior", () => {
+  const e = { parcela: { smp: "025-002-010", frente_m: 12, superficie_parcela_m2: 300, englobe: ["025-002-011C"], englobe_contiguo: true },
+    eje: "Av. Cabildo", frente_sobre_eje: true, plano_limite_ue_m: 38, exclusiones: { tiene_catalogado: false, aloja_emisor: false }, contexto: "x" };
+  const n = conOtraParcela(e, "045-086-009", M.normalizarSMP);
+  assert.deepEqual(n.parcela, { smp: "045-086-009" });
+  for (const k of ["eje", "frente_sobre_eje", "plano_limite_ue_m"]) assert.ok(!(k in n), k);
+  assert.ok(!("tiene_catalogado" in n.exclusiones));
+  assert.equal(n.exclusiones.aloja_emisor, false);   // lo declarado sobre el proyecto queda
+  assert.equal(n.contexto, "x");
+  assert.equal(e.parcela.englobe.length, 1);          // no muta la entrada
+  // el mismo SMP escrito de otra forma no borra nada
+  assert.equal(conOtraParcela(e, "25-2-10", M.normalizarSMP).parcela.englobe.length, 1);
+  // escribir de a una letra sobre una parcela sin englobe no rompe nada
+  assert.deepEqual(conOtraParcela({ parcela: {} }, "0", M.normalizarSMP).parcela, { smp: "0" });
+});
+test("hallazgo 5: nombres de ejes y polígonos con tilde para mostrar", () => {
+  assert.equal(nombreVisible("Av. Cordoba 1"), "Av. Córdoba 1");
+  assert.equal(nombreCortoEje("Av. Cordoba 1"), "Córdoba 1");
+  assert.equal(nombreVisible("Constitucion"), "Constitución");
+  assert.equal(nombreVisible(null), "");
+});

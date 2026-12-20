@@ -81,7 +81,7 @@ function Pestanas({ pt }) {
 }
 
 /** El enlace como funcion: pasar el calculo o pedir lo que falta a quien tiene el dato. */
-function Pasar({ r, vt, enlace, enlacePedido, fallan }) {
+function Pasar({ r, vt, enlace, enlacePedido, fallan, onReceptora }) {
   const [hecho, setHecho] = useState(null);
   if (!enlace) return null;
   const url = urlCompleta(enlace);
@@ -98,12 +98,19 @@ function Pasar({ r, vt, enlace, enlacePedido, fallan }) {
   return (
     <div className="pasar" title="El enlace lleva la parcela y todo lo declarado: quien lo abre ve este mismo cálculo y puede completarlo.">
       <div className="acciones">
+        {onReceptora && <button type="button" className={faltan.length ? "" : "primario"} onClick={onReceptora} title="Lleva la cifra a la receptora, como cálculo anterior">Ubicar en una receptora</button>}
         {faltan.length > 0 && <button type="button" className="primario" onClick={() => enviar(pedido, "pedido", enlacePedido ? urlCompleta(enlacePedido) : url)}>{hecho === "pedido" ? "Pedido copiado" : `Pedir ${faltan.length === 1 ? "el dato que falta" : `los ${faltan.length} datos que faltan`}`}</button>}
         <button type="button" onClick={() => enviar(textoResultado(r, vt), "resultado")}>{hecho === "resultado" ? "Resultado copiado" : "Mandar el resultado"}</button>
         <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(url); setHecho("enlace"); } catch { /* sin portapapeles */ } }}>{hecho === "enlace" ? "Enlace copiado" : "Copiar enlace"}</button>
       </div>
     </div>
   );
+}
+
+/** Sin caso habilitado: distingue lo que falta de lo que no cumple. */
+function sinCaso(r) {
+  if (!(Number(r.entradas?.parcela?.frente_m) > 0)) return "Falta el frente";
+  return r.restricciones?.find((x) => x.id === "caso_admisible")?.estado === "indeterminado" ? "Caso a definir" : "Sin caso";
 }
 
 /** Aviso al abrir un calculo recibido por enlace. */
@@ -122,7 +129,7 @@ function Recibido({ recibido, M, aviso, onCerrar }) {
   );
 }
 
-export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePedido, recibido, onCerrarRecibido }) {
+export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePedido, recibido, onCerrarRecibido, onReceptora }) {
   if (error) return <section className="resultado"><div className="box"><h2>Resultado</h2><p className="falta">{error}</p></div></section>;
   if (!r) return <section className="resultado"><div className="box"><h2>Resultado</h2></div></section>;
 
@@ -149,7 +156,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
         <h2>Resultado</h2>
         {esRec ? (
           <>
-            <div className="cifra">{hab.length ? <>{fmt(hab[0].plano_limite_efectivo_m, 1)}<em>m</em></> : <span className="sin">Sin caso</span>}</div>
+            <div className="cifra">{hab.length ? <>{fmt(hab[0].plano_limite_efectivo_m, 1)}<em>m</em></> : <span className="sin">{sinCaso(r)}</span>}</div>
             <p className="rotulo">{hab.length ? `Plano límite, caso ${hab.map((c) => c.caso).join(" o ")}` : "Envolvente receptora"}</p>
           </>
         ) : (
@@ -166,7 +173,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
         <AvisoCorto texto={r.validacion.aviso?.corto ?? r.validacion.alcance} />
       </div>
 
-      <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} fallan={fallan} />
+      <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} fallan={fallan} onReceptora={onReceptora} />
       <Pestanas key={r.regimen} pt={pt} />
 
       {/* ---------- lo que pasa: resumido ---------- */}

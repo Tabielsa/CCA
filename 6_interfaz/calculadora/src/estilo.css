@@ -586,3 +586,6 @@ p.fuente-parcelario { display: block; }
 .rotulo-mapa.emisor { font-size: 9.5px; }
 .nota-frente { background: var(--terracota-claro); padding: 7px 9px; font-size: 11.5px; line-height: 1.45; color: var(--pizarra); margin: -4px 0 4px; }
 .sin-medir { font-size: 11.5px; color: var(--pizarra-2); background: var(--arena-2); padding: 7px 9px; margin-top: 8px; }
+
+/* Aviso de carga del parcelario, sobre el mapa */
+.cargando-mapa { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: var(--pizarra); color: var(--arena); font-size: 12px; font-weight: 600; pointer-events: none; z-index: 3; }

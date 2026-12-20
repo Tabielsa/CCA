@@ -3,7 +3,7 @@
 // supuesto de precio; nunca lo presenta como dato de mercado.
 
 export const AVISO_MERCADO =
-  "No existe una referencia publica de precio del m2 de CCA que pueda presentarse como valor de mercado confirmado. Todo valor es una estimacion con los supuestos a la vista.";
+  "No existe una referencia pública de precio del m2 de CCA que pueda presentarse como valor de mercado confirmado. Todo valor es una estimación con los supuestos a la vista.";
 
 export function valuar(M, cert, supuestos = {}) {
   const precio = Number(supuestos.precio_m2);
@@ -30,7 +30,7 @@ export function valuar(M, cert, supuestos = {}) {
     faltantes: [
       "Precio de referencia del m2 de CCA (no existe: es el hueco que cubre el producto)",
       "Tabla de Valores de Incidencia del Suelo",
-      "Criterio de descuento por plazo restante o riesgo de no aplicacion: sin norma; si se usa, es supuesto de modelo",
+      "Criterio de descuento por plazo restante o riesgo de no aplicación: sin norma; si se usa, es supuesto de modelo",
     ],
     version_parametros: M.version,
   };

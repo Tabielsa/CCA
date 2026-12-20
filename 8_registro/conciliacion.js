@@ -4,7 +4,7 @@
 // Relacion conceptual: verificar antes de usarla como regla de negocio.
 
 export const ADVERTENCIA_CONCILIACION =
-  "Relacion conceptual preliminar. La formula definitiva y sus condiciones deben verificarse contra la norma antes de implementarse.";
+  "Relación conceptual preliminar. La formula definitiva y sus condiciones deben verificarse contra la norma antes de implementarse.";
 
 /**
  * @param cert        salida de evaluarCertificado
@@ -34,13 +34,13 @@ export function conciliar(M, cert, receptoras, opts = {}) {
     add("receptora_elegible", "Parcela receptora elegible", ev === "admisible_preliminar" ? "cumple" : ev === "no_admisible" ? "no_cumple" : "indeterminado", p.receptoras._art, r.validacion.motivo.join(", ") || null);
 
     const a = cert.parcela?.smp, b = r.parcela?.smp;
-    add("parcelas_distintas", "Prohibida la generacion y recepcion simultanea por una misma parcela", a && b ? (a === b ? "no_cumple" : "cumple") : "indeterminado", p.receptoras._art);
+    add("parcelas_distintas", "Prohibida la generación y recepción simultanea por una misma parcela", a && b ? (a === b ? "no_cumple" : "cumple") : "indeterminado", p.receptoras._art);
 
     const fs = r.factibilidad?.estado;
     add("factibilidad", `${fact.nombre} aprobada`, fs === "aprobada" ? "cumple" : "indeterminado", fact._art, fs ? `Estado: ${fs}` : "Sin informar");
 
     add("excedente", exc.regla, "informativa", exc._art, "Si la Factibilidad admite menos m2 que el certificado, el resto se pierde");
-    if (cert.vigencia?.vencimiento) add("registro_en_vigencia", K.receptora_informada.regla, "informativa", K.receptora_informada._art, `Vence ${cert.vigencia.vencimiento} (${cert.vigencia.dias_restantes} dias)`);
+    if (cert.vigencia?.vencimiento) add("registro_en_vigencia", K.receptora_informada.regla, "informativa", K.receptora_informada._art, `Vence ${cert.vigencia.vencimiento} (${cert.vigencia.dias_restantes} días)`);
 
     const est = cond.map((c) => c.estado);
     return {
@@ -59,10 +59,10 @@ export function conciliar(M, cert, receptoras, opts = {}) {
     advertencia: ADVERTENCIA_CONCILIACION,
     oferta: { via: cert.via, emisor: cert.parcela?.smp ?? null, m2: cert.resultado_m2, estado: cert.estado_administrativo, vencimiento: cert.vigencia?.vencimiento ?? null, titular: cert.titular_actual ?? null, transferibilidad: cert.transferibilidad },
     capacidad_receptora: `No se compara en m2: la fija la Factibilidad (${fact._art}).`,
-    otros_canales: [{ canal: "pago_dduhs", regla: dduhs.regla, estado: "indeterminado", motivo: "Requiere C.C.C.A.D.; su reglamentacion esta pendiente", _art: dduhs._art }],
+    otros_canales: [{ canal: "pago_dduhs", regla: dduhs.regla, estado: "indeterminado", motivo: "Requiere C.C.C.A.D.; su reglamentación esta pendiente", _art: dduhs._art }],
     faltantes: [
-      "Restricciones de correspondencia entre via emisora (ADPS / Catalogados / APEV) y eje receptor: no surgen del texto cotejado",
-      "Si un certificado puede aplicarse en forma parcial o a mas de una receptora",
+      "Restricciones de correspondencia entre vía emisora (ADPS / Catalogados / APEV) y eje receptor: no surgen del texto cotejado",
+      "Si un certificado puede aplicarse en forma parcial o a más de una receptora",
     ],
     pares,
     fecha_calculo: (opts.fecha ? new Date(opts.fecha) : new Date()).toISOString(),
@@ -80,6 +80,7 @@ export function conciliar(M, cert, receptoras, opts = {}) {
 // frente y los linderos, el caso no tiene plano limite en ese eje (N/A), o el
 // plano limite de la UE ya alcanza el del eje (no queda envolvente para CCA).
 import { casosPorFrente } from "../4_reglas/receptora.js";
+import { nf } from "../4_reglas/comun.js";
 
 export const RESPUESTAS_EJE = { CABE: "cabe", NO_CABE: "no_cabe", INDETERMINADO: "indeterminado" };
 
@@ -95,25 +96,25 @@ export function conciliarEjes(M, { cca_m2, frente_m, contexto, plano_limite_ue_m
   return ejes.map((eje) => {
     const base = { eje, tramo: M.t.ejes_receptores[eje]?.tramo ?? null };
     if (!casos) {
-      return { ...base, respuesta: "indeterminado", motivo: "Falta el frente o los linderos de la parcela: no se sabe que caso aplica", _art: "CUR 10.1.4.1" };
+      return { ...base, respuesta: "indeterminado", motivo: "Falta el frente o los linderos de la parcela: no se sabe qué caso aplica", _art: "CUR 10.1.4.1" };
     }
     if (!casos.length) {
-      return { ...base, respuesta: "no_cabe", motivo: `Ningun caso admite ${frente_m} m de frente con estos linderos`, _art: "CUR 10.1.4.1" };
+      return { ...base, respuesta: "no_cabe", motivo: `Ningún caso admite ${nf(frente_m)} m de frente con estos linderos`, _art: "CUR 10.1.4.1" };
     }
     const tabla = Rc.plano_limite_m[eje];
     const hab = casos.filter((c) => tabla[c.id] !== null && tabla[c.id] !== undefined);
     if (!hab.length) {
-      return { ...base, respuesta: "no_cabe", motivo: `El caso ${casos.map((c) => c.id).join(" o ")} no tiene plano limite en ${eje} (N/A)`, _art: Rc.plano_limite_m._art };
+      return { ...base, respuesta: "no_cabe", motivo: `El caso ${casos.map((c) => c.id).join(" o ")} no tiene plano límite en ${eje} (N/A)`, _art: Rc.plano_limite_m._art };
     }
     const pl = Math.max(...hab.map((c) => tabla[c.id]));
     if (Number(plano_limite_ue_m) > 0 && Number(plano_limite_ue_m) >= pl) {
-      return { ...base, respuesta: "no_cabe", motivo: `El plano limite de la UE (${plano_limite_ue_m} m) ya alcanza el del eje (${pl} m): no queda envolvente para CCA`, _art: sobre._art };
+      return { ...base, respuesta: "no_cabe", motivo: `El plano límite de la UE (${nf(plano_limite_ue_m)} m) ya alcanza el del eje (${nf(pl)} m): no queda envolvente para CCA`, _art: sobre._art };
     }
     return {
       ...base, respuesta: "indeterminado", casos: hab.map((c) => c.id), plano_limite_m: pl,
       motivo: conCifra
-        ? `Hay envolvente hasta ${pl} m. Si absorbe ${cca_m2} m2 lo fija la ${fact.nombre}; el excedente no se acumula`
-        : `Hay envolvente hasta ${pl} m. Sin cifra de CCA para comparar`,
+        ? `Hay envolvente hasta ${nf(pl)} m. Si absorbe ${nf(cca_m2)} m² lo fija la ${fact.nombre}; el excedente no se acumula`
+        : `Hay envolvente hasta ${nf(pl)} m. Sin cifra de CCA para comparar`,
       _art: conCifra ? `${fact._art}; ${exc._art}` : Rc.plano_limite_m._art,
     };
   });
@@ -164,7 +165,7 @@ export function destinosPorEje(M, { cca_m2 } = {}) {
     return {
       eje, tramo: M.t.ejes_receptores[eje]?.tramo ?? null, casos: cs.map((c) => c.id), frente_min_m: frenteMin, plano_limite_max_m: plMax,
       cuenta, candidatas: cand, respuesta: "indeterminado",
-      motivo: `${cand.length} de ${cuenta.total} parcelas con frente medido suficiente para algun caso y envolvente sobre la UE. El caso depende de los linderos y la capacidad${Number(cca_m2) > 0 ? ` para ${cca_m2} m2` : ""} la fija la ${fact.nombre}`,
+      motivo: `${cand.length} de ${cuenta.total} parcelas con frente medido suficiente para algún caso y envolvente sobre la UE. El caso depende de los linderos y la capacidad${Number(cca_m2) > 0 ? ` para ${nf(cca_m2)} m²` : ""} la fija la ${fact.nombre}`,
       _art: `${Rc.plano_limite_m._art}; CUR 10.1.4.1; ${fact._art}`,
     };
   });

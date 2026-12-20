@@ -1,7 +1,7 @@
 import { useState } from "react";
 // Formularios por regimen. Cada uno arma la entrada del motor; ninguno calcula.
 import { Num, Texto, Sel, Tri, Campo, Fuente } from "./campos.jsx";
-import { unidadEdificabilidad, notaFrente } from "./flujo.js";
+import { unidadEdificabilidad, notaFrente, nombreVisible } from "./flujo.js";
 
 const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
@@ -271,7 +271,7 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
   const visibles = ejes?.visibles ?? op.ejesReceptores.map((x) => ({ eje: x.id, tramo: x.tramo, respuesta: "indeterminado" }));
   const elegidoDescartado = e.eje ? ejes?.descartados.find((x) => x.eje === e.eje) : null;
   const opcionesEje = [...visibles, ...(elegidoDescartado ? [elegidoDescartado] : [])]
-    .map((x) => ({ v: x.eje, t: `${x.eje}: ${RESP[x.respuesta]}${x.plano_limite_m ? `, hasta ${x.plano_limite_m} m` : ""}` }));
+    .map((x) => ({ v: x.eje, t: `${nombreVisible(x.eje)}: ${RESP[x.respuesta]}${x.plano_limite_m ? `, hasta ${x.plano_limite_m} m` : ""}` }));
   return (
     <>
       {ver("cca") && <CifraCCA e={e} set={set} cifra={cifra} traspaso={traspaso} />}

@@ -10,7 +10,7 @@ const sur = calcularEmisorSur(M, {
 });
 const cat = calcularEmisorCatalogado(M, {
   parcela: { smp: "CAT-001", superficie_parcela_m2: 900 }, supC_m2: 1800, nivel_proteccion: "Integral", uso: "residencial", tipologia: "Petit Hotel",
-  intervencion: 2, ubicacion: "Area de Proteccion Historica", particularidad: "con_particularidad", intervencion_total: true, convenio_urbanistico: false,
+  intervencion: 2, ubicacion: "Área de Protección Histórica", particularidad: "con_particularidad", intervencion_total: true, convenio_urbanistico: false,
 });
 const apev = calcularEmisorApev(M, { parcela: { smp: "AP-1", superficie_parcela_m2: 800 }, poligono: "Balvanera", capacidad_constructiva_em_m2: 4000, solicitante_ejecuta_espacio_verde: true, es_estacionamiento_o_baldio: true, cesion_en_condiciones: true, convenio_urbanistico: false });
 const rec = evaluarReceptora(M, {

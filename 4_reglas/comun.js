@@ -12,4 +12,6 @@ export const R = {
 export const decl = (v, invertida = false) =>
   v === undefined || v === null ? R.INDETERMINADO : (v === true) !== invertida ? R.CUMPLE : R.NO_CUMPLE;
 
-export const pct = (x) => (x === null ? "s/d" : (x * 100).toFixed(1) + " %");
+export const pct = (x) => (x === null ? "s/d" : nf(x * 100, 1) + " %");
+/** Numero para mostrar, con coma decimal (es-AR). */
+export const nf = (x, dec = 2) => (x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? String(x) : Number(x).toLocaleString("es-AR", { maximumFractionDigits: dec }));

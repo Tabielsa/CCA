@@ -40,6 +40,8 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
   const [aviso, setAviso] = useState(null);
   const [recientes, setRecientes] = useState(leerRecientes);
   const [zoom, setZoom] = useState(VISTA_CIUDAD.zoom);
+  const [cargando, setCargando] = useState(false);  // teselas del parcelario en camino
+  const angosto = typeof matchMedia === "function" && matchMedia("(max-width: 700px)").matches;
 
   useEffect(() => {
     const map = new maplibregl.Map({ container: caja.current, style: estiloBase(), ...VISTA_CIUDAD, attributionControl: { compact: true, customAttribution: ATRIBUCION_BA_DATA } });
@@ -52,13 +54,21 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
       const ver = map.getZoom() < ZOOM_PARCELARIO - 0.5 && api.current?.capas?.plano !== false;
       rotulos.forEach((m) => (m.getElement().style.display = ver ? "" : "none"));
     };
-    const pedir = async (claves) => {
-      await Promise.all(claves.filter((k) => !teselas.has(k) && URLS[k]).map(async (k) => {
-        const t = await fetch(URLS[k]).then((r) => r.json());
+    let enCurso = 0;
+    const pendientes = new Map();         // clave -> promesa en camino (no se pide dos veces)
+    const bajar = (k) => {
+      if (!pendientes.has(k)) pendientes.set(k, fetch(URLS[k]).then((r) => r.json()).then((t) => {
         const fs = decodificarTesela(t, indice.escala);
         fs.forEach((f) => { const P = M.parcela(f.properties.smp); f.properties.cat = categoriaParcela(P, f.properties.catalogada); });
         teselas.set(k, fs);
-      }));
+      }).finally(() => pendientes.delete(k)));
+      return pendientes.get(k);
+    };
+    const pedir = async (claves) => {
+      const faltan = claves.filter((k) => !teselas.has(k) && URLS[k]);
+      if (!faltan.length) return;
+      enCurso++; setCargando(true);
+      try { await Promise.all(faltan.map(bajar)); } finally { if (--enCurso === 0 && vivo) setCargando(false); }
     };
     const visibles = () => teselasVisibles(indice, map.getBounds().toArray().flat());
     const pintar = (extra = []) => {
@@ -75,6 +85,8 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
       await pedir(v);
       if (vivo) pintar();
     };
+    // Mientras el mapa vuela al destino, baja las teselas de alrededor (unos 400 m), para no esperar al final
+    const anticipar = ([w, s, e, n]) => { const d = 0.004; pedir(teselasVisibles(indice, [w - d, s - d, e + d, n + d])).then(() => { if (vivo) pintar(); }); };
     const marcar = (smp) => {
       for (const src of ["parcelario", "receptoras"]) {
         if (elegida && elegida !== smp) map.setFeatureState({ source: src, id: elegida }, { sel: false });
@@ -100,8 +112,10 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
         map.flyTo({ center: op.punto, zoom: 17.5 });
         return;
       }
+      pintar(claves);
       const [w, s, e, n] = cajaFeature(r.feature);
       map.fitBounds([[w, s], [e, n]], { padding: 120, maxZoom: 17.5, duration: 900 });
+      anticipar([w, s, e, n]);
       map.once("moveend", () => { pintar(claves); elegir(r.feature.properties.smp, r.feature.properties.cat, { direccion: op.direccion, tipo: op.tipo, distancia_m: r.distancia_m }); });
     };
     const buscarDireccion = async (texto) => {
@@ -123,8 +137,10 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
       await pedir(claves);
       const f = claves.flatMap((k) => teselas.get(k) ?? []).find((x) => M.normalizarSMP(x.properties.smp) === smp);
       if (!f) { setAviso(`${smp}: no figura en el parcelario CUR (${fecha}). Si la parcela es posterior, por subdivisión o englobamiento, no va a estar. Confirmalo con el certificado de información catastral.`); return; }
+      pintar(claves);
       const [w, s, e, n] = cajaFeature(f);
       map.fitBounds([[w, s], [e, n]], { padding: 120, maxZoom: 17.5, duration: 900 });
+      anticipar([w, s, e, n]);
       map.once("moveend", () => { pintar(claves); elegir(f.properties.smp, f.properties.cat); });
     };
     const alCentro = () => {
@@ -202,8 +218,9 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
           {mapaCaido && <p className="mapa-caido">El mapa base no responde. Las capas del Plano 10.1 y el parcelario se dibujan igual, sin calles de fondo.</p>}
           <div className="mapa-marco">
             <div className="mapa" ref={caja} />
+            {cargando && <p className="cargando-mapa" role="status">Cargando el parcelario…</p>}
             {leyenda.length > 0 && (
-              <details className="leyenda-mapa" open>
+              <details className="leyenda-mapa" open={!angosto}>
                 <summary>Referencias</summary>
                 <ul className="leyenda">
                   {leyenda.map((l) => <li key={l.id}><span className={"muestra " + l.forma} style={{ "--c": l.color }} />{l.t}</li>)}

@@ -1,5 +1,5 @@
 // Reglas de la Parcela Receptora: elegibilidad y casos. Nunca m2.
-import { R, decl, } from "./comun.js";
+import { R, decl, nf } from "./comun.js";
 import { norm } from "../2_parametros/modelo.js";
 
 /** Casos compatibles con el frente y el contexto (CUR 10.1.4.1). */
@@ -30,25 +30,25 @@ export function reglasReceptora(M, e, ctx, t) {
   // Caso admisible
   const hab = ctx.envolventes.filter((v) => v.habilitado);
   let estado, detalle;
-  if (!(ctx.frente > 0)) { estado = R.INDETERMINADO; detalle = "Falta el frente de la parcela: no se sabe que caso aplica"; }
-  else if (!ctx.eje) { estado = e.eje === undefined ? R.INDETERMINADO : R.NO_CUMPLE; detalle = "Sin eje receptor: no hay plano limite que aplicar"; }
+  if (!(ctx.frente > 0)) { estado = R.INDETERMINADO; detalle = "Falta el frente de la parcela: no se sabe qué caso aplica"; }
+  else if (!ctx.eje) { estado = e.eje === undefined ? R.INDETERMINADO : R.NO_CUMPLE; detalle = "Sin eje receptor: no hay plano límite que aplicar"; }
   else if (!ctx.contextoValido) { estado = R.INDETERMINADO; detalle = "Contexto no tipificado por el 10.1.4.1 (solo linderos consolidados)"; }
-  else if (!hab.length) { estado = R.NO_CUMPLE; detalle = ctx.casos.length ? `Casos ${ctx.casos.map((c) => c.id).join(", ")} sin plano limite en ${ctx.eje}` : `Ningun caso admite ${ctx.frente} m de frente en este contexto`; }
+  else if (!hab.length) { estado = R.NO_CUMPLE; detalle = ctx.casos.length ? `Casos ${ctx.casos.map((c) => c.id).join(", ")} sin plano límite en ${ctx.eje}` : `Ningún caso admite ${nf(ctx.frente)} m de frente en este contexto`; }
   else { estado = R.CUMPLE; detalle = "Casos habilitados: " + hab.map((h) => h.caso).join(", "); }
-  t.restriccion({ id: "caso_admisible", regla: "Frente y contexto encuadran en un caso con plano limite en el eje", estado, detalle, art: Rc.plano_limite_m._art });
-  if (hab.length > 1) t.supuesto("Mas de un caso posible: el motor no elige; la tipologia la aprueba la Factibilidad.");
+  t.restriccion({ id: "caso_admisible", regla: "Frente y contexto encuadran en un caso con plano límite en el eje", estado, detalle, art: Rc.plano_limite_m._art });
+  if (hab.length > 1) t.supuesto("Más de un caso posible: el motor no elige; la tipología la aprueba la Factibilidad.");
 
   // Caso B: tope por el consolidado mas alto de la manzana
   if (hab.some((h) => h.caso === "B")) {
     t.restriccion({ id: "tope_manzana_B", regla: Rc.casos.B.tope_manzana, estado: e.plano_limite_consolidado_mas_alto_m > 0 ? R.APLICADA : R.INDETERMINADO,
-      detalle: e.plano_limite_consolidado_mas_alto_m > 0 ? `Consolidado mas alto: ${e.plano_limite_consolidado_mas_alto_m} m` : "Falta el plano limite del consolidado mas alto de la manzana", art: Rc.casos.B._art });
+      detalle: e.plano_limite_consolidado_mas_alto_m > 0 ? `Consolidado más alto: ${nf(e.plano_limite_consolidado_mas_alto_m)} m` : "Falta el plano límite del consolidado más alto de la manzana", art: Rc.casos.B._art });
   }
 
   // Calles con plano limite por contexto
   if (e.calle_por_contexto) {
     const calle = M.t.calles_plano_limite_por_contexto.lista.find((c) => norm(c) === norm(e.calle_por_contexto));
     t.restriccion({ id: "plano_limite_por_contexto", regla: Rc.plano_limite_por_contexto.regla, estado: calle ? R.INDETERMINADO : R.NO_APLICA,
-      detalle: calle ? `Frente a ${calle}: el plano limite sale del entorno inmediato, no de la tabla` : null, art: Rc.plano_limite_por_contexto._art });
+      detalle: calle ? `Frente a ${calle}: el plano límite sale del entorno inmediato, no de la tabla` : null, art: Rc.plano_limite_por_contexto._art });
   }
 
   // Linderos catalogados
@@ -59,5 +59,5 @@ export function reglasReceptora(M, e, ctx, t) {
   for (const id of ["sobre_plano_limite", "solo_cca_sobre_plano", "condicionado_emisor", "consulta", "sin_basamento", "capacidad_por_factibilidad"]) {
     t.restriccion({ id, regla: G[id].regla, estado: R.INFORMATIVA, art: G[id]._art });
   }
-  if (M.t.catalogo.estado !== "incorporado") t.supuesto("Condicion de catalogado declarada: el Catalogo vigente no esta incorporado.");
+  if (M.t.catalogo.estado !== "incorporado") t.supuesto("Condición de catalogado declarada: el Catálogo vigente no esta incorporado.");
 }

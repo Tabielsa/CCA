@@ -6,7 +6,7 @@
 // 2. Parcela en un borde dudoso de la reconstruccion (regla B) -> indeterminado, y no se completa
 //    la pertenencia desde el indice.
 // 3. Lo declarado por el usuario prevalece; si contradice el indice, indeterminado.
-import { R } from "../4_reglas/comun.js";
+import { R, nf } from "../4_reglas/comun.js";
 import { FUENTE_INDICE, fechaParcelario } from "../3_territorio/indice.js";
 import { casosPorFrente } from "../4_reglas/receptora.js";
 
@@ -49,18 +49,18 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
   const fecha = fechaParcelario(M.parcelario);
   if (!P) {
     territorial.estado = "estimada_fuera";
-    t.faltante(`SMP ${e.parcela.smp} sin atributos CCA en el indice`, `Estimacion: fuera de todo poligono, eje y franja de borde del Plano 10.1 reconstruido, SMP inexistente o parcela posterior al parcelario (${fecha})`, ORIGEN);
+    t.faltante(`SMP ${e.parcela.smp} sin atributos CCA en el índice`, `Estimación: fuera de todo polígono, eje y franja de borde del Plano 10.1 reconstruido, SMP inexistente o parcela posterior al parcelario (${fecha})`, ORIGEN);
     // L9: el indice trae todas las catalogadas del parcelario, asi que no figurar es un indicio de no catalogada
     if (regimen === "emisor_catalogado" && M.parcelario?.indice_incluye_catalogados) {
-      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble esta en el Catalogo de Inmuebles Protegidos (CUR 10.1.3.2)",
+      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble esta en el Catálogo de Inmuebles Protegidos (CUR 10.1.3.2)",
         estado: e.nivel_proteccion ? R.INFORMATIVA : R.INDETERMINADO,
-        detalle: `El SMP no figura entre las parcelas catalogadas del parcelario CUR (${fecha}): no lo registra como catalogado, el SMP no existe o la parcela es posterior. Si no esta en el Catalogo vigente, no puede emitir por esta via. Verificar en el Catalogo`,
+        detalle: `El SMP no figura entre las parcelas catalogadas del parcelario CUR (${fecha}): no lo registra como catalogado, el SMP no existe o la parcela es posterior. Si no esta en el Catálogo vigente, no puede emitir por esta vía. Verificar en el Catálogo`,
         art: INDICIO });
     }
     return { e, territorial };
   }
   // Identidad de la parcela: que figure en el parcelario no prueba que exista asi hoy
-  t.supuesto(`La parcela ${P.smp} se toma como existe en el parcelario CUR (${fecha}). Subdivisiones y englobamientos posteriores no estan: verificar con el certificado de informacion catastral.`);
+  t.supuesto(`La parcela ${P.smp} se toma como existe en el parcelario CUR (${fecha}). Subdivisiones y englobamientos posteriores no están: verificar con el certificado de información catastral.`);
 
   // Regla de borde: antes de completar nada
   const bordes = bordesRelevantes(regimen, e, P);
@@ -77,15 +77,15 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
   const usados = [];
   const tomar = (campo, valor, set, origen = ORIGEN) => { set(valor); usados.push(campo); t.param(`parcelario.${campo}`, valor, origen); };
   const contraste = (id, regla, declarado, indice) =>
-    t.restriccion({ id, regla, estado: R.INDETERMINADO, detalle: `Declarado: ${declarado}. Estimacion del indice: ${indice ?? "sin dato"}`, art: ORIGEN });
+    t.restriccion({ id, regla, estado: R.INDETERMINADO, detalle: `Declarado: ${declarado}. Estimación del índice: ${indice ?? "sin dato"}`, art: ORIGEN });
 
   if (regimen === "emisor_sur") {
     if (permitirPertenencia) {
       if (P.poligono_emisor) {
         if (e.poligono === undefined && e.localizacion !== "manzana_parcela_unica") tomar("poligono_emisor", P.poligono_emisor, (v) => (e.poligono = v));
-        else if (e.poligono && e.poligono !== P.poligono_emisor) contraste("poligono_vs_plano", "El poligono declarado coincide con la estimacion del Plano 10.1", e.poligono, P.poligono_emisor);
+        else if (e.poligono && e.poligono !== P.poligono_emisor) contraste("poligono_vs_plano", "El polígono declarado coincide con la estimación del Plano 10.1", e.poligono, P.poligono_emisor);
       } else if (e.poligono) {
-        contraste("poligono_vs_plano", "El poligono declarado coincide con la estimacion del Plano 10.1", e.poligono, "fuera de poligonos emisores");
+        contraste("poligono_vs_plano", "El polígono declarado coincide con la estimación del Plano 10.1", e.poligono, "fuera de polígonos emisores");
       }
     }
     if (e.localizacion === "manzana_parcela_unica") {
@@ -102,12 +102,12 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
       if (e.eje === undefined) {
         const cand = P.poligono_receptor ? [P.poligono_receptor] : P.ejes;
         if (cand.length === 1) tomar("eje", cand[0], (v) => (e.eje = v));
-        else if (cand.length > 1) t.supuesto("La parcela es frentista a mas de un eje: " + cand.join(", ") + ". Indicar cual.");
+        else if (cand.length > 1) t.supuesto("La parcela es frentista a más de un eje: " + cand.join(", ") + ". Indicar cual.");
       }
       if (e.frente_sobre_eje === undefined && e.eje) {
         tomar("frente_sobre_eje", P.ejes.includes(e.eje) || P.poligono_receptor === e.eje, (v) => (e.frente_sobre_eje = v));
       } else if (e.frente_sobre_eje === true && e.eje && !(P.ejes.includes(e.eje) || P.poligono_receptor === e.eje)) {
-        contraste("eje_vs_plano", "El frente declarado coincide con la estimacion del Plano 10.1", `frentista a ${e.eje}`, P.ejes.join(", ") || "sin eje");
+        contraste("eje_vs_plano", "El frente declarado coincide con la estimación del Plano 10.1", `frentista a ${e.eje}`, P.ejes.join(", ") || "sin eje");
       }
       if (e.calle_por_contexto === undefined && P.calle_por_contexto) tomar("calle_por_contexto", P.calle_por_contexto, (v) => (e.calle_por_contexto = v));
     }
@@ -120,17 +120,17 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
         if (dif > FG.tolerancia_m) {
           const cas = (f) => casosPorFrente(M, f, e.contexto).map((c) => c.id).join(" o ") || "ninguno";
           const cDecl = cas(fd), cGeo = cas(P.frente_geom_m);
-          t.restriccion({ id: "frente_vs_geometria", regla: `El frente declarado coincide con el medido sobre el parcelario (tolerancia ${FG.tolerancia_m} m)`,
+          t.restriccion({ id: "frente_vs_geometria", regla: `El frente declarado coincide con el medido sobre el parcelario (tolerancia ${nf(FG.tolerancia_m)} m)`,
             estado: cDecl !== cGeo ? R.INDETERMINADO : R.INFORMATIVA,   // cambio de caso -> indeterminado (decision 13/11/2026)
-            detalle: `Aviso: declarado ${fd} m, medido ${P.frente_geom_m} m. Caso con el frente declarado: ${cDecl}; con el medido: ${cGeo}.${cDecl !== cGeo ? " El caso cambia: verificar con la mensura." : ""}`,
-            art: "Medicion de gabinete sobre el parcelario CUR (3_territorio/parcelas_cca.csv)" });
-          t.supuesto(`El calculo usa el frente declarado (${fd} m). El medido sobre el parcelario es ${P.frente_geom_m} m. ${FG.naturaleza}.`);
+            detalle: `Aviso: declarado ${nf(fd)} m, medido ${nf(P.frente_geom_m)} m. Caso con el frente declarado: ${cDecl}; con el medido: ${cGeo}.${cDecl !== cGeo ? " El caso cambia: verificar con la mensura." : ""}`,
+            art: "Medición de gabinete sobre el parcelario CUR (3_territorio/parcelas_cca.csv)" });
+          t.supuesto(`El cálculo usa el frente declarado (${nf(fd)} m). El medido sobre el parcelario es ${nf(P.frente_geom_m)} m. ${FG.naturaleza}.`);
         }
       } else if (FG.forma_sin_medir?.[P.forma_frente]) {
         // L7: en el poligono receptor, esquinas y pasantes no se miden porque el Codigo no dice que frente cuenta
         t.faltante("Frente medido sobre el parcelario", `${FG.forma_sin_medir[P.forma_frente]}. ${FG.nota_forma_sin_medir}`, "CUR 10.1.4.1 y 10.1.4.2");
       } else {
-        t.faltante("Frente medido sobre el parcelario", "No se pudo verificar el frente declarado: forma de parcela no medible con el metodo", null);
+        t.faltante("Frente medido sobre el parcelario", "No se pudo verificar el frente declarado: forma de parcela no medible con el método", null);
       }
     }
     // datos del parcelario oficial (no dependen de la reconstruccion)
@@ -138,22 +138,22 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
     const ex = (e.exclusiones ??= {});
     if (ex.tiene_catalogado === undefined && P.catalogado !== null) {
       tomar("catalogado", P.catalogado > 0, (v) => (ex.tiene_catalogado = v), INDICIO);
-      t.supuesto(`Condicion de catalogado tomada del parcelario CUR (${fechaParcelario(M.parcelario)}); puede no reflejar los cambios del Catalogo de las Leyes 6.920, 6.921, 6.922 y 6.985. Verificar en el Catalogo vigente.`);
+      t.supuesto(`Condición de catalogado tomada del parcelario CUR (${fechaParcelario(M.parcelario)}); puede no reflejar los cambios del Catálogo de las Leyes 6.920, 6.921, 6.922 y 6.985. Verificar en el Catálogo vigente.`);
     }
   } else if (regimen === "emisor_catalogado") {
     if (permitirPertenencia && e.en_microcentro === undefined) tomar("en_microcentro", P.poligono_apev === "Microcentro", (v) => (e.en_microcentro = v));
     if (P.catalogado === 0) {
       // indicio, no fuente: si el usuario declaro un nivel, solo se informa; si no, queda indeterminado con la razon
-      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble esta en el Catalogo de Inmuebles Protegidos (CUR 10.1.3.2)",
+      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble esta en el Catálogo de Inmuebles Protegidos (CUR 10.1.3.2)",
         estado: e.nivel_proteccion ? R.INFORMATIVA : R.INDETERMINADO,
-        detalle: `El parcelario CUR (${fechaParcelario(M.parcelario)}) no lo registra como catalogado. Si no esta en el Catalogo vigente, no puede emitir por esta via. Verificar en el Catalogo`,
+        detalle: `El parcelario CUR (${fechaParcelario(M.parcelario)}) no lo registra como catalogado. Si no esta en el Catálogo vigente, no puede emitir por esta vía. Verificar en el Catálogo`,
         art: INDICIO });
     }
   } else if (regimen === "emisor_apev") {
     if (permitirPertenencia && e.poligono === undefined && P.poligono_apev) tomar("poligono_apev", P.poligono_apev, (v) => (e.poligono = v));
   }
 
-  if (usados.length) t.supuesto(`Tomado del indice parcelario: ${usados.join(", ")}. La pertenencia territorial es una estimacion; la determina ${tram.nombre} (${det._art}).`);
+  if (usados.length) t.supuesto(`Tomado del índice parcelario: ${usados.join(", ")}. La pertenencia territorial es una estimación; la determina ${tram.nombre} (${det._art}).`);
   territorial.campos_estimados = usados;
   return { e, territorial };
 }
@@ -168,15 +168,15 @@ function agregarEnglobe(M, P0, e, t) {
   const Ps = smps.map((s) => M.parcela(s));
   const faltan = smps.filter((s, i) => !Ps[i]);
   const ORIGEN_E = "Englobamiento: supuesto del usuario sobre el parcelario CUR";
-  t.supuesto(`Se evaluan ${smps.length} parcelas (${smps.join(", ")}) como una sola receptora. Que se puedan unificar es un supuesto del usuario.`);
+  t.supuesto(`Se evalúan ${smps.length} parcelas (${smps.join(", ")}) como una sola receptora. Que se puedan unificar es un supuesto del usuario.`);
   if (faltan.length) {
     t.faltante(`Parcelas del englobamiento sin atributos CCA: ${faltan.join(", ")}`, "No se suman al conjunto", ORIGEN_E);
-    t.restriccion({ id: "englobamiento_parcelas", regla: "Todas las parcelas del conjunto figuran en el indice", estado: R.INDETERMINADO, detalle: faltan.join(", "), art: ORIGEN_E });
+    t.restriccion({ id: "englobamiento_parcelas", regla: "Todas las parcelas del conjunto figuran en el índice", estado: R.INDETERMINADO, detalle: faltan.join(", "), art: ORIGEN_E });
   }
   const validas = Ps.filter(Boolean);
   const c = e.parcela.englobe_contiguo;
   t.restriccion({ id: "englobamiento_contiguo", regla: "Las parcelas del conjunto son linderas entre si", estado: c === true ? R.CUMPLE : c === false ? R.NO_CUMPLE : R.INDETERMINADO,
-    detalle: c === undefined ? "Sin verificar con la geometria del parcelario" : c ? "Verificado sobre el parcelario CUR" : "Hay parcelas que no lindan con el resto", art: ORIGEN_E });
+    detalle: c === undefined ? "Sin verificar con la geometría del parcelario" : c ? "Verificado sobre el parcelario CUR" : "Hay parcelas que no lindan con el resto", art: ORIGEN_E });
   // eje comun
   const ejesDe = (P) => (P.poligono_receptor ? [P.poligono_receptor] : P.ejes);
   const comunes = validas.map(ejesDe).reduce((a, b) => a.filter((x) => b.includes(x)));
@@ -189,7 +189,7 @@ function agregarEnglobe(M, P0, e, t) {
   // plano limite de la UE: tiene que coincidir
   const ues = [...new Set(validas.map((P) => P.plano_l_ue).filter((x) => x > 0))];
   if (ues.length > 1) {
-    t.faltante(`Plano limite de la UE distinto entre parcelas del conjunto: ${ues.join(", ")} m`, "No se completa desde el indice: declararlo", ORIGEN_E);
+    t.faltante(`Plano límite de la UE distinto entre parcelas del conjunto: ${ues.map((x) => nf(x)).join(", ")} m`, "No se completa desde el índice: declararlo", ORIGEN_E);
   }
   return {
     ...P0,

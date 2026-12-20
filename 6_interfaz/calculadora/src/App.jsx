@@ -6,7 +6,7 @@ import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.
 import Resultado from "./Resultado.jsx";
 import Metodo from "./Metodo.jsx";
 import { Logotipo, Icono } from "./marca.jsx";
-import { cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES, capituloInicial, capituloDeAncla, primerCapituloEnFalta, capitulos } from "./flujo.js";
+import { conOtraParcela, cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES, capituloInicial, capituloDeAncla, primerCapituloEnFalta, capitulos } from "./flujo.js";
 import Capitulos from "./Capitulos.jsx";
 import { medirSuperficie, buscarParcela } from "./parcelaGeo.js";
 import Destinos from "./Destinos.jsx";
@@ -105,7 +105,7 @@ export default function App() {
   useEffect(() => { cargarModelo().then(setM).catch((e) => setErrorCarga(String(e))); cargarVisor().then(setVisor).catch(() => setVisor(null)); }, []);
   // Elegir una parcela (mapa, enlace o recientes) y abrir la calculadora en el regimen indicado
   const abrir = (smpSel, v = "rec") => {
-    setEntradas((x) => ({ ...x, [v]: { ...x[v], parcela: { ...(v === "rec" ? {} : x[v].parcela), smp: smpSel } } }));
+    setEntradas((x) => ({ ...x, [v]: conOtraParcela(x[v], smpSel, M?.normalizarSMP) }));
     if (v === "rec") setLado("receptor"); else { setLado("emisor"); setRegEmisor(v); }
     setVista("calculadora");
   };
@@ -207,7 +207,7 @@ export default function App() {
   // El pedido de datos abre en el primer capitulo en falta
   const enlacePedido = useMemo(() => (M ? armarEnlace({ smp: smpNorm, via, e, huella: M.version.params.sha256, capitulo: primerCapituloEnFalta(via, e, resultado) ?? capActual }) : ""), [M, smpNorm, via, e, resultado, capActual]);
   const destinos = useMemo(() => (M && via === "rec" && !smp ? destinosPorEje(M, { cca_m2: cifra.valor }) : null), [M, via, smp, cifra.valor]);
-  const elegirDestino = (s) => { setEntradas((x) => ({ ...x, rec: { ...x.rec, parcela: { smp: s } } })); irCap("parcela"); };
+  const elegirDestino = (s) => { setEntradas((x) => ({ ...x, rec: conOtraParcela(x.rec, s, M?.normalizarSMP) })); irCap("parcela"); };
 
   return (
     <div className="app">
@@ -258,15 +258,15 @@ export default function App() {
                   <label><Icono.pin className="ico" />Parcela<span className="art">SMP (por ejemplo 045-086-009) o dirección (Av. Cabildo 1996)</span></label>
                   <div className="control">
                     <input type="text" value={smp ?? ""} placeholder="000-000-000" aria-label="SMP"
-                      onChange={(x) => set({ ...e, parcela: { ...e.parcela, smp: x.target.value === "" ? undefined : x.target.value } })}
-                      onBlur={(x) => { const v = x.target.value.trim(); const n = M.normalizarSMP?.(v); if (n && n !== x.target.value) set({ ...e, parcela: { ...e.parcela, smp: n } }); else if (v !== x.target.value) set({ ...e, parcela: { ...e.parcela, smp: v || undefined } }); }}
+                      onChange={(x) => set(conOtraParcela(e, x.target.value === "" ? undefined : x.target.value, M.normalizarSMP))}
+                      onBlur={(x) => { const v = x.target.value.trim(); const n = M.normalizarSMP?.(v); if (n && n !== x.target.value) set(conOtraParcela(e, n, M.normalizarSMP)); else if (v !== x.target.value) set(conOtraParcela(e, v || undefined, M.normalizarSMP)); }}
                       onKeyDown={(x) => { if (x.key === "Enter") { const v = x.target.value.trim(); if (!M.normalizarSMP?.(v) && pareceDireccion(v) && visor) verEnMapa(v); } }} />
                   </div>
                 </div>
                 {!smp && recientes.length > 0 && (
                   <div className="recientes">
                     <span>Recientes</span>
-                    {recientes.map((s) => <button key={s} type="button" onClick={() => set({ ...e, parcela: { ...e.parcela, smp: s } })}>{s}</button>)}
+                    {recientes.map((s) => <button key={s} type="button" onClick={() => set(conOtraParcela(e, s, M.normalizarSMP))}>{s}</button>)}
                   </div>
                 )}
                 {!smp && <Silueta geo={null} onMapa={visor ? verEnMapa : null} />}
@@ -281,7 +281,8 @@ export default function App() {
                 </Capitulos>
               </section>
               {destinos ? <Destinos destinos={destinos} cifra={cifra} onElegir={elegirDestino} /> : <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} enlace={enlace} enlacePedido={enlacePedido}
-                recibido={recibido?.via === via ? recibido : null} onCerrarRecibido={() => setRecibido(null)} />}
+                recibido={recibido?.via === via ? recibido : null} onCerrarRecibido={() => setRecibido(null)}
+                onReceptora={via !== "rec" && cifraTraspaso({ via, r: resultado }) ? () => { setLado("receptor"); setCaps((x) => ({ ...x, rec: "cca" })); } : null} />}
             </div>
           </>
         )}

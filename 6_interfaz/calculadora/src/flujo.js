@@ -45,6 +45,21 @@ const CAMPO = {
 };
 const TIPO = (art) => (/oficial/i.test(art) ? "oficial" : /indicio/i.test(art) ? "indicio" : "estimado");
 
+/** Cambia la parcela principal. Si es otra parcela, se descarta lo que era de la anterior: englobe, frente,
+ *  superficie y los valores tomados de su registro (eje, poligono, plano limite...), aunque se hubieran confirmado.
+ *  El mismo SMP escrito de otra forma (45-86-9 por 045-086-009) no borra nada. */
+export function conOtraParcela(e, smp, norm = (s) => s) {
+  const antes = e?.parcela?.smp, misma = antes != null && smp != null && (norm(antes) ?? antes) === (norm(smp) ?? smp);
+  if (misma || (antes == null && !e?.parcela?.englobe?.length)) return { ...e, parcela: { ...e?.parcela, smp } };
+  const out = structuredClone({ ...e, parcela: { smp } });
+  for (const ruta of [...new Set([...Object.values(CAMPO), "calle_por_contexto"])]) {
+    const ks = ruta.split("."), ult = ks.pop();
+    const padre = ks.reduce((o, k) => (o == null ? undefined : o[k]), out);
+    if (padre && ult in padre) delete padre[ult];
+  }
+  return out;
+}
+
 /** Sugerencias editables a partir de lo que el motor infirio (parametros "parcelario.*" de la traza). */
 export function sugerenciasDesdeTraza(r) {
   const s = {};
@@ -382,14 +397,14 @@ const fmtNum = (n) => n.toLocaleString("es-AR");
 // Datos de la ficha: clave -> (P) => [rotulo, valor, origen]
 const DATOS_FICHA = {
   adps: (P) => ["Área de Desarrollo Prioritario Sur", P.adps ? "Sí" : "No", "oficial"],
-  poligono_emisor: (P) => ["Polígono emisor", P.poligono_emisor ?? "No", "estimado"],
+  poligono_emisor: (P) => ["Polígono emisor", nombreVisible(P.poligono_emisor) || "No", "estimado"],
   plano_l_ue: (P) => ["Plano límite de la UE", P.plano_l_ue ? `${fmtNum(P.plano_l_ue)} m` : "s/d", "oficial"],
   catalogado: (P) => ["Catalogado", P.catalogado > 0 ? "Sí" : "No", "indicio"],
   barrio: (P) => ["Barrio", `${P.barrio}, comuna ${P.comuna}`, "oficial"],
   microcentro: (P) => ["Polígono Microcentro", P.poligono_apev === "Microcentro" ? "Sí" : "No", "estimado"],
-  poligono_apev: (P) => ["Polígono APEV", P.poligono_apev ?? "No", "estimado"],
+  poligono_apev: (P) => ["Polígono APEV", nombreVisible(P.poligono_apev) || "No", "estimado"],
   uni_edif: (P) => ["Unidad de Edificabilidad", unidadEdificabilidad(P)?.nombre ?? "s/d", "oficial"],
-  eje: (P) => ["Eje receptor", P.poligono_receptor ?? (P.ejes.join(", ") || "No"), "estimado"],
+  eje: (P) => ["Eje receptor", nombreVisible(P.poligono_receptor ?? P.ejes.join(", ")) || "No", "estimado"],
   frente: (P) => [P.poligono_receptor ? "Frente a la calle (medido)" : "Frente al eje (medido)", P.frente_geom_m ? `${fmtNum(P.frente_geom_m)} m` : P.forma_frente === "pasante" ? "pasante, no se mide" : P.forma_frente === "varias" ? "esquina, no se mide" : "no medido", "medido"],
   distrito: (P) => ["Distrito", P.distrito ?? P.distrito_cpu ?? "s/d", "oficial"],
 };
@@ -519,7 +534,10 @@ export function partirAviso(texto) {
 // Las cifras salen de destinosPorEje en vivo; candidatas.json (exportar_candidatas.py) solo trae las formas.
 
 /** Nombre corto de un eje para la barra: sin "Av." ni "Entorno". */
-export const nombreCortoEje = (eje) => String(eje ?? "").replace(/^(Av\.|Entorno)\s+/, "");
+/** Nombre de eje o poligono para mostrar: los identificadores de los datos van sin tildes (Av. Cordoba 1). */
+const TILDES_NOMBRES = { Cordoba: "Córdoba", Constitucion: "Constitución", Olimpica: "Olímpica", Cristobal: "Cristóbal" };
+export const nombreVisible = (s) => String(s ?? "").replace(/\b(Cordoba|Constitucion|Olimpica|Cristobal)\b/g, (w) => TILDES_NOMBRES[w]);
+export const nombreCortoEje = (eje) => nombreVisible(eje).replace(/^(Av\.|Entorno)\s+/, "");
 
 /** Barra por eje: un segmento por eje con su numero de candidatas. Los ejes sin candidatas van rayados
  *  y con ancho fijo (Entorno Azopardo: sin frente medido). La suma de la barra es el total. */
@@ -634,7 +652,7 @@ export function rotulosPlano(plano) {
       : [larga.reduce((s, p) => s + p[0], 0) / larga.length, larga.reduce((s, p) => s + p[1], 0) / larga.length];
     const id = f.properties.id;
     const previo = porId.get(id);
-    if (!previo || larga.length > previo.n) porId.set(id, { id, t: id.replace(/^Av\.\s+/, ""), tipo, punto, n: larga.length });
+    if (!previo || larga.length > previo.n) porId.set(id, { id, t: nombreVisible(id).replace(/^Av\.\s+/, ""), tipo, punto, n: larga.length });
   }
   return [...porId.values()].map(({ n, ...r }) => r);
 }

@@ -279,9 +279,9 @@ test("aviso: las fechas escritas en el texto largo siguen coincidiendo con _meta
   // Si alguien actualiza params.json, este test falla y obliga a revisar avisoLargo en motor/traza.js.
   assert.match(n.CUR, /31\/12\/2024/);
   // Modificatorias posteriores: ninguna toca el 10.1, y las que cambian el Catalogo son las que nombra el aviso largo.
-  assert.match(n.MODIFICATORIAS_POSTERIORES, /ninguna modifica el Titulo 10\.1/);
+  assert.match(n.MODIFICATORIAS_POSTERIORES, /ninguna modifica el Título 10\.1/);
   const leyes = (t) => (t.match(/6\.\d{3}/g) ?? []).sort();
-  const enParams = leyes(n.MODIFICATORIAS_POSTERIORES.match(/Las ([^.]*(?:\.\d{3}[^.]*)*) modifican el Anexo I Catalogo/)?.[1] ?? "");
+  const enParams = leyes(n.MODIFICATORIAS_POSTERIORES.match(/Las ([^.]*(?:\.\d{3}[^.]*)*) modifican el Anexo I Catálogo/)?.[1] ?? "");
   const largo = calcularEmisorSur(M, sur(), { fecha: FECHA }).validacion.aviso.largo;
   const enAviso = leyes(largo.match(/las Leyes (.*?) cambiaron el Catálogo/)?.[1] ?? "");
   assert.ok(enParams.length > 0, "params sin leyes que modifiquen el Catalogo");
@@ -302,7 +302,7 @@ test("territorio: receptora con solo SMP toma eje, frente y plano limite de la U
   assert.equal(r.envolvente.eje, "Av. Acoyte");
   close(r.envolvente.casos[0].altura_sobre_ue_m, 60 - 39.2);
   assert.ok(r.parametros.some((p) => p.clave === "parcelario.eje"));
-  assert.ok(r.supuestos.some((s) => /indice parcelario/.test(s)));
+  assert.ok(r.supuestos.some((s) => /índice parcelario/.test(s)));
 });
 test("territorio: emisor Sur toma el poligono del indice y aplica el factor 1,1", () => {
   const e = sur({ parcela: { smp: "016-044-038" }, poligono: undefined });
@@ -386,7 +386,7 @@ test("frente: si el medido cambia el caso, indeterminado; el calculo sigue con l
   const a = restr(r, "frente_vs_geometria");
   assert.equal(a.estado, "indeterminado");   // el caso cambia con el frente medido
   assert.equal(r.validacion.estado, "indeterminado");
-  assert.match(a.detalle, /medido 9\.63 m/);
+  assert.match(a.detalle, /medido 9,63 m/);
   assert.match(a.detalle, /El caso cambia/);
   assert.deepEqual(r.envolvente.casos.map((c) => c.caso), ["A.1"]);   // el calculo sigue con lo declarado
   const ok = evaluarReceptora(M, { ...e, parcela: { smp: "045-086-009", frente_m: 9.5 } }, { fecha: FECHA });

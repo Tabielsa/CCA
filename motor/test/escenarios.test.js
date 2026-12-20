@@ -27,7 +27,7 @@ test("puesta en valor de todo el edificio: emite, con el uso como dato pendiente
 });
 test("superficie estimada con fotos: se acepta como estimacion propia y se avisa que no sirve para el tramite", () => {
   const r = calcularEmisorCatalogado(M, { ...fachada, uso: "residencial", intervencion_total: true, fuentes: { supC_m2: "estimacion_propia" } });
-  assert.ok(r.supuestos.some((s) => /estimacion propia/.test(s) && /Constitucion del Estado Parcelario/.test(s)));
+  assert.ok(r.supuestos.some((s) => /estimación propia/.test(s) && /Constitución del Estado Parcelario/.test(s)));
 });
 test("edificio no catalogado segun el parcelario: indeterminado con la razon, no un calculo", () => {
   const r = calcularEmisorCatalogado(M, { parcela: { smp: "045-086-009" }, supC_m2: 800, intervencion_total: true });

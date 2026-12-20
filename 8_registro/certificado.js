@@ -17,9 +17,9 @@ export function evaluarCertificado(M, h, opts = {}) {
   const V = K.vigencia_certificado;
   const t = nuevaTraza({ M, regimen: "certificado", parcela: h.emisor, entradas: h, fecha: opts.fecha });
   const hoy = iso(t.fecha);
-  t.supuesto("Plazos en meses computados fecha a fecha, con ajuste al ultimo dia del mes; el Anexo I no aclara computo ni dias habiles.");
+  t.supuesto("Plazos en meses computados fecha a fecha, con ajuste al último día del mes; el Anexo I no aclara computo ni días hábiles.");
 
-  if (!VIAS[h.via]) throw new RangeError(`via "${h.via}" invalida: ${Object.keys(VIAS).join(", ")}`);
+  if (!VIAS[h.via]) throw new RangeError(`vía "${h.via}" invalida: ${Object.keys(VIAS).join(", ")}`);
   const ce = K.condiciones_de_emision[h.via];
   t.restriccion({ id: "condicion_emision", regla: ce.regla, estado: R.INFORMATIVA, art: ce._art });
 
@@ -33,9 +33,9 @@ export function evaluarCertificado(M, h, opts = {}) {
     return t.cerrar(base.m2, { ...base, estado_administrativo: "en_tramite", vigencia: null, transferibilidad: { estado: "no", motivo: "Sin certificado emitido" } });
   }
   if (!h.fecha_notificacion) {
-    t.faltante("Fecha de notificacion de la resolucion", "Sin ella no corre la vigencia", V._art);
+    t.faltante("Fecha de notificación de la resolución", "Sin ella no corre la vigencia", V._art);
     t.restriccion({ id: "notificacion", regla: `La vigencia corre desde la ${V.base_desde}`, estado: R.INDETERMINADO, art: V._art });
-    return t.cerrar(base.m2, { ...base, estado_administrativo: "sin_notificar", vigencia: null, transferibilidad: { estado: "no", motivo: "Sin notificacion" } });
+    return t.cerrar(base.m2, { ...base, estado_administrativo: "sin_notificar", vigencia: null, transferibilidad: { estado: "no", motivo: "Sin notificación" } });
   }
 
   // ---------- Vigencia: regla + interpretaciones, cada una con su articulo ----------
@@ -66,21 +66,21 @@ export function evaluarCertificado(M, h, opts = {}) {
     if (relevantes.length) {
       transitorio = relevantes.some((x) => rt.anios.includes(anio(x.fecha)));
     } else {
-      t.faltante(`Fecha de inicio de obra (obra ${I1.adoptada}, hito ${I2.adoptada})`, "No se puede determinar si rige el regimen transitorio de 24 meses", V._art);
+      t.faltante(`Fecha de inicio de obra (obra ${I1.adoptada}, hito ${I2.adoptada})`, "No se puede determinar si rige el régimen transitorio de 24 meses", V._art);
     }
     t.restriccion({ id: "regimen_transitorio", regla: rt.texto, estado: transitorio === null ? R.INDETERMINADO : transitorio ? R.APLICADA : R.NO_APLICA,
       detalle: transitorio === null ? "Sin hecho de inicio de obra que permita decidir" : relevantes.map((x) => `${x.obra} ${x.hito} ${x.fecha}`).join("; "), art: V._art });
     if (transitorio) {
       meses = t.param("vigencia.regimen_transitorio_meses", rt.meses, V._art);
-      reglas.push({ concepto: "Regimen transitorio (obras iniciadas 2025-2026)", meses, _art: V._art, interpretaciones: [I1.id, I2.id] });
+      reglas.push({ concepto: "Régimen transitorio (obras iniciadas 2025-2026)", meses, _art: V._art, interpretaciones: [I1.id, I2.id] });
     }
     if (transitorio === null) {
-      const alt = vencimiento("vencimiento_si_rige_transitorio", "Vencimiento si rigiera el regimen transitorio", h.fecha_notificacion, rt.meses);
+      const alt = vencimiento("vencimiento_si_rige_transitorio", "Vencimiento si rigiera el régimen transitorio", h.fecha_notificacion, rt.meses);
       t.op(alt, V._art);
     }
   }
 
-  const vb = t.op(vencimiento("vencimiento_base", "Vencimiento sin prorroga", h.fecha_notificacion, meses), artBase);
+  const vb = t.op(vencimiento("vencimiento_base", "Vencimiento sin prórroga", h.fecha_notificacion, meses), artBase);
   let venc = vb;
   let prorrogado = false;
 
@@ -93,17 +93,17 @@ export function evaluarCertificado(M, h, opts = {}) {
       t.interpretacion(I3);
       aplica = I3.adoptada === "se_suma";
     }
-    if (h.via === "APEV") t.faltante("Si la prorroga alcanza al Certificado APEV", "No se suma", V._art);
+    if (h.via === "APEV") t.faltante("Si la prórroga alcanza al Certificado APEV", "No se suma", V._art);
     if (!aplica) {
-      t.restriccion({ id: "prorroga", regla, estado: h.via === "APEV" ? R.INDETERMINADO : R.NO_APLICA, detalle: "No se suma segun la interpretacion vigente", art: V._art });
+      t.restriccion({ id: "prorroga", regla, estado: h.via === "APEV" ? R.INDETERMINADO : R.NO_APLICA, detalle: "No se suma según la interpretación vigente", art: V._art });
     } else if (enTermino) {
-      venc = t.op(vencimiento("vencimiento_prorrogado", "Vencimiento con prorroga", vb, V.prorroga_meses), V._art);
+      venc = t.op(vencimiento("vencimiento_prorrogado", "Vencimiento con prórroga", vb, V.prorroga_meses), V._art);
       prorrogado = true;
       reglas.push({ concepto: "Prorroga", meses: V.prorroga_meses, _art: V._art });
       t.restriccion({ id: "prorroga", regla, estado: R.CUMPLE, detalle: `Solicitada ${h.prorroga.fecha_solicitud}`, art: V._art });
-      if (!h.prorroga.concedida) t.supuesto("Prorroga solicitada en termino; se toma como concedida (no hay hecho de resolucion cargado).");
+      if (!h.prorroga.concedida) t.supuesto("Prórroga solicitada en termino; se toma como concedida (no hay hecho de resolución cargado).");
     } else {
-      t.restriccion({ id: "prorroga", regla, estado: R.NO_CUMPLE, detalle: `Solicitada ${h.prorroga.fecha_solicitud}, despues del vencimiento ${vb}`, art: V._art });
+      t.restriccion({ id: "prorroga", regla, estado: R.NO_CUMPLE, detalle: `Solicitada ${h.prorroga.fecha_solicitud}, después del vencimiento ${vb}`, art: V._art });
     }
   }
 
