@@ -412,3 +412,41 @@ test("candidatas: un eje sin frente medido muestra el mensaje y no la fila", () 
   assert.ok(barraCandidatas(DEST).segmentos.find((s) => s.eje === "Entorno Azopardo").rayado);
   assert.equal(mensajeEje(DEST.find((d) => d.candidatas.length)), null);
 });
+
+// ---------------- panel del mapa (etapa 5.2, paso 5 bis) ----------------
+import { leyendaUnica, CATEGORIAS_MAPA, categoriaLeyenda, filasFichaMapa, rotulosPlano, simplificarCapa } from "../../6_interfaz/calculadora/src/flujo.js";
+import { capasPlano, capasParcelario, LEYENDA_PARCELAS } from "../../7_visualizacion/capas.js";
+
+test("mapa: leyendaUnica no repite categorias ni muestras y sigue a las capas prendidas", () => {
+  for (const capas of [{ plano: true, parcelario: true }, { plano: true, parcelario: false }, { plano: false, parcelario: true }]) {
+    const l = leyendaUnica(capas);
+    assert.equal(new Set(l.map((c) => c.id)).size, l.length);
+    assert.equal(new Set(l.map((c) => c.color + c.forma)).size, l.length, "muestra repetida");
+    assert.ok(l.every((c) => c.capas.some((k) => capas[k])));
+  }
+  assert.ok(!leyendaUnica({ plano: true, parcelario: false }).some((c) => c.id === "fuera"), "sin parcelario no aparecen sus colores");
+  assert.ok(!leyendaUnica({ plano: false, parcelario: true }).some((c) => c.id === "eje"));
+  assert.deepEqual(leyendaUnica({ plano: false, parcelario: false }), []);
+  // cada categoria del parcelario tiene su lugar en la leyenda
+  for (const l of LEYENDA_PARCELAS) assert.ok(categoriaLeyenda(l.id), l.id);
+});
+
+test("mapa: capas simplificadas, relleno plano y un solo grosor de borde", () => {
+  const cs = [...capasPlano(), ...capasParcelario()].map(simplificarCapa);
+  const fills = cs.filter((c) => c.type === "fill" && c.source === "plano").map((c) => c.paint["fill-opacity"]);
+  assert.equal(new Set(fills).size, 1);
+  const bordes = cs.filter((c) => c.type === "line" && c.source === "plano" && !/ejes|contexto/.test(c.id)).map((c) => c.paint["line-width"]);
+  assert.equal(new Set(bordes).size, 1);
+  assert.equal(CATEGORIAS_MAPA.length, new Set(CATEGORIAS_MAPA.map((c) => c.id)).size);
+});
+
+test("mapa: ficha con eje, plano limite y frente; rotulos uno por eje o poligono", () => {
+  const P = M.parcela("025-002-010");
+  const { corta } = filasFichaMapa(P);
+  assert.deepEqual(corta.map((x) => x.k), ["eje", "plano_l_ue", "frente"]);
+  const plano = JSON.parse(readFileSync(new URL("../../3_territorio/visor/plano_10_1.geojson", import.meta.url), "utf8"));
+  const r = rotulosPlano(plano);
+  assert.equal(new Set(r.map((x) => x.id)).size, r.length);
+  assert.ok(r.some((x) => x.t === "Cabildo" && x.tipo === "eje"));
+  assert.ok(r.some((x) => x.id === "Entorno Azopardo"));
+});

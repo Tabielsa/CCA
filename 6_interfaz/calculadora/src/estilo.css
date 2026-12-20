@@ -545,3 +545,42 @@ details.englobe[open] summary::before { content: "− "; }
 .destinos > *, .eje-destino > * { min-width: 0; }
 .fila-fichas { width: 100%; }
 .barra-ejes button { min-width: 84px; }
+
+/* ---------- panel del mapa (etapa 5.2, paso 5 bis) ---------- */
+.mapa-marco { position: relative; }
+.leyenda-mapa { position: absolute; left: 10px; bottom: 30px; z-index: 2; background: rgba(246, 243, 238, .94); padding: 7px 11px; max-width: 250px; }
+.leyenda-mapa summary { cursor: pointer; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pizarra); list-style: none; }
+.leyenda-mapa summary::after { content: " ▾"; }
+.leyenda-mapa[open] summary { margin-bottom: 6px; }
+.leyenda-mapa .leyenda { gap: 5px; margin: 0; }
+.leyenda-mapa li { font-size: 11px; }
+.leyenda-mapa .muestra { flex-basis: 18px; height: 10px; }
+.leyenda-mapa .muestra.linea { height: 4px; }
+.leyenda-mapa .muestra.trazo { height: 0; }
+.rotulo-mapa { font: 700 10.5px/1 Montserrat, sans-serif; color: var(--pizarra); background: rgba(246, 243, 238, .85); padding: 2px 5px; white-space: nowrap; pointer-events: none; }
+.rotulo-mapa.eje, .rotulo-mapa.receptor { color: var(--oliva); }
+.rotulo-mapa.apev { color: var(--terracota); }
+.franja-sel { display: grid; gap: 1px; padding: 10px 12px 10px 16px; background: var(--arena-2); box-shadow: inset 6px 0 0 var(--c); }
+.franja-sel[data-forma="plano-claro"] { box-shadow: inset 6px 0 0 color-mix(in srgb, var(--c) 45%, transparent); }
+.franja-sel b { font-size: 17px; font-weight: 800; color: var(--pizarra); }
+.franja-sel span { font-size: 12px; color: var(--pizarra-2); }
+.franja-sel .lectura { font-weight: 700; color: var(--pizarra); }
+.direccion-usig { font-size: 11.5px; color: var(--pizarra-2); }
+.alerta-linea { background: var(--terracota-claro); padding: 6px 9px; font-size: 12px; }
+.alerta-linea summary { cursor: pointer; font-weight: 600; list-style: none; }
+.alerta-linea summary::after { content: " ›"; color: var(--terracota); font-weight: 800; }
+.alerta-linea[open] summary::after { content: ""; }
+.alerta-linea p { margin-top: 4px; font-size: 11.5px; }
+.mas-datos summary, .otro-regimen summary { cursor: pointer; font-size: 11px; font-weight: 700; color: var(--pizarra); text-transform: uppercase; letter-spacing: .06em; padding: 6px 0 2px; list-style: none; }
+.mas-datos summary::before { content: "+ "; color: var(--oliva); }
+.mas-datos[open] summary::before { content: "− "; }
+.otro-regimen summary { text-transform: none; letter-spacing: 0; font-size: 12px; background: var(--arena-3); padding: 8px 10px; margin-top: 4px; }
+.otro-regimen summary::after { content: " ▾"; }
+.otro-regimen div { display: grid; gap: 3px; margin-top: 3px; }
+.otro-regimen button { border: 0; background: var(--arena-2); color: var(--pizarra); font: inherit; font-size: 12px; font-weight: 600; padding: 7px 10px; text-align: left; cursor: pointer; }
+.otro-regimen button:hover { background: var(--oliva-claro); }
+.pie-ficha { margin-top: 8px; font-size: 10.5px; line-height: 1.45; color: var(--pizarra-2); background: var(--arena-2); padding: 6px 9px; }
+.pie-ficha .mas { margin-left: 6px; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--pizarra); text-decoration: underline; cursor: pointer; }
+p.fuente-parcelario { display: block; }
+.leyenda-mapa .muestra.plano, .leyenda-mapa .muestra.plano-claro { box-shadow: inset 0 0 0 1px rgba(46, 62, 70, .25); }
+.rotulo-mapa.emisor { font-size: 9.5px; }

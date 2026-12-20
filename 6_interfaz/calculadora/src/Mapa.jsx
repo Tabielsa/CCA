@@ -5,13 +5,14 @@ import * as maplibregl from "maplibre-gl";
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 import "maplibre-gl/dist/maplibre-gl.css";
 import { estiloBase } from "@proyecto/7_visualizacion/estiloBase.js";
-import { capasPlano, capasParcelario, CAPAS_INTERACTIVAS, LEYENDA, LEYENDA_PARCELAS, VISTA_CIUDAD } from "@proyecto/7_visualizacion/capas.js";
+import { capasPlano, capasParcelario, CAPAS_INTERACTIVAS, VISTA_CIUDAD } from "@proyecto/7_visualizacion/capas.js";
 import { decodificarTesela, teselasVisibles, teselasDeSmp, teselasEnPunto, parcelaEnPunto, categoriaParcela, cajaFeature } from "@proyecto/7_visualizacion/teselas.js";
 import { normalizarDireccion, pareceDireccion } from "./direcciones.js";
 import urlIndiceTeselas from "@proyecto/3_territorio/visor/teselas/indice.json?url";
 import { leerRecientes, sumarReciente } from "./recientes.js";
 import { ALCANCE } from "@proyecto/motor/index.js";
-import { ATRIBUCION_BA_DATA } from "./flujo.js";
+import { ATRIBUCION_BA_DATA, leyendaUnica, categoriaLeyenda, simplificarCapa, filasFichaMapa, rotulosPlano } from "./flujo.js";
+import { AvisoCorto } from "./Resultado.jsx";
 
 const URLS = Object.fromEntries(Object.entries(import.meta.glob("@proyecto/3_territorio/visor/teselas/*_*.json", { query: "?url", import: "default", eager: true }))
   .map(([k, u]) => [k.split("/").pop().replace(/\.json$/, ""), u]));
@@ -46,7 +47,11 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
     map.on("error", (ev) => { if (/tiles\.openfreemap|Failed to fetch|NetworkError/i.test(String(ev?.error?.message ?? ev?.error ?? ""))) setMapaCaido(true); });
 
     const teselas = new Map();            // clave -> features decodificadas
-    let indice = null, elegida = null, vivo = true;
+    let indice = null, elegida = null, vivo = true, rotulos = [];
+    const mostrarRotulos = () => {
+      const ver = map.getZoom() < ZOOM_PARCELARIO - 0.5 && api.current?.capas?.plano !== false;
+      rotulos.forEach((m) => (m.getElement().style.display = ver ? "" : "none"));
+    };
     const pedir = async (claves) => {
       await Promise.all(claves.filter((k) => !teselas.has(k) && URLS[k]).map(async (k) => {
         const t = await fetch(URLS[k]).then((r) => r.json());
@@ -63,6 +68,7 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
     };
     const actualizar = async () => {
       setZoom(map.getZoom());
+      mostrarRotulos();
       if (!indice || map.getZoom() < ZOOM_PARCELARIO - 0.5) return;
       const v = visibles();
       if (v.length > 40) return;
@@ -127,18 +133,27 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
       if (f) elegir(f.properties.smp);
       else setAviso("No hay una parcela en el centro del mapa. Acercate más (desde el zoom 15 se ve el parcelario).");
     };
-    api.current = { ir, irAPunto, alCentro, map };
+    api.current = { ir, irAPunto, alCentro, map, mostrarRotulos, capas: { plano: true, parcelario: true } };
 
     map.on("load", async () => {
       map.addSource("plano", { type: "geojson", data: visor.plano });
       map.addSource("receptoras", { type: "geojson", data: visor.receptoras, promoteId: "smp" });
       map.addSource("parcelario", { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "smp" });
-      capasParcelario().forEach((c) => map.addLayer(c));
-      capasPlano().forEach((c) => map.addLayer(c));
+      capasParcelario().map(simplificarCapa).forEach((c) => map.addLayer(c));
+      capasPlano().map(simplificarCapa).forEach((c) => map.addLayer(c));
+      // Rotulos en HTML (Montserrat, sin tipografias del mapa base): nombre del eje o poligono a zoom bajo
+      rotulos = rotulosPlano(visor.plano).map((r) => {
+        const el = document.createElement("span");
+        el.className = "rotulo-mapa " + r.tipo;
+        el.textContent = r.t;
+        return new maplibregl.Marker({ element: el }).setLngLat(r.punto).addTo(map);
+      });
+      mostrarRotulos();
       indice = await fetch(urlIndiceTeselas).then((r) => r.json());
       if (foco) ir(foco); else actualizar();
     });
     map.on("moveend", actualizar);
+    map.on("zoom", mostrarRotulos);
     for (const l of CAPAS_INTERACTIVAS) {
       map.on("click", l, (ev) => elegir(ev.features[0].properties.smp));
       map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
@@ -160,11 +175,21 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
       if (grupo) map.setLayoutProperty(l.id, "visibility", capas[grupo] ? "visible" : "none");
     });
     map.isStyleLoaded() ? poner() : map.once("load", poner);
+    api.current.capas = capas;
+    api.current.mostrarRotulos?.();
   }, [capas]);
 
   const P = sel ? M.parcela(sel.smp) : null;
   const accion = sel ? ACCION[sel.cat] : null;
-  const leyendaCat = LEYENDA_PARCELAS;
+  const cat = sel ? categoriaLeyenda(sel.cat) : null;
+  const { corta, resto } = filasFichaMapa(P);
+  // El parcelario se dibuja desde el zoom 15: antes, sus colores no van en la leyenda
+  const leyenda = leyendaUnica({ ...capas, parcelario: capas.parcelario && zoom >= ZOOM_PARCELARIO - 0.5 });
+  const alertas = sel ? [
+    sel.direccion && sel.distancia_m > 0 && { corto: `Parcela más cercana, a ${sel.distancia_m.toLocaleString("es-AR")} m`, largo: "El punto de USIG cae fuera de toda parcela (sobre la calle). Se tomó la más cercana: verificá que sea el lote." },
+    sel.tipo === "calle_y_calle" && { corto: "Esquina: una de las parcelas que la forman", largo: "Es una esquina: se tomó una de las parcelas que la forman. Verificá que sea el lote." },
+    P?.bordes.length > 0 && { corto: "Borde dudoso de la reconstrucción", largo: `Parcela en borde dudoso del Plano 10.1 reconstruido (${P.bordes.join(", ")}): la pertenencia no se estima.` },
+  ].filter(Boolean) : [];
 
   return (
     <section className="vista-mapa">
@@ -175,7 +200,17 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
       <div className="mapa-trabajo">
         <div className="mapa-col">
           {mapaCaido && <p className="mapa-caido">El mapa base no responde. Las capas del Plano 10.1 y el parcelario se dibujan igual, sin calles de fondo.</p>}
-          <div className="mapa" ref={caja} />
+          <div className="mapa-marco">
+            <div className="mapa" ref={caja} />
+            {leyenda.length > 0 && (
+              <details className="leyenda-mapa" open>
+                <summary>Referencias</summary>
+                <ul className="leyenda">
+                  {leyenda.map((l) => <li key={l.id}><span className={"muestra " + l.forma} style={{ "--c": l.color }} />{l.t}</li>)}
+                </ul>
+              </details>
+            )}
+          </div>
           <ul className="mapa-teclas">
             <li><kbd>Flechas</kbd> mover</li><li><kbd>+</kbd><kbd>−</kbd> acercar</li><li><kbd>Enter</kbd> elegir la parcela del centro</li><li><kbd>Esc</kbd> soltarla</li>
             {zoom < ZOOM_PARCELARIO - 0.5 && <li className="falta">Acercate para ver el parcelario completo</li>}
@@ -194,11 +229,7 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
               {opciones.map((o, i) => <button key={i} type="button" onClick={() => { setOpciones(null); api.current?.irAPunto(o); }}>{o.direccion}</button>)}
             </div>
           )}
-          <div className="fuente-parcelario">
-            <b>Parcelario: {M.parcelario?.fuente ?? "Código Urbanístico"}, {fecha}.</b>
-            <span>Las parcelas subdivididas o englobadas después no están, y una que ya no existe puede seguir apareciendo. Que figure no prueba que exista así hoy.</span>
-            <span>Las direcciones se ubican con el normalizador de USIG (GCBA); la parcela sale de este parcelario.</span>
-          </div>
+          <p className="fuente-parcelario">{/^parcelario/i.test(M.parcelario?.fuente ?? "") ? M.parcelario.fuente : `Parcelario ${M.parcelario?.fuente ?? "del Código Urbanístico"}`}, {fecha}. Direcciones con el normalizador de USIG (GCBA).</p>
           {recientes.length > 0 && (
             <div className="recientes">
               <span>Recientes</span>
@@ -210,23 +241,22 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
           {!sel && <p className="ayuda">Acercate y tocá una parcela. Desde el zoom 15 se dibuja el parcelario completo, coloreado según el Plano 10.1 reconstruido.</p>}
           {sel && (
             <div className="sel">
-              {sel.direccion && <div className="dato"><span>Dirección (USIG)</span><b>{sel.direccion}</b></div>}
-              <div className="dato"><span>SMP</span><b>{sel.smp}</b></div>
-              {sel.direccion && sel.distancia_m > 0 && <p className="alerta">El punto de USIG cae fuera de toda parcela (sobre la calle). Se tomó la más cercana, a {sel.distancia_m.toLocaleString("es-AR")} m: verificá que sea el lote.</p>}
-              {sel.tipo === "calle_y_calle" && <p className="alerta">Es una esquina: se tomó una de las parcelas que la forman. Verificá que sea el lote.</p>}
-              <p className="identidad">Así figura en el parcelario CUR ({fecha}). Confirmá con el certificado de información catastral que siga existiendo así.</p>
-              <p className="aviso-corto">{ALCANCE}</p>
+              <div className="franja-sel" style={{ "--c": cat?.color ?? "var(--arena-3)" }} data-forma={cat?.forma}>
+                <b>{sel.smp}</b>
+                <span>{P ? `${P.barrio}, comuna ${P.comuna}` : sel.direccion ?? ""}</span>
+                <span className="lectura">{cat?.t ?? "Sin lectura del Plano"}</span>
+              </div>
+              {sel.direccion && P && <p className="direccion-usig">{sel.direccion}</p>}
+              {alertas.map((x, i) => (
+                <details key={i} className="alerta-linea"><summary>{x.corto}</summary><p>{x.largo}</p></details>
+              ))}
               {P ? (
                 <>
-                  <div className="dato"><span>Barrio</span><b>{P.barrio}, comuna {P.comuna}</b></div>
-                  <div className="dato"><span>Lectura del Plano</span><b>{LEYENDA_PARCELAS.find((l) => l.id === sel.cat)?.t}</b></div>
-                  {(P.poligono_receptor || P.ejes.length > 0) && <div className="dato"><span>Eje</span><b>{P.poligono_receptor ?? P.ejes.join(", ")}</b></div>}
-                  {P.poligono_emisor && <div className="dato"><span>Polígono emisor</span><b>{P.poligono_emisor}</b></div>}
-                  {P.poligono_apev && <div className="dato"><span>APEV</span><b>{P.poligono_apev}</b></div>}
-                  <div className="dato"><span>Plano límite de la UE</span><b>{P.plano_l_ue ? `${P.plano_l_ue.toLocaleString("es-AR")} m` : "s/d"}</b></div>
-                  {P.frente_geom_m && <div className="dato"><span>Frente al eje, medido</span><b>{P.frente_geom_m.toLocaleString("es-AR")} m</b></div>}
-                  {P.distrito_cpu && <div className="dato"><span>Distrito</span><b>{P.distrito ?? P.distrito_cpu}</b></div>}
-                  {P.bordes.length > 0 && <p className="alerta">Borde dudoso de la reconstrucción: la pertenencia no se estima.</p>}
+                  {corta.map((x) => <div key={x.k} className="dato"><span>{x.rotulo}</span><b>{x.valor}</b></div>)}
+                  <details className="mas-datos">
+                    <summary>Más datos</summary>
+                    {resto.map((x) => <div key={x.k} className="dato"><span>{x.rotulo}</span><b>{x.valor}</b></div>)}
+                  </details>
                 </>
               ) : (
                 <p className="ayuda">{sel.cat === "catalogado"
@@ -234,10 +264,11 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
                   : "Fuera de los polígonos, ejes y franjas de borde del Plano 10.1 reconstruido, y no catalogada según el parcelario: no tiene atributos CCA en el índice."}</p>
               )}
               {accion && <button type="button" className="primario" onClick={() => onEvaluar(sel.smp, accion.via)}>{accion.t}</button>}
-              <div className="otras">
-                <span>{accion ? "Con otro régimen:" : "Evaluar igual como:"}</span>
-                {OTRAS.filter(([v]) => v !== accion?.via).map(([v, t]) => <button key={v} type="button" onClick={() => onEvaluar(sel.smp, v)}>{t}</button>)}
-              </div>
+              <details className="otro-regimen">
+                <summary>{accion ? "Evaluar con otro régimen" : "Evaluar con un régimen"}</summary>
+                <div>{OTRAS.filter(([v]) => v !== accion?.via).map(([v, t]) => <button key={v} type="button" onClick={() => onEvaluar(sel.smp, v)}>{t}</button>)}</div>
+              </details>
+              <AvisoCorto className="pie-ficha" texto={ALCANCE} antes={`Así figura en el parcelario CUR (${fecha}); confirmalo con el certificado catastral. `} />
             </div>
           )}
 
@@ -247,14 +278,6 @@ export default function Mapa({ visor, M, foco, onEvaluar }) {
             <label><input type="checkbox" checked={capas.parcelario} onChange={(x) => setCapas({ ...capas, parcelario: x.target.checked })} />Parcelario completo</label>
           </div>
 
-          <h3>Referencias</h3>
-          <ul className="leyenda">
-            {LEYENDA.map((l) => <li key={l.id}><span className={"muestra " + l.forma} style={{ "--c": l.color }} />{l.t}</li>)}
-          </ul>
-          <h3>Parcelario</h3>
-          <ul className="leyenda">
-            {leyendaCat.map((l) => <li key={l.id}><span className="muestra plano" style={{ "--c": l.color }} />{l.t}</li>)}
-          </ul>
         </aside>
       </div>
     </section>

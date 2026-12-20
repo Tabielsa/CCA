@@ -3,6 +3,7 @@
 // de un paso al siguiente.
 import { conciliarEjes } from "../../../motor/index.js";
 import { proyector, area, distPuntoLinea } from "../../../7_visualizacion/geometria.js";
+import { C as COLOR } from "../../../7_visualizacion/estiloBase.js";
 
 export const VIAS_EMISORAS = { sur: "Emisor Sur", cat: "Emisor Catalogado", apev: "Emisor APEV" };
 
@@ -542,4 +543,80 @@ export function recorteFicha(d, aire = 1.6, minimo = 40) {
   const lado = Math.max(x1 - x0, y1 - y0, minimo / aire) * aire;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return [cx - lado / 2, cy - lado / 2, lado, lado].map((v) => Math.round(v * 10) / 10).join(" ");
+}
+
+// ---------------- panel del mapa (etapa 5.2, paso 5 bis) ----------------
+// Una sola leyenda para el Plano 10.1 y el parcelario. Cada categoria dice en que capas aparece:
+// si la capa esta apagada, la categoria no se muestra. Color y forma de la muestra son los del mapa
+// (las capas se ajustan con simplificarCapa para que coincidan).
+export const CATEGORIAS_MAPA = [
+  { id: "receptora", t: "Receptora: polígono o parcela frentista candidata", color: COLOR.oliva, forma: "plano", capas: ["plano", "parcelario"] },
+  { id: "eje", t: "Eje receptor", color: COLOR.oliva, forma: "linea", capas: ["plano"] },
+  { id: "emisor", t: "Polígono emisor, ADP Sur", color: COLOR.pizarra, forma: "plano", capas: ["plano", "parcelario"] },
+  { id: "apev", t: "Área de Promoción de Espacios Verdes", color: COLOR.terracota, forma: "plano-claro", capas: ["plano", "parcelario"] },
+  { id: "borde", t: "Borde dudoso: no se estima", color: COLOR.terracota, forma: "plano", capas: ["plano", "parcelario"] },
+  { id: "adps", t: "Área de Desarrollo Prioritario Sur", color: COLOR.terracota, forma: "trazo", capas: ["plano"] },
+  { id: "adps_fuera", t: "ADP Sur, fuera de polígono emisor", color: COLOR.arena4, forma: "plano", capas: ["parcelario"] },
+  { id: "catalogado", t: "Catalogada según el parcelario (indicio)", color: COLOR.carbon, forma: "plano", capas: ["parcelario"] },
+  { id: "fuera", t: "Sin régimen CCA en el Plano reconstruido", color: COLOR.arena2, forma: "plano", capas: ["parcelario"] },
+];
+// Categoria del parcelario (teselas.js, categoriaParcela) -> categoria de la leyenda
+const CAT_LEYENDA = { receptora: "receptora", emisor: "emisor", apev: "apev", borde: "borde", adps: "adps_fuera", catalogado: "catalogado", fuera: "fuera" };
+export const categoriaLeyenda = (cat) => CATEGORIAS_MAPA.find((c) => c.id === CAT_LEYENDA[cat]) ?? null;
+
+/** Leyenda unica: las categorias de las capas prendidas, sin repetir categoria ni muestra (color y forma). */
+export function leyendaUnica(capas) {
+  return CATEGORIAS_MAPA.filter((c) => c.capas.some((k) => capas?.[k]));
+}
+
+/** Ajuste de estilo de una capa del Plano 10.1 o del parcelario: relleno plano, un solo grosor de borde,
+ *  y el APEV del parcelario mas claro que el borde dudoso (antes compartian color). */
+export const BORDE_MAPA_PX = 1.2;
+export function simplificarCapa(c) {
+  const paint = { ...c.paint };
+  if (c.type === "fill" && c.source === "plano") paint["fill-opacity"] = 0.25;
+  if (c.type === "line" && c.source === "plano") {
+    const eje = /ejes|contexto/.test(c.id);
+    paint["line-width"] = eje ? 4 : BORDE_MAPA_PX;
+  }
+  if (c.id === "r-parcelas-l") paint["line-width"] = BORDE_MAPA_PX * 0.6;
+  if (c.id === "pc-fill") {
+    const sel = ["boolean", ["feature-state", "sel"], false];
+    paint["fill-opacity"] = ["case", sel, 0.9, ["match", ["get", "cat"], "fuera", 0.25, "adps", 0.45, "apev", 0.3, "borde", 0.85, 0.6]];
+  }
+  return { ...c, paint };
+}
+
+/** Ficha de la parcela en el mapa: eje, poligono, plano limite y frente a la vista; el resto plegado.
+ *  SMP, barrio y lectura del Plano van en la franja de arriba. */
+export function filasFichaMapa(P) {
+  if (!P) return { corta: [], resto: [] };
+  const corta = [
+    (P.poligono_receptor || P.ejes.length) && "eje",
+    P.poligono_emisor && "poligono_emisor",
+    P.poligono_apev && "poligono_apev",
+    "plano_l_ue",
+    P.frente_geom_m && "frente",
+  ].filter(Boolean);
+  const fila = (k) => { const [rotulo, valor, origen] = DATOS_FICHA[k](P); return { k, rotulo, valor, origen }; };
+  return { corta: corta.map(fila), resto: Object.keys(DATOS_FICHA).filter((k) => !corta.includes(k) && k !== "barrio").map(fila) };
+}
+
+/** Rotulos del Plano a zoom bajo: un nombre por eje o poligono, en el punto medio del eje o el centro del poligono. */
+export function rotulosPlano(plano) {
+  const tipos = { eje_receptor: "eje", poligonos_receptores: "receptor", poligonos_emisores_adps: "emisor", poligonos_apev: "apev" };
+  const porId = new Map();
+  for (const f of plano?.features ?? []) {
+    const tipo = tipos[f.properties.capa];
+    if (!tipo) continue;
+    const g = f.geometry;
+    const lineas = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map((p) => p[0]);
+    const larga = lineas.reduce((a, b) => (b.length > a.length ? b : a));
+    const punto = tipo === "eje" ? larga[Math.floor(larga.length / 2)]
+      : [larga.reduce((s, p) => s + p[0], 0) / larga.length, larga.reduce((s, p) => s + p[1], 0) / larga.length];
+    const id = f.properties.id;
+    const previo = porId.get(id);
+    if (!previo || larga.length > previo.n) porId.set(id, { id, t: id.replace(/^Av\.\s+/, ""), tipo, punto, n: larga.length });
+  }
+  return [...porId.values()].map(({ n, ...r }) => r);
 }

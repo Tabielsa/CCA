@@ -48,12 +48,12 @@ function Chequeo({ x, sinEstado = false }) {
 }
 
 /** Aviso corto: dos oraciones en el box y "Más" para el resto, en el mismo lugar. Nunca se saca. */
-export function AvisoCorto({ texto }) {
+export function AvisoCorto({ texto, antes = null, className = "aviso-corto" }) {
   const [abierto, setAbierto] = useState(false);
   const { breve, resto } = partirAviso(texto);
   return (
-    <p className="aviso-corto">
-      {abierto || !resto ? texto : breve}
+    <p className={className}>
+      {antes}{abierto || !resto ? texto : breve}
       {resto && <button type="button" className="mas" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>{abierto ? "Menos" : "Más"}</button>}
     </p>
   );
