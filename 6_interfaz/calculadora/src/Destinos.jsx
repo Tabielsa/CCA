@@ -5,7 +5,7 @@
 // Todo es indeterminado: los linderos definen el caso y la Factibilidad fija la capacidad.
 import { useEffect, useMemo, useRef, useState } from "react";
 import urlCandidatas from "@proyecto/3_territorio/visor/candidatas.json?url";
-import { barraCandidatas, ejeInicial, mensajeEje, recorteFicha, cajaTrazo, nombreCortoEje } from "./flujo.js";
+import { barraCandidatas, ejeInicial, mensajeEje, notaSinMedir, recorteFicha, cajaTrazo, nombreCortoEje } from "./flujo.js";
 import { AvisoCorto } from "./Resultado.jsx";
 import { ALCANCE } from "@proyecto/motor/index.js";
 
@@ -126,6 +126,7 @@ export default function Destinos({ destinos, cifra, onElegir }) {
               <button type="button" aria-label="Anterior" onClick={() => paso(-1)}>←</button>
               <button type="button" aria-label="Siguiente" onClick={() => paso(1)}>→</button>
             </div>
+            {notaSinMedir(actual) && <p className="sin-medir">{notaSinMedir(actual)}</p>}
           </>
         )}
       </div>

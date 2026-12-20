@@ -172,6 +172,12 @@
     "tolerancia_m": 1.0,
     "metodo": "Suma de los lados del contorno de la parcela (parcelario CUR) que dan al eje: casi paralelos (<= 30 grados) y a no mas de 1,5 m de la distancia de la parcela al eje. Columna frente_geom_m de parcelas_cca.csv",
     "naturaleza": "Medicion de gabinete sobre el parcelario, no reemplaza la mensura. Se usa solo para avisar si el frente declarado no coincide; no modifica el calculo",
-    "no_medido": "0 o vacio: la forma de la parcela no permite medirlo con este metodo"
+    "no_medido": "0 o vacio: la forma de la parcela no permite medirlo con este metodo",
+    "metodo_poligono": "Poligono receptor (Entorno Azopardo, L7 aprobada el 20/12/2026): suma de los lados del contorno que la parcela no comparte con otra parcela de su manzana, solo si todos van en una direccion y sobre una linea (un_frente). Columna forma_frente de parcelas_cca.csv; lo calcula 3_territorio/construccion/frente_poligono.py",
+    "forma_sin_medir": {
+      "pasante": "Parcela pasante, con frente a dos calles opuestas",
+      "varias": "Parcela en esquina, con frente a varias calles, o manzana entera"
+    },
+    "nota_forma_sin_medir": "El Código no define qué frente cuenta en esquinas y pasantes, ni cómo se aplican los casos A, B y C, que describen parcelas flanqueadas por dos edificios. Lo define el Organismo Competente en la consulta, que de todos modos es obligatoria"
   }
 }

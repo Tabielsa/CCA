@@ -382,7 +382,7 @@ test("resultado: el aviso corto queda entero entre las dos partes", () => {
 });
 
 // ---------------- candidatas (etapa 5.2, paso 5) ----------------
-import { barraCandidatas, mensajeEje, recorteFicha, nombreCortoEje, ejeInicial } from "../../6_interfaz/calculadora/src/flujo.js";
+import { barraCandidatas, mensajeEje, notaSinMedir, notaFrente, sugerenciaFrente, recorteFicha, nombreCortoEje, ejeInicial } from "../../6_interfaz/calculadora/src/flujo.js";
 const GEO = JSON.parse(readFileSync(new URL("../../3_territorio/visor/candidatas.json", import.meta.url), "utf8"));
 const DEST = motor.destinosPorEje(M, { cca_m2: 2000 });
 
@@ -407,10 +407,25 @@ test("candidatas: la suma de la barra coincide con el total", () => {
 });
 
 test("candidatas: un eje sin frente medido muestra el mensaje y no la fila", () => {
-  const az = DEST.find((d) => d.eje === "Entorno Azopardo");
-  assert.match(mensajeEje(az), /frente medido/);
-  assert.ok(barraCandidatas(DEST).segmentos.find((s) => s.eje === "Entorno Azopardo").rayado);
+  const sin = { eje: "X", candidatas: [], cuenta: { total: 5, sin_medir: 5 } };
+  assert.match(mensajeEje(sin), /frente medido/);
   assert.equal(mensajeEje(DEST.find((d) => d.candidatas.length)), null);
+  // L7: el Entorno Azopardo ya tiene candidatas y avisa las esquinas y pasantes que no entran
+  const az = DEST.find((d) => d.eje === "Entorno Azopardo");
+  assert.ok(!barraCandidatas(DEST).segmentos.find((s) => s.eje === "Entorno Azopardo").rayado);
+  assert.match(notaSinMedir(az), /^54 frentistas en esquina o pasantes/);
+});
+
+test("L7: frente sugerido en el poligono solo para un frente; nota en esquinas y pasantes", () => {
+  const un = [...M.parcelas.values()].find((p) => p.poligono_receptor && p.forma_frente === "un_frente" && p.frente_geom_m >= 25);
+  const s = sugerenciaFrente(M, { parcela: { smp: un.smp } });
+  assert.equal(s.valor, un.frente_geom_m);
+  assert.match(s.procedencia, /no comparte/);
+  assert.equal(notaFrente(M, { parcela: { smp: un.smp } }), null);
+  const es = [...M.parcelas.values()].find((p) => p.poligono_receptor && p.forma_frente === "pasante");
+  assert.equal(sugerenciaFrente(M, { parcela: { smp: es.smp } }), null);
+  assert.match(notaFrente(M, { parcela: { smp: es.smp } }), /^Parcela pasante.*Organismo Competente/);
+  assert.match(notaFrente(M, { parcela: { smp: un.smp, englobe: [es.smp] } }), new RegExp(es.smp));
 });
 
 // ---------------- panel del mapa (etapa 5.2, paso 5 bis) ----------------

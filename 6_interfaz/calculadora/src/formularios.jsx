@@ -1,7 +1,7 @@
 import { useState } from "react";
 // Formularios por regimen. Cada uno arma la entrada del motor; ninguno calcula.
 import { Num, Texto, Sel, Tri, Campo, Fuente } from "./campos.jsx";
-import { unidadEdificabilidad } from "./flujo.js";
+import { unidadEdificabilidad, notaFrente } from "./flujo.js";
 
 const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
@@ -281,6 +281,7 @@ export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, 
       {ver("frente") && <>
       <Num etiqueta={e.parcela?.englobe?.length ? "Frente del conjunto" : "Frente de la parcela"} nota="Define el caso, CUR 10.1.4.1" valor={e.parcela?.frente_m} paso={0.1} unidad="m"
         set={(v) => set({ ...e, parcela: { ...e.parcela, frente_m: v } })} sug={sug["parcela.frente_m"]} />
+      {notaFrente(M, e) && <p className="nota-frente">{notaFrente(M, e)}</p>}
       <Sel etiqueta="Linderos consolidados" nota="CUR 10.1.4.1" valor={e.contexto} set={(v) => set({ ...e, contexto: v })} opciones={op.contextosReceptora} />
       <Num etiqueta="Plano límite de la UE o AEI" nota="CUR 10.1.4" valor={e.plano_limite_ue_m} paso={0.1} unidad="m" set={(v) => set({ ...e, plano_limite_ue_m: v })} sug={sug["plano_limite_ue_m"]} />
       <Sel etiqueta="Eje receptor" nota="CUR 10.1.4.2. La lista deja solo los ejes que podrían absorber la cifra" valor={e.eje} set={(v) => set({ ...e, eje: v })}

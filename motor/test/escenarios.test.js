@@ -69,10 +69,20 @@ test("destinos: la envolvente queda por encima del plano limite de la UE", () =>
   const d = destinosPorEje(M, {});
   assert.ok(d.flatMap((x) => x.candidatas).every((c) => c.plano_l_ue === null || c.plano_l_ue < c.plano_limite_m));
 });
-test("destinos: Entorno Azopardo sin frente medido no se filtra; se informa", () => {
+test("destinos L7: Entorno Azopardo filtra las de un solo frente; esquinas y pasantes quedan sin medir", () => {
   const az = destinosPorEje(M, {}).find((x) => x.eje === "Entorno Azopardo");
-  assert.equal(az.candidatas.length, 0);
-  assert.equal(az.cuenta.sin_medir, az.cuenta.total);
+  assert.equal(az.cuenta.total, 93);
+  assert.equal(az.cuenta.sin_medir, 54);              // 47 en esquina o varias calles + 7 pasantes
+  assert.equal(az.candidatas.length, 10);
+  assert.ok(az.candidatas.every((c) => M.parcela(c.smp).forma_frente === "un_frente" && c.frente_geom_m >= 20));
+});
+
+test("L7: esquina o pasante del poligono: sin frente sugerido y con la nota del Codigo en la traza", () => {
+  const P = [...M.parcelas.values()].find((p) => p.poligono_receptor && p.forma_frente === "varias");
+  assert.equal(P.frente_geom_m, null);
+  const r = evaluarReceptora(M, { cca_m2: 1000, parcela: { smp: P.smp, frente_m: 30 } });
+  const f = r.faltantes.find((x) => x.dato === "Frente medido sobre el parcelario");
+  assert.match(f.efecto, /Organismo Competente/);
 });
 
 // ---------------- L2 Englobamiento ----------------

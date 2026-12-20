@@ -467,6 +467,7 @@ def main():
 
     with open(TERR / "parcelas_cca.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
+        # El frente del poligono receptor (Entorno Azopardo) y la columna forma_frente los agrega despues frente_poligono.py
         w.writerow(["smp", "adps", "microcentro", "poligono_emisor", "poligono_apev", "poligono_receptor", "ejes_frentista", "calle_por_contexto", "catalogado", "plano_l_ue", "uni_edif_1", "fot_em_1", "dist_1_esp", "dist_cpu_1", "barrio", "comuna", "bordes", "frente_geom_m"])
         n = 0
         for i, a_ in asign.items():

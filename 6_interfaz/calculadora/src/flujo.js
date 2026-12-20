@@ -153,7 +153,17 @@ export function sugerenciaFrente(M, e) {
   const valor = Math.round(Ps.reduce((a, P) => a + P.frente_geom_m, 0) * 100) / 100;
   return { valor, tipo: "medido", procedencia: smps.length > 1
     ? `Suma de los frentes medidos de ${smps.length} parcelas (${Ps.map((P) => P.frente_geom_m).join(" + ")} m), medición de gabinete`
-    : "Medido sobre el parcelario CUR, medición de gabinete que no reemplaza la mensura" };
+    : Ps[0].poligono_receptor
+      ? "Medido sobre el parcelario CUR: lados que no comparte con otra parcela, medición de gabinete que no reemplaza la mensura"
+      : "Medido sobre el parcelario CUR, medición de gabinete que no reemplaza la mensura" };
+}
+
+/** L7: nota junto al frente cuando alguna parcela del poligono receptor es esquina o pasante (no se sugiere frente). */
+export function notaFrente(M, e) {
+  const FG = M?.t?.frente_geometrico;
+  const smps = [e?.parcela?.smp, ...(e?.parcela?.englobe ?? [])].filter(Boolean);
+  const P = smps.map((s) => M?.parcela?.(s)).find((x) => FG?.forma_sin_medir?.[x?.forma_frente]);
+  return P ? `${FG.forma_sin_medir[P.forma_frente]}${smps.length > 1 ? ` (${P.smp})` : ""}: no se sugiere frente. ${FG.nota_forma_sin_medir}.` : null;
 }
 
 const fmtTxt = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
@@ -380,7 +390,7 @@ const DATOS_FICHA = {
   poligono_apev: (P) => ["Polígono APEV", P.poligono_apev ?? "No", "estimado"],
   uni_edif: (P) => ["Unidad de Edificabilidad", unidadEdificabilidad(P)?.nombre ?? "s/d", "oficial"],
   eje: (P) => ["Eje receptor", P.poligono_receptor ?? (P.ejes.join(", ") || "No"), "estimado"],
-  frente: (P) => ["Frente al eje (medido)", P.frente_geom_m ? `${fmtNum(P.frente_geom_m)} m` : "no medido", "medido"],
+  frente: (P) => [P.poligono_receptor ? "Frente a la calle (medido)" : "Frente al eje (medido)", P.frente_geom_m ? `${fmtNum(P.frente_geom_m)} m` : P.forma_frente === "pasante" ? "pasante, no se mide" : P.forma_frente === "varias" ? "esquina, no se mide" : "no medido", "medido"],
   distrito: (P) => ["Distrito", P.distrito ?? P.distrito_cpu ?? "s/d", "oficial"],
 };
 const FICHA_CORTA = {
@@ -524,8 +534,16 @@ export const ejeInicial = (destinos) => [...(destinos ?? [])].sort((a, b) => b.c
 /** Mensaje de un eje sin candidatas (en lugar de la fila de fichas), o null si tiene. */
 export function mensajeEje(d) {
   if (!d || d.candidatas.length) return null;
-  if (d.cuenta.sin_medir === d.cuenta.total) return "Ninguna frentista tiene el frente medido, porque es un polígono y no un eje. Elegí una por SMP y cargá el frente a mano.";
+  if (d.cuenta.sin_medir === d.cuenta.total) return "Ninguna frentista tiene el frente medido. Elegí una por SMP y cargá el frente a mano.";
   return "Ninguna frentista tiene frente y altura disponible suficientes con su lote solo. Probá englobar linderas.";
+}
+
+/** Frentistas que quedan afuera por no tener frente medido (en el poligono: esquinas y pasantes, L7). */
+export function notaSinMedir(d) {
+  const n = d?.cuenta?.sin_medir ?? 0;
+  if (!n || !d.candidatas.length) return null;
+  const que = d.casos?.length && d.eje?.startsWith("Entorno") ? "en esquina o pasantes, donde el Código no dice qué frente cuenta" : "con forma que no se puede medir";
+  return `${n} ${n === 1 ? "frentista" : "frentistas"} ${que}, no ${n === 1 ? "entra" : "entran"} en la lista. Elegilas por SMP y cargá el frente a mano.`;
 }
 
 /** Caja [x0, y0, x1, y1] de un trazo SVG de M/L/Z con coordenadas absolutas. */

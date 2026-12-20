@@ -59,6 +59,7 @@ export function indiceParcelas(csv) {
       comuna: r.comuna,
       bordes: r.bordes ? r.bordes.split("|") : [],
       frente_geom_m: num(r.frente_geom_m) > 0 ? num(r.frente_geom_m) : null,
+      forma_frente: r.forma_frente || null,   // solo poligono receptor: un_frente, pasante, varias (frente_poligono.py)
     });
   }
   return m;

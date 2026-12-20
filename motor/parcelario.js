@@ -126,6 +126,9 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
             art: "Medicion de gabinete sobre el parcelario CUR (3_territorio/parcelas_cca.csv)" });
           t.supuesto(`El calculo usa el frente declarado (${fd} m). El medido sobre el parcelario es ${P.frente_geom_m} m. ${FG.naturaleza}.`);
         }
+      } else if (FG.forma_sin_medir?.[P.forma_frente]) {
+        // L7: en el poligono receptor, esquinas y pasantes no se miden porque el Codigo no dice que frente cuenta
+        t.faltante("Frente medido sobre el parcelario", `${FG.forma_sin_medir[P.forma_frente]}. ${FG.nota_forma_sin_medir}`, "CUR 10.1.4.1 y 10.1.4.2");
       } else {
         t.faltante("Frente medido sobre el parcelario", "No se pudo verificar el frente declarado: forma de parcela no medible con el metodo", null);
       }

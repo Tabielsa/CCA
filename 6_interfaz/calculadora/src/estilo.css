@@ -584,3 +584,5 @@ details.englobe[open] summary::before { content: "− "; }
 p.fuente-parcelario { display: block; }
 .leyenda-mapa .muestra.plano, .leyenda-mapa .muestra.plano-claro { box-shadow: inset 0 0 0 1px rgba(46, 62, 70, .25); }
 .rotulo-mapa.emisor { font-size: 9.5px; }
+.nota-frente { background: var(--terracota-claro); padding: 7px 9px; font-size: 11.5px; line-height: 1.45; color: var(--pizarra); margin: -4px 0 4px; }
+.sin-medir { font-size: 11.5px; color: var(--pizarra-2); background: var(--arena-2); padding: 7px 9px; margin-top: 8px; }
