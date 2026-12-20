@@ -503,3 +503,43 @@ export function partirAviso(texto) {
   if (j < 0) return { breve: t, resto: "" };
   return { breve: t.slice(0, j) + ".", resto: t.slice(j + 1) };
 }
+
+// ---------------- candidatas como franja y fichas (etapa 5.2, paso 5) ----------------
+// Las cifras salen de destinosPorEje en vivo; candidatas.json (exportar_candidatas.py) solo trae las formas.
+
+/** Nombre corto de un eje para la barra: sin "Av." ni "Entorno". */
+export const nombreCortoEje = (eje) => String(eje ?? "").replace(/^(Av\.|Entorno)\s+/, "");
+
+/** Barra por eje: un segmento por eje con su numero de candidatas. Los ejes sin candidatas van rayados
+ *  y con ancho fijo (Entorno Azopardo: sin frente medido). La suma de la barra es el total. */
+export function barraCandidatas(destinos) {
+  const segmentos = (destinos ?? []).map((d) => ({ eje: d.eje, corto: nombreCortoEje(d.eje), n: d.candidatas.length, rayado: d.candidatas.length === 0, tramo: d.tramo }));
+  return { total: segmentos.reduce((s, x) => s + x.n, 0), segmentos };
+}
+
+/** Eje que se abre primero: el de mas candidatas. */
+export const ejeInicial = (destinos) => [...(destinos ?? [])].sort((a, b) => b.candidatas.length - a.candidatas.length)[0]?.eje ?? null;
+
+/** Mensaje de un eje sin candidatas (en lugar de la fila de fichas), o null si tiene. */
+export function mensajeEje(d) {
+  if (!d || d.candidatas.length) return null;
+  if (d.cuenta.sin_medir === d.cuenta.total) return "Ninguna frentista tiene el frente medido, porque es un polígono y no un eje. Elegí una por SMP y cargá el frente a mano.";
+  return "Ninguna frentista tiene frente y altura disponible suficientes con su lote solo. Probá englobar linderas.";
+}
+
+/** Caja [x0, y0, x1, y1] de un trazo SVG de M/L/Z con coordenadas absolutas. */
+export function cajaTrazo(d) {
+  const n = String(d ?? "").match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+  let b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i + 1 < n.length; i += 2) b = [Math.min(b[0], n[i]), Math.min(b[1], n[i + 1]), Math.max(b[2], n[i]), Math.max(b[3], n[i + 1])];
+  return b;
+}
+
+/** viewBox cuadrado de la ficha: la parcela centrada con aire para ver sus linderas y el eje. */
+export function recorteFicha(d, aire = 1.6, minimo = 40) {
+  const [x0, y0, x1, y1] = cajaTrazo(d);
+  if (!Number.isFinite(x0)) return null;
+  const lado = Math.max(x1 - x0, y1 - y0, minimo / aire) * aire;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return [cx - lado / 2, cy - lado / 2, lado, lado].map((v) => Math.round(v * 10) / 10).join(" ");
+}

@@ -380,3 +380,35 @@ test("resultado: el aviso corto queda entero entre las dos partes", () => {
   assert.equal(breve.slice(0, -1) + " " + resto, t);
   assert.deepEqual(partirAviso("Una sola oración."), { breve: "Una sola oración.", resto: "" });
 });
+
+// ---------------- candidatas (etapa 5.2, paso 5) ----------------
+import { barraCandidatas, mensajeEje, recorteFicha, nombreCortoEje, ejeInicial } from "../../6_interfaz/calculadora/src/flujo.js";
+const GEO = JSON.parse(readFileSync(new URL("../../3_territorio/visor/candidatas.json", import.meta.url), "utf8"));
+const DEST = motor.destinosPorEje(M, { cca_m2: 2000 });
+
+test("candidatas: cada candidata de destinosPorEje tiene su forma en candidatas.json", () => {
+  let n = 0;
+  for (const d of DEST) for (const c of d.candidatas) {
+    n++;
+    assert.ok(GEO.ejes[d.eje]?.parcelas[c.smp], `${d.eje}: ${c.smp} sin forma`);
+    assert.ok(recorteFicha(GEO.ejes[d.eje].parcelas[c.smp]), c.smp);
+  }
+  assert.ok(n > 20);
+  for (const d of DEST) assert.equal(Object.keys(GEO.ejes[d.eje].parcelas).length, d.cuenta.total, `${d.eje}: frentistas`);
+});
+
+test("candidatas: la suma de la barra coincide con el total", () => {
+  const b = barraCandidatas(DEST);
+  assert.equal(b.total, DEST.reduce((s, d) => s + d.candidatas.length, 0));
+  assert.equal(b.segmentos.reduce((s, x) => s + x.n, 0), b.total);
+  assert.equal(b.segmentos.length, DEST.length);
+  assert.equal(nombreCortoEje("Av. Rivadavia 2"), "Rivadavia 2");
+  assert.equal(ejeInicial(DEST), "Av. Cabildo");
+});
+
+test("candidatas: un eje sin frente medido muestra el mensaje y no la fila", () => {
+  const az = DEST.find((d) => d.eje === "Entorno Azopardo");
+  assert.match(mensajeEje(az), /frente medido/);
+  assert.ok(barraCandidatas(DEST).segmentos.find((s) => s.eje === "Entorno Azopardo").rayado);
+  assert.equal(mensajeEje(DEST.find((d) => d.candidatas.length)), null);
+});

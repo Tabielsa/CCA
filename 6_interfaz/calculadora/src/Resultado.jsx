@@ -48,7 +48,7 @@ function Chequeo({ x, sinEstado = false }) {
 }
 
 /** Aviso corto: dos oraciones en el box y "Más" para el resto, en el mismo lugar. Nunca se saca. */
-function AvisoCorto({ texto }) {
+export function AvisoCorto({ texto }) {
   const [abierto, setAbierto] = useState(false);
   const { breve, resto } = partirAviso(texto);
   return (

@@ -207,7 +207,7 @@ export default function App() {
   // El pedido de datos abre en el primer capitulo en falta
   const enlacePedido = useMemo(() => (M ? armarEnlace({ smp: smpNorm, via, e, huella: M.version.params.sha256, capitulo: primerCapituloEnFalta(via, e, resultado) ?? capActual }) : ""), [M, smpNorm, via, e, resultado, capActual]);
   const destinos = useMemo(() => (M && via === "rec" && !smp ? destinosPorEje(M, { cca_m2: cifra.valor }) : null), [M, via, smp, cifra.valor]);
-  const elegirDestino = (s) => setEntradas((x) => ({ ...x, rec: { ...x.rec, parcela: { smp: s } } }));
+  const elegirDestino = (s) => { setEntradas((x) => ({ ...x, rec: { ...x.rec, parcela: { smp: s } } })); irCap("parcela"); };
 
   return (
     <div className="app">
