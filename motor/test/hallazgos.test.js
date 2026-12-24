@@ -56,3 +56,21 @@ test("2. sin plano límite de la UE es informativa, y sin caso habilitado no apa
   assert.equal(restr(evaluarReceptora(M, { ...e, contexto: undefined }), "altura_sobre_ue"), undefined);
   assert.equal(flujo.capituloDeRestriccion("rec", "altura_sobre_ue"), "frente");
 });
+
+// ---------------- 3. Proyectada y edificable (CUR 10.1.3.1; Res. 98/26 art. 1) ----------------
+const REGLA = { obra_nueva: true, agota_capacidad: true, registro_o_permiso: true, inicio_obra_aprobado_previo: false, fachada_activa_pb: true, zona_excluida: false, convenio_urbanistico: false };
+const sur = (edif, sup = {}) => calcularEmisorSur(M, { parcela: { smp: "016-003-020" }, superficie_edificable_m2: edif, superficies: { unidades_vivienda: 2600, comunes_vivienda: 100, ...sup }, declaraciones: REGLA });
+for (const [edif, estado, x] of [[500, "indeterminado", "indeterminado"], [2700, "admisible_preliminar", "cumple"], [undefined, "admisible_preliminar", undefined]]) {
+  test(`3. edificable ${edif ?? "sin cargar"}: ${estado}, 2.700 m²`, () => {
+    const r = sur(edif), p = restr(r, "proyectada_vs_edificable");
+    assert.equal(r.validacion.estado, estado);
+    assert.equal(r.resultado_m2, 2700);
+    assert.equal(p?.estado, x);
+    if (edif === 500) assert.match(p.detalle, /2\.700 m².*500 m².*Revisá las superficies/);
+  });
+}
+test("3. los balcones no cuentan y no hay tolerancia", () => {
+  assert.equal(restr(sur(2700, { balcones: 400 }), "proyectada_vs_edificable").estado, "cumple");
+  assert.equal(restr(sur(2699.99), "proyectada_vs_edificable").estado, "indeterminado");
+  assert.equal(flujo.capituloDeRestriccion("sur", "proyectada_vs_edificable"), "superficies");
+});

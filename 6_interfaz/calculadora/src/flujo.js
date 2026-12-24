@@ -381,7 +381,7 @@ export function capituloDeCampo(via, ruta) {
 
 const ANCLA_CAPITULO = { "campo-obra": "proyecto", "campo-tramite": "proyecto", "campo-fachada": "proyecto", "campo-superficies": "superficies", "campo-intervencion": "intervencion", "campo-linderos": "frente" };
 const RESTRICCION_CAPITULO = {
-  sur: { adps_parcelario: "parcela", borde_reconstruido: "parcela", localizacion: "localizacion", superficies_sin_bucket: "superficies", exclusiones: "raras", zona_vs_parcelario: "raras", convenio_urbanistico: "raras" },
+  sur: { adps_parcelario: "parcela", borde_reconstruido: "parcela", localizacion: "localizacion", superficies_sin_bucket: "superficies", proyectada_vs_edificable: "superficies", exclusiones: "raras", zona_vs_parcelario: "raras", convenio_urbanistico: "raras" },
   cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
     cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
   apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },

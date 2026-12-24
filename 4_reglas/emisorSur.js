@@ -1,5 +1,5 @@
 // Reglas del Proyecto Emisor ADP Sur: localizacion, exclusiones y admisibilidad.
-import { R, decl, pct } from "./comun.js";
+import { R, decl, pct, nf } from "./comun.js";
 import { reglaConvenio } from "./generales.js";
 import { ratio, ccaSurSinExcesoComunes } from "../5_calculo/emisores.js";
 
@@ -60,6 +60,13 @@ export function reglasEmisorSur(M, e, x, t) {
   };
   t.restriccion(evaluar("min_vivienda_60", x.viv, (v, u) => v >= u));
   t.restriccion(evaluar("max_otros_usos_40", x.otros, (v, u) => v <= u));
+
+  // La proyectada (sin balcones) sale de la edificable: no puede superarla. Se redondea solo el ruido de punto flotante.
+  if (e.superficie_edificable_m2 > 0) {
+    const ed = Number(e.superficie_edificable_m2), pr = Math.round(x.proyectada * 1e6) / 1e6;
+    t.restriccion({ id: "proyectada_vs_edificable", regla: "La superficie proyectada no supera la edificable de la parcela", estado: pr > ed ? R.INDETERMINADO : R.CUMPLE,
+      detalle: `Proyectada, sin balcones: ${nf(pr)} m². Edificable: ${nf(ed)} m²${pr > ed ? ". Revisá las superficies cargadas" : ""}`, art: "CUR 10.1.3.1; Res. 98/26 art. 1" });
+  }
 
   // Comunes: si exceden, el efecto depende de la interpretacion vigente.
   const com = evaluar("max_comunes_30", x.comunes, (v, u) => v <= u);
