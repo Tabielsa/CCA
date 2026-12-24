@@ -149,8 +149,8 @@ export function FormCatalogado({ M, op, e, set, sug = {}, cap }) {
       <Tri ancla="campo-intervencion" etiqueta="La intervención alcanza al bien en su totalidad" nota="Dec. 129/25 Anexo I art. 7" valor={e.intervencion_total} set={(v) => set({ ...e, intervencion_total: v })} />
       {e.nivel_proteccion === "Cautelar" && (
         <>
-          <Tri etiqueta="El Cautelar fue ampliado" nota="CUR 10.1.3.2" valor={e.cautelar_ampliado?.ampliado} set={(v) => set({ ...e, cautelar_ampliado: { ...e.cautelar_ampliado, ampliado: v } })} />
-          <Tri etiqueta="El proyecto demuele los volúmenes agregados" valor={e.cautelar_ampliado?.demuele_agregados} set={(v) => set({ ...e, cautelar_ampliado: { ...e.cautelar_ampliado, demuele_agregados: v } })} />
+          <Tri etiqueta="El Cautelar fue ampliado" nota="CUR 10.1.3.2" valor={e.cautelar_ampliado?.ampliado} set={(v) => set({ ...e, cautelar_ampliado: { ...e.cautelar_ampliado, ampliado: v, ...(v ? {} : { demuele_agregados: undefined }) } })} />
+          {e.cautelar_ampliado?.ampliado === true && <Tri etiqueta="El proyecto demuele los volúmenes agregados" nota="CUR 10.1.3.2, párrafo 7" valor={e.cautelar_ampliado?.demuele_agregados} set={(v) => set({ ...e, cautelar_ampliado: { ...e.cautelar_ampliado, demuele_agregados: v } })} />}
         </>
       )}
       <Texto etiqueta="Emision previa: fecha de AVO o permiso" nota="CUR 10.1.3.2, recupera a los 10 años" ph="AAAA-MM-DD" valor={e.emision_previa?.fecha_aviso_o_permiso}

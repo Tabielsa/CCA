@@ -25,8 +25,10 @@ export function reglasEmisorCatalogado(M, e, ctx, t) {
   const ca = reg("cautelar_ampliado");
   if (ctx.nivel === "Cautelar") {
     const a = e.cautelar_ampliado;
-    const estado = !a || a.ampliado === undefined ? R.INDETERMINADO : !a.ampliado || a.demuele_agregados ? R.CUMPLE : R.NO_CUMPLE;
-    t.restriccion({ id: "cautelar_ampliado", regla: ca.regla, estado, detalle: estado === R.INDETERMINADO ? "Sin declarar si fue ampliado" : null, art: ca._art });
+    const sinAmpliado = a?.ampliado === undefined || a.ampliado === null;
+    // ampliado: decide si se demuelen los agregados; sin esa respuesta no se presume el incumplimiento
+    const estado = sinAmpliado ? R.INDETERMINADO : !a.ampliado ? R.CUMPLE : decl(a.demuele_agregados);
+    t.restriccion({ id: "cautelar_ampliado", regla: ca.regla, estado, detalle: sinAmpliado ? "Falta declarar si fue ampliado" : estado === R.INDETERMINADO ? "Falta declarar si se demuelen los volúmenes agregados" : null, art: ca._art });
   } else {
     t.restriccion({ id: "cautelar_ampliado", regla: ca.regla, estado: R.NO_APLICA, art: ca._art });
   }

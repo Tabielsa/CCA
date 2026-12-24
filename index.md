@@ -208,6 +208,12 @@ Validadas por el responsable del proyecto. No cambian fórmulas, coeficientes, g
 - **Linderos de la receptora** (CUR 10.1.4.1): definen el caso y los declara el usuario; no se suponen. Sin `contexto`, la restricción `linderos` y `caso_admisible` quedan `indeterminado`, no hay plano límite y la cifra dice "Faltan los linderos". "Contexto no tipificado" queda para un contexto declarado que la norma no contempla. Son de cada parcela: cambiar el SMP (`conOtraParcela`) o el englobe (`conEnglobe`) los borra.
 - **Exclusiones del Emisor Sur** (CUR 10.1.3.1, párrafo 3): si el distrito del parcelario oficial indica una exclusión (AE 26, EE o UF) y el usuario declara que no aplica ninguna, la restricción `zona_vs_parcelario` deja el resultado `indeterminado` con los dos datos a la vista. Lo declarado no se borra, igual que en `poligono_vs_plano`. Sin declarar, se toma del parcelario y da no admisible. Vale también en borde dudoso, porque el distrito es dato oficial. Alcanza a 1.454 de las 10.756 parcelas en polígonos emisores.
 
+### Hallazgos de las pruebas del 24/12/2026
+
+Tests en `motor/test/hallazgos.test.js`.
+
+- **Cautelar ampliado** (CUR 10.1.3.2, párrafo 7): con ampliación declarada, decide si se demuelen los volúmenes agregados. Sin esa respuesta, `cautelar_ampliado` queda `indeterminado`; antes daba no admisible. El formulario pregunta por la demolición solo si la ampliación está en "Sí".
+
 ## Escenarios de usuario
 
 Prueba del 15/11/2026, antes del despliegue: `motor/validacion/escenarios_usuario.md`. Incluye seis perfiles, los entornos, lo corregido y las limitaciones L1 a L8, que quedan como propuestas a validar.
