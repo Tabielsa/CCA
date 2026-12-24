@@ -93,9 +93,15 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
       t.restriccion({ id: "adps_parcelario", regla: "La parcela esta dentro del ADPS", estado: P.adps ? R.CUMPLE : R.NO_CUMPLE, detalle: "Campo adps del parcelario CUR (BA Data)", art: "CUR 7.2.13.1" });
     }
     const d = (e.declaraciones ??= {});
-    if (d.zona_excluida === undefined && P.distrito) {
+    if (P.distrito) {
       const z = /^AE 26$/.test(P.distrito) ? "pasajes_ae26" : /^EE/.test(P.distrito) ? "equipamientos_especiales" : /^UF/.test(P.distrito) ? "urbanizaciones_futuras" : null;
-      if (z) tomar("zona_excluida", z, (v) => (d.zona_excluida = v), oficial(M));   // distrito del parcelario oficial
+      if (z && d.zona_excluida === undefined) tomar("zona_excluida", z, (v) => (d.zona_excluida = v), oficial(M));   // distrito del parcelario oficial
+      else if (z && d.zona_excluida === false) {
+        // lo declarado no se borra: la contradiccion con el distrito oficial deja el resultado indeterminado
+        const EX = M.p.emisor_sur.exclusiones;
+        t.restriccion({ id: "zona_vs_parcelario", regla: "Lo declarado sobre las exclusiones coincide con el distrito del parcelario oficial", estado: R.INDETERMINADO,
+          detalle: `Declarado: ninguna exclusión. Distrito del parcelario: ${P.distrito}, que corresponde a ${EX.lista.find((x) => x.id === z).texto}. Fuente: ${oficial(M)}`, art: EX._art });
+      }
     }
   } else if (regimen === "parcela_receptora") {
     if (permitirPertenencia) {

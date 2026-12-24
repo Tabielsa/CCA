@@ -72,3 +72,33 @@ test("un enlace viejo con contexto se abre igual", () => {
   const r = evaluarReceptora(M, { ...L.datos, parcela: { ...L.datos.parcela, smp: L.smp } });
   assert.equal(r.validacion.estado, "admisible_preliminar");
 });
+
+// ---------------- exclusiones del Sur ----------------
+const sur = (smp, zona, extra = {}) => calcularEmisorSur(M, { parcela: { smp }, superficies: { unidades_vivienda: 2100, comunes_vivienda: 500, amenities_y_otros: 400 },
+  declaraciones: { obra_nueva: true, agota_capacidad: true, registro_o_permiso: true, inicio_obra_aprobado_previo: false, fachada_activa_pb: true, convenio_urbanistico: false, zona_excluida: zona }, ...extra });
+
+for (const [smp, zona, estado, m2, contradice] of [
+  ["024-005-019", undefined, "no_admisible", null, false],
+  ["024-005-019", false, "indeterminado", 2760, true],
+  ["018-129-015c", false, "indeterminado", 2760, true],
+  ["016-003-020", false, "admisible_preliminar", 2760, false],
+]) test(`exclusiones del Sur: ${smp}, ${zona === false ? "ninguna de estas" : "sin declarar"}: ${estado}`, () => {
+  const r = sur(smp, zona);
+  assert.equal(r.validacion.estado, estado);
+  assert.equal(r.resultado_m2, m2);
+  const x = restr(r, "zona_vs_parcelario");
+  assert.equal(!!x, contradice);
+  if (!contradice) return;
+  assert.match(x.detalle, new RegExp(`Declarado: ninguna exclusión.*${M.parcela(smp).distrito}.*Parcelario CUR oficial`));
+  assert.deepEqual(r.validacion.motivo, ["zona_vs_parcelario"]);
+  const p = pestanasResultado(r).pestanas.find((q) => q.k === "indeterminado").puntos;
+  assert.deepEqual(p.map((q) => [q.id, q.cap, q.campo]), [["zona_vs_parcelario", "raras", undefined]]);
+});
+test("exclusiones del Sur: vale en borde dudoso y no pisa una exclusión declarada", () => {
+  // hoy ninguna parcela del indice reune las dos cosas: se simula el borde sobre una AE 26
+  const MB = { ...M, parcela: (s) => ({ ...M.parcela(s), bordes: ["poligonos_emisores_adps:Barracas"] }) };
+  const r = calcularEmisorSur(MB, { parcela: { smp: "024-005-019" }, superficies: { unidades_vivienda: 100 }, declaraciones: { zona_excluida: false } });
+  assert.equal(r.elegibilidad_territorial.estado, "indeterminada_por_borde");
+  assert.equal(restr(r, "zona_vs_parcelario").estado, "indeterminado");
+  assert.equal(restr(sur("024-005-019", "usab0"), "zona_vs_parcelario"), undefined);
+});

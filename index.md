@@ -206,6 +206,7 @@ Siete hallazgos de los ocho recorridos en producción. Las cifras y los estados 
 Validadas por el responsable del proyecto. No cambian fórmulas, coeficientes, geometría ni `params.json`. Tests en `motor/test/veredicto.test.js`.
 
 - **Linderos de la receptora** (CUR 10.1.4.1): definen el caso y los declara el usuario; no se suponen. Sin `contexto`, la restricción `linderos` y `caso_admisible` quedan `indeterminado`, no hay plano límite y la cifra dice "Faltan los linderos". "Contexto no tipificado" queda para un contexto declarado que la norma no contempla. Son de cada parcela: cambiar el SMP (`conOtraParcela`) o el englobe (`conEnglobe`) los borra.
+- **Exclusiones del Emisor Sur** (CUR 10.1.3.1, párrafo 3): si el distrito del parcelario oficial indica una exclusión (AE 26, EE o UF) y el usuario declara que no aplica ninguna, la restricción `zona_vs_parcelario` deja el resultado `indeterminado` con los dos datos a la vista. Lo declarado no se borra, igual que en `poligono_vs_plano`. Sin declarar, se toma del parcelario y da no admisible. Vale también en borde dudoso, porque el distrito es dato oficial. Alcanza a 1.454 de las 10.756 parcelas en polígonos emisores.
 
 ## Escenarios de usuario
 
