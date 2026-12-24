@@ -30,7 +30,7 @@ export default function Volumen3D({ feature, r, M, ejes }) {
       v.capas.forEach((c) => map.addLayer(c));
     });
     return () => map.remove();
-  }, [Array.isArray(feature) ? feature.map((f) => f.properties.smp).join("+") : feature?.properties?.smp]);
+  }, [Array.isArray(feature) ? feature.map((f) => f.properties.smp).join("+") : feature?.properties?.smp, !!v]);   // el mapa se crea recien cuando hay caso (los linderos se declaran despues)
 
   useEffect(() => {
     const map = mapa.current;
