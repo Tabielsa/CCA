@@ -5,7 +5,7 @@ import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos } from "./flujo.js";
+import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -132,6 +132,8 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
   const { fallan, pasan, otras } = partirChequeos(r);
   const pt = pestanasResultado(r);
   const hab = esRec ? r.envolvente.casos.filter((c) => c.habilitado) : [];
+  const sinEnvolvente = r.restricciones.some((x) => x.id === "altura_sobre_ue" && x.estado === "no_cumple");
+  const ueDistinta = r.restricciones.find((x) => x.id === "ue_vs_parcelario");
   // Mientras falten declaraciones del usuario, el veredicto las pide primero. El estado del motor no cambia.
   const nPreg = r.validacion.estado === "indeterminado" ? preguntasMinimas(r).preguntas.length : 0;
   const cumplen = pasan.filter((x) => x.estado === "cumple");
@@ -151,7 +153,8 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
         {esRec ? (
           <>
             <div className="cifra">{hab.length ? <>{fmt(hab[0].plano_limite_efectivo_m, 1)}<em>m</em></> : <span className="sin">{rotuloSinCaso(r)}</span>}</div>
-            <p className="rotulo">{hab.length ? `Plano límite, caso ${hab.map((c) => c.caso).join(" o ")}` : "Envolvente receptora"}</p>
+            <p className="rotulo">{hab.length ? `Plano límite, caso ${hab.map((c) => c.caso).join(" o ")}${sinEnvolvente ? ", sin envolvente para CCA" : ""}` : "Envolvente receptora"}</p>
+            {ueDistinta && <p className="leyenda">{ueDistinta.detalle}.</p>}
           </>
         ) : (
           <>
@@ -201,7 +204,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
                 </div>
               ))}
               {hab.filter((c) => c.altura_sobre_ue_m !== null).map((c) => (
-                <div key={"h" + c.caso} className="linea final"><span>Altura sobre el plano límite de la UE, caso {c.caso}</span><b>{fmt(c.altura_sobre_ue_m, 1)} m</b></div>
+                <div key={"h" + c.caso} className="linea final"><span>Altura sobre el plano límite de la UE, caso {c.caso}</span><b>{textoAlturaUE(c)}</b></div>
               ))}
             </div>
           ) : r.operaciones.length > 0 && (

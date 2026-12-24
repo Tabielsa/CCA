@@ -43,6 +43,18 @@ export function reglasReceptora(M, e, ctx, t) {
   t.restriccion({ id: "caso_admisible", regla: "Frente y contexto encuadran en un caso con plano límite en el eje", estado, detalle, art: Rc.plano_limite_m._art });
   if (hab.length > 1) t.supuesto("Más de un caso posible: el motor no elige; la tipología la aprueba la Factibilidad.");
 
+  // Altura sobre la UE: con cero o menos no queda envolvente para CCA (mismo criterio que conciliarEjes)
+  if (hab.length) {
+    const ue = Number(e.plano_limite_ue_m);
+    const alto = Math.max(...hab.map((h) => h.altura_sobre_ue_m ?? -Infinity));
+    const pl = Math.max(...hab.map((h) => h.plano_limite_efectivo_m));
+    t.restriccion({ id: "altura_sobre_ue", regla: "El plano límite del caso supera el de la Unidad de Edificabilidad: queda envolvente para CCA",
+      estado: !(ue > 0) ? R.INFORMATIVA : alto > 0 ? R.CUMPLE : R.NO_CUMPLE,
+      detalle: !(ue > 0) ? "Falta el plano límite de la UE: no se sabe cuánta envolvente queda"
+        : alto > 0 ? `Plano límite del caso: ${nf(pl)} m. Plano límite de la UE: ${nf(ue)} m. Quedan ${nf(alto)} m`
+        : `El plano límite de la UE (${nf(ue)} m) ya alcanza el del caso (${nf(pl)} m): no queda envolvente para CCA`, art: G.sobre_plano_limite._art });
+  }
+
   // Caso B: tope por el consolidado mas alto de la manzana
   if (hab.some((h) => h.caso === "B")) {
     t.restriccion({ id: "tope_manzana_B", regla: Rc.casos.B.tope_manzana, estado: e.plano_limite_consolidado_mas_alto_m > 0 ? R.APLICADA : R.INDETERMINADO,

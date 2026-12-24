@@ -40,7 +40,7 @@ export default function Volumen3D({ feature, r, M, ejes }) {
   }, [JSON.stringify(v?.geojson)]);
 
   if (!feature) return <p className="ayuda">La parcela no está entre las receptoras candidatas del Plano 10.1 reconstruido: no hay volumen para mostrar.</p>;
-  if (!v) return <p className="ayuda">Sin caso habilitado: no hay envolvente para mostrar.</p>;
+  if (!v) return <p className="ayuda">{r.envolvente.casos.some((c) => c.habilitado) ? "El plano límite de la UE ya alcanza el del caso: no queda envolvente para CCA y no hay volumen para mostrar." : "Sin caso habilitado: no hay envolvente para mostrar."}</p>;
   return (
     <div className="volumen">
       {mapaCaido && <p className="mapa-caido">El mapa base no responde: el volumen se dibuja sin el contexto de edificación. El cálculo no depende del mapa.</p>}

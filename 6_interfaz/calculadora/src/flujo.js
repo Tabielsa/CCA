@@ -199,6 +199,13 @@ export function rotuloSinCaso(r) {
   return estadoDe(r, "caso_admisible") === "indeterminado" ? "Caso a definir" : "Sin caso";
 }
 
+/** Altura sobre la UE para mostrar: nunca negativa. */
+export function textoAlturaUE(caso) {
+  const h = caso?.altura_sobre_ue_m;
+  if (h === null || h === undefined) return null;
+  return h > 0 ? `${h.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m` : "No queda envolvente";
+}
+
 /** Linea del desglose cuando no hay casos: "ninguno admite" solo si el frente y los linderos estan. */
 export function lineaSinCasos(r) {
   const falta = rotuloSinCaso(r);
@@ -378,7 +385,7 @@ const RESTRICCION_CAPITULO = {
   cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
     cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
   apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },
-  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", linderos: "frente", caso_admisible: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", sobre_plano_limite: "frente",
+  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", linderos: "frente", caso_admisible: "frente", altura_sobre_ue: "frente", ue_vs_parcelario: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", sobre_plano_limite: "frente",
     englobamiento_parcelas: "parcela", englobamiento_contiguo: "parcela", englobamiento_eje: "parcela", linderos_catalogados: "volumetria",
     excl_catalogado: "exclusiones", excl_aloja_emisor: "exclusiones", excl_doble_condicion: "exclusiones", excl_convenio_urbanistico: "exclusiones" },
 };

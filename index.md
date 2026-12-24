@@ -213,6 +213,7 @@ Validadas por el responsable del proyecto. No cambian fórmulas, coeficientes, g
 Tests en `motor/test/hallazgos.test.js`.
 
 - **Cautelar ampliado** (CUR 10.1.3.2, párrafo 7): con ampliación declarada, decide si se demuelen los volúmenes agregados. Sin esa respuesta, `cautelar_ampliado` queda `indeterminado`; antes daba no admisible. El formulario pregunta por la demolición solo si la ampliación está en "Sí".
+- **Altura sobre la UE** (CUR 10.1.4): con un caso habilitado, `altura_sobre_ue` da `no_cumple` si el plano límite de la UE alcanza o supera el del caso, porque no queda envolvente para CCA (el criterio de `conciliarEjes`). En el caso B se usa el plano límite ya topeado por la manzana. Si falta el plano límite de la UE, es informativa. Si el declarado difiere del parcelario, `ue_vs_parcelario` informa los dos valores sin cambiar el veredicto. La pantalla no muestra alturas negativas ni dibuja volumen cuando no queda envolvente.
 
 ## Escenarios de usuario
 

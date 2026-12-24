@@ -141,6 +141,10 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
     }
     // datos del parcelario oficial (no dependen de la reconstruccion)
     if (e.plano_limite_ue_m === undefined && P.plano_l_ue > 0) tomar("plano_limite_ue_m", P.plano_l_ue, (v) => (e.plano_limite_ue_m = v), oficial(M));
+    else if (P.plano_l_ue > 0 && Number(e.plano_limite_ue_m) !== P.plano_l_ue) {
+      t.restriccion({ id: "ue_vs_parcelario", regla: "El plano límite de la UE declarado coincide con el del parcelario oficial", estado: R.INFORMATIVA,
+        detalle: `Plano límite de la UE declarado: ${nf(e.plano_limite_ue_m)} m. El parcelario dice ${nf(P.plano_l_ue)} m. El cálculo usa el declarado`, art: oficial(M) });
+    }
     const ex = (e.exclusiones ??= {});
     if (ex.tiene_catalogado === undefined && P.catalogado !== null) {
       tomar("catalogado", P.catalogado > 0, (v) => (ex.tiene_catalogado = v), INDICIO);

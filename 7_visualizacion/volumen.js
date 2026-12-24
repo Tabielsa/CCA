@@ -23,6 +23,7 @@ export function volumenReceptora(feature, r, o = {}) {
   const lotes = (Array.isArray(feature) ? feature : [feature]).filter(Boolean);
   const hab = (r?.envolvente?.casos ?? []).filter((c) => c.habilitado);
   if (!lotes.length || !hab.length) return null;
+  if (hab[0].altura_sobre_ue_m !== null && hab[0].altura_sobre_ue_m <= 0) return null;   // no queda envolvente para CCA
   const e = r.entradas ?? {};
   const caso = hab[0].caso;
   const tope = hab[0].plano_limite_efectivo_m;
