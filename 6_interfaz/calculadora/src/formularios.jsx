@@ -1,6 +1,6 @@
 import { useState } from "react";
 // Formularios por regimen. Cada uno arma la entrada del motor; ninguno calcula.
-import { Num, Texto, Sel, Tri, Campo, Fuente } from "./campos.jsx";
+import { Num, Texto, Fecha, Sel, Tri, Campo, Fuente } from "./campos.jsx";
 import { unidadEdificabilidad, notaFrente, nombreVisible, conEnglobe } from "./flujo.js";
 
 const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
@@ -153,7 +153,7 @@ export function FormCatalogado({ M, op, e, set, sug = {}, cap }) {
           {e.cautelar_ampliado?.ampliado === true && <Tri etiqueta="El proyecto demuele los volúmenes agregados" nota="CUR 10.1.3.2, párrafo 7" valor={e.cautelar_ampliado?.demuele_agregados} set={(v) => set({ ...e, cautelar_ampliado: { ...e.cautelar_ampliado, demuele_agregados: v } })} />}
         </>
       )}
-      <Texto etiqueta="Emision previa: fecha de AVO o permiso" nota="CUR 10.1.3.2, recupera a los 10 años" ph="AAAA-MM-DD" valor={e.emision_previa?.fecha_aviso_o_permiso}
+      <Fecha etiqueta="Emisión previa: fecha de AVO o permiso" nota="CUR 10.1.3.2, recupera a los 10 años" valor={e.emision_previa?.fecha_aviso_o_permiso}
         set={(v) => set({ ...e, emision_previa: v ? { fecha_aviso_o_permiso: v } : undefined })} />
       </>}
       {ver("raras") && <Raras nota="CUR 10.1" items={[{ id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: e.convenio_urbanistico }]}

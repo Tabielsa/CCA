@@ -6,6 +6,7 @@
 // o elegir otro valor lo reemplaza. Nunca es un valor fijo.
 
 import { nombreVisible } from "./flujo.js";
+import { esFecha } from "@proyecto/motor/index.js";
 const ETIQ_TIPO = { oficial: "Dato oficial", estimado: "Estimación", indicio: "Indicio", calculo: "Cálculo anterior", medido: "Medición" };
 
 function Procedencia({ sug, usar }) {
@@ -48,6 +49,17 @@ export function Texto({ etiqueta, nota, valor, set, ph }) {
   return (
     <Campo etiqueta={etiqueta} nota={nota}>
       <input type="text" value={valor ?? ""} placeholder={ph} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)} />
+    </Campo>
+  );
+}
+
+/** Fecha: el navegador entrega AAAA-MM-DD. Si llega otra cosa (un enlace viejo), se avisa y se puede borrar. */
+export function Fecha({ etiqueta, nota, valor, set }) {
+  const ok = valor === undefined || esFecha(valor);
+  return (
+    <Campo etiqueta={etiqueta} nota={nota}>
+      <input type="date" aria-label={etiqueta} value={ok && valor ? valor.slice(0, 10) : ""} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)} />
+      {!ok && <span className="fecha-invalida">«{String(valor)}» no es una fecha válida. <button type="button" onClick={() => set(undefined)}>Borrar</button></span>}
     </Campo>
   );
 }

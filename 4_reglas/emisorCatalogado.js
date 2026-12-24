@@ -1,7 +1,7 @@
 // Reglas del Proyecto Emisor Catalogado.
 import { R, decl } from "./comun.js";
 import { reglaConvenio } from "./generales.js";
-import { anio } from "../5_calculo/fechas.js";
+import { anio, esFecha } from "../5_calculo/fechas.js";
 
 export function reglasEmisorCatalogado(M, e, ctx, t) {
   const C = M.p.emisor_catalogado;
@@ -35,7 +35,9 @@ export function reglasEmisorCatalogado(M, e, ctx, t) {
 
   const rc = reg("recupera_condicion");
   const prev = e.emision_previa?.fecha_aviso_o_permiso;
-  if (prev) {
+  if (prev && !esFecha(prev)) {
+    t.restriccion({ id: "recupera_condicion", regla: rc.regla, estado: R.INDETERMINADO, detalle: `«${prev}» no es una fecha válida: cargá la fecha del Aviso de Obra o del permiso`, art: rc._art });
+  } else if (prev) {
     const habil = `${anio(prev) + rc.anios}${prev.slice(4, 10)}`;
     const hoy = t.fecha.toISOString().slice(0, 10);
     t.intermedio("recupera_condicion_desde", habil);

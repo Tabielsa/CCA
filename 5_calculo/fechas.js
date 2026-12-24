@@ -13,6 +13,13 @@ export function sumarMeses(fechaISO, meses) {
 }
 
 export const diasEntre = (a, b) => Math.round((aFecha(b) - aFecha(a)) / 86400000);
+/** true si es una fecha real en formato AAAA-MM-DD (con hora o sin ella). 2010-02-30 o 10/05/2010 no lo son. */
+export function esFecha(x) {
+  if (typeof x !== "string" || !/^[12]\d{3}-\d{2}-\d{2}(T.*)?$/.test(x)) return false;
+  const d = new Date(x.slice(0, 10) + "T00:00:00Z");
+  return !Number.isNaN(d.getTime()) && iso(d) === x.slice(0, 10);
+}
+
 export const anio = (fechaISO) => aFecha(fechaISO).getUTCFullYear();
 
 export function vencimiento(id, descripcion, desde, meses) {

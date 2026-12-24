@@ -74,3 +74,13 @@ test("3. los balcones no cuentan y no hay tolerancia", () => {
   assert.equal(restr(sur(2699.99), "proyectada_vs_edificable").estado, "indeterminado");
   assert.equal(flujo.capituloDeRestriccion("sur", "proyectada_vs_edificable"), "superficies");
 });
+
+// ---------------- 4. Fecha de emisión previa (CUR 10.1.3.2, párrafo 4) ----------------
+for (const [f, estado] of [["2010-05-10", "cumple"], ["2020-01-01", "no_cumple"], ["10/05/2010", "indeterminado"], ["2010-02-30", "indeterminado"], ["2010", "indeterminado"], [20100510, "indeterminado"], ["", "no_aplica"], [undefined, "no_aplica"]]) {
+  test(`4. emisión previa ${JSON.stringify(f)}: ${estado}`, () => {
+    const r = calcularEmisorCatalogado(M, cat({ nivel_proteccion: "Integral", emision_previa: { fecha_aviso_o_permiso: f } }), { fecha: "2026-12-24T12:00:00Z" });
+    assert.equal(restr(r, "recupera_condicion").estado, estado);
+    assert.ok(!JSON.stringify(r).includes("NaN"));
+    if (estado === "indeterminado") assert.match(restr(r, "recupera_condicion").detalle, /cargá la fecha/);
+  });
+}

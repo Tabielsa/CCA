@@ -17,7 +17,7 @@ export { R as ESTADOS } from "../4_reglas/comun.js";
 export { evaluarCertificado } from "../8_registro/certificado.js";
 export { conciliar, conciliarEjes, destinosPorEje, ADVERTENCIA_CONCILIACION } from "../8_registro/conciliacion.js";
 export { valuar } from "../8_registro/valuacion.js";
-export { sumarMeses } from "../5_calculo/fechas.js";
+export { sumarMeses, esFecha } from "../5_calculo/fechas.js";
 
 // ------------------------------------------------------------------ Emisor ADP Sur
 export function calcularEmisorSur(M, e, opts = {}) {
