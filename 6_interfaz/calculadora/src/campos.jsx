@@ -5,6 +5,7 @@
 // procedencia al lado. Es editable: "Usar" lo confirma como dato del usuario; escribir
 // o elegir otro valor lo reemplaza. Nunca es un valor fijo.
 
+import { useEffect, useState } from "react";
 import { nombreVisible } from "./flujo.js";
 import { esFecha } from "@proyecto/motor/index.js";
 const ETIQ_TIPO = { oficial: "Dato oficial", estimado: "Estimación", indicio: "Indicio", calculo: "Cálculo anterior", medido: "Medición" };
@@ -56,12 +57,17 @@ export function Texto({ etiqueta, nota, valor, set, ph }) {
   );
 }
 
-/** Fecha: el navegador entrega AAAA-MM-DD. Si llega otra cosa (un enlace viejo), se avisa y se puede borrar. */
+/** Fecha: el navegador entrega AAAA-MM-DD, y mientras se tipea el año entrega 0002, 0020 y 0201. Eso queda en el campo
+ *  y no pasa al calculo hasta ser una fecha. Si por enlace llega otra cosa, se avisa y se puede borrar. */
 export function Fecha({ etiqueta, nota, valor, set }) {
   const ok = valor === undefined || esFecha(valor);
+  const cargada = ok && valor ? valor.slice(0, 10) : "";
+  const [texto, setTexto] = useState(cargada);
+  useEffect(() => setTexto(cargada), [cargada]);
+  const escribir = (v) => { setTexto(v); if (v === "") set(undefined); else if (esFecha(v)) set(v); };
   return (
     <Campo etiqueta={etiqueta} nota={nota}>
-      <input type="date" aria-label={etiqueta} value={ok && valor ? valor.slice(0, 10) : ""} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)} />
+      <input type="date" aria-label={etiqueta} value={texto} onChange={(e) => escribir(e.target.value)} onBlur={() => setTexto(cargada)} />
       {!ok && <span className="fecha-invalida">«{String(valor)}» no es una fecha válida. <button type="button" onClick={() => set(undefined)}>Borrar</button></span>}
     </Campo>
   );
