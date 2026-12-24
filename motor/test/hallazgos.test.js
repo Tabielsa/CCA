@@ -148,3 +148,23 @@ test("7. las tildes se ponen al mostrar y los valores no cambian", () => {
   for (const f of [calcularEmisorSur, calcularEmisorCatalogado, calcularEmisorApev, evaluarReceptora])
     assert.doesNotMatch(JSON.stringify(f(M, { parcela: { smp: "999-999-999" } }).restricciones), /no se declaro|no esta |ubicacion|proteccion"/);
 });
+
+// ---------------- textos del resultado (pruebas de interfaz, 24/12/2026) ----------------
+test("textos: porcentajes que cambian segun la base son condiciones por definir, no sin declarar", () => {
+  const pct = (superficies, ed) => flujo.pestanasResultado(calcularEmisorSur(M, { parcela: { smp: "016-003-020" }, superficies, superficie_edificable_m2: ed }))
+    .pestanas.find((p) => p.k === "indeterminado").puntos.find((x) => x.campo === "campo-superficies");
+  assert.match(pct({}).detalle, /^3 condiciones sin declarar$/);
+  const con = pct({ unidades_vivienda: 600, comunes_vivienda: 350, amenities_y_otros: 100 }, 3000);
+  assert.ok(con.ids.length > 1, con.detalle);
+  assert.match(con.detalle, /por definir$/);
+});
+test("textos: lo que se pide se cuenta una vez y el encabezado coincide con la lista", () => {
+  const r = calcularEmisorCatalogado(M, { parcela: { smp: "002-012-025" } });
+  const puntos = flujo.pestanasResultado(r).pestanas.find((p) => p.k === "indeterminado").puntos;
+  assert.equal(puntos.length, 5);
+  assert.equal(flujo.lineasPedido(r).length, puntos.length);
+  const rec = evaluarReceptora(M, { parcela: { smp: "060-088-002c", frente_m: 27.63 } });
+  assert.deepEqual(flujo.porDefinir(rec).map((x) => x.id).includes("caso_admisible"), false);
+  const sinFrente = evaluarReceptora(M, { parcela: { smp: "060-088-002c" } });
+  assert.ok(flujo.porDefinir(sinFrente).some((x) => x.id === "caso_admisible"));
+});

@@ -5,7 +5,7 @@ import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { nombreVisible, textoRespuestas, lineasPedido, partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
+import { nombreVisible, textoRespuestas, lineasPedido, partirChequeos, lineaProcedencia, textoResultado, agrupar, porDefinir, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -81,11 +81,11 @@ function Pestanas({ pt }) {
 }
 
 /** El enlace como funcion: pasar el calculo o pedir lo que falta a quien tiene el dato. */
-function Pasar({ r, vt, enlace, enlacePedido, fallan, onReceptora }) {
+function Pasar({ r, vt, enlace, enlacePedido, onReceptora }) {
   const [hecho, setHecho] = useState(null);
   if (!enlace) return null;
   const url = urlCompleta(enlace);
-  const faltan = agrupar(fallan.filter((x) => x.estado === "indeterminado"));
+  const faltan = agrupar(porDefinir(r));
   const enviar = async (texto, clave, u = url) => {
     const completo = `${texto}\n${u}`;
     try {
@@ -129,13 +129,14 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
 
   const [vt, vc] = VAL[r.validacion.estado];
   const esRec = r.regimen === "parcela_receptora";
-  const { fallan, pasan, otras } = partirChequeos(r);
+  const { pasan, otras } = partirChequeos(r);
   const pt = pestanasResultado(r);
   const hab = esRec ? r.envolvente.casos.filter((c) => c.habilitado) : [];
   const sinEnvolvente = r.restricciones.some((x) => x.id === "altura_sobre_ue" && x.estado === "no_cumple");
   const ueDistinta = r.restricciones.find((x) => x.id === "ue_vs_parcelario");
   // Mientras falten declaraciones del usuario, el veredicto las pide primero. El estado del motor no cambia.
-  const nPreg = r.validacion.estado === "indeterminado" ? preguntasMinimas(r).preguntas.length : 0;
+  // El numero es el de todo lo que se pide abajo, en "Falta definir".
+  const nPreg = r.validacion.estado === "indeterminado" && preguntasMinimas(r).preguntas.length ? pt.pestanas.find((p) => p.k === "indeterminado").puntos.length : 0;
   const cumplen = pasan.filter((x) => x.estado === "cumple");
   const descargar = () => {
     const a = document.createElement("a");
@@ -171,7 +172,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
         <AvisoCorto texto={r.validacion.aviso?.corto ?? r.validacion.alcance} />
       </div>
 
-      <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} fallan={fallan} onReceptora={onReceptora} />
+      <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} onReceptora={onReceptora} />
       <Pestanas key={r.regimen} pt={pt} />
 
       {/* ---------- lo que pasa: resumido ---------- */}

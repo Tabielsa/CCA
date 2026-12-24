@@ -251,6 +251,8 @@ export const GRUPOS = [
   { t: "Superficies: 60 % vivienda, hasta 30 % comunes y 40 % otros usos", ids: ["min_vivienda_60", "max_comunes_30", "max_otros_usos_40"] },
   { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
 ];
+/** La condicion tiene datos cargados y queda abierta por otra razon (los porcentajes cambian segun la base, por ejemplo). */
+const conDatos = (x) => / %|no son válidas/.test(x.detalle ?? "");
 export function agrupar(lista) {
   const out = [], usados = new Set();
   for (const x of lista) {
@@ -259,7 +261,7 @@ export function agrupar(lista) {
     const miembros = g ? lista.filter((y) => g.ids.includes(y.id)) : [];
     if (g && miembros.length > 1) {
       miembros.forEach((y) => usados.add(y));
-      out.push({ id: g.t, ids: miembros.map((y) => y.id), estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones sin declarar`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
+      out.push({ id: g.t, ids: miembros.map((y) => y.id), estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones ${miembros.some(conDatos) ? "por definir" : "sin declarar"}`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
     } else { usados.add(x); out.push(x); }
   }
   return out;
@@ -289,12 +291,20 @@ export function preguntasMinimas(r) {
   return { minimas, preguntas, otras: ind.filter((x) => !PREGUNTA_MINIMA[x.id]) };
 }
 
+/** Lo que queda por definir, sin repetir: si faltan los linderos, el caso se define con esa misma respuesta. */
+export function porDefinir(r) {
+  const ind = (r?.restricciones ?? []).filter((x) => x.estado === "indeterminado");
+  const caso = ind.find((x) => x.id === "caso_admisible" && /^Faltan los linderos/.test(x.detalle ?? ""));
+  if (!caso || !ind.some((x) => x.id === "linderos")) return ind;
+  return ind.filter((x) => x !== caso).map((x) => (x.id === "linderos" ? { ...x, _art: `${x._art}, ${caso._art}` } : x));
+}
+
 /** Veredicto mientras faltan respuestas del usuario. */
 export const textoRespuestas = (n) => (n === 1 ? "Falta 1 respuesta" : `Faltan ${n} respuestas`);
 
 /** Renglones de "Pedir los datos que faltan": cada pendiente con su detalle cuando dice que dato es. */
 export function lineasPedido(r) {
-  return agrupar((r?.restricciones ?? []).filter((x) => x.estado === "indeterminado"))
+  return agrupar(porDefinir(r))
     .map((x) => (x.detalle && !x.ids && x.detalle !== "Sin declarar" ? `${x.regla}: ${x.detalle}` : x.regla))
     .map(nombreVisible);
 }
@@ -553,7 +563,7 @@ const PESTANAS = [["no_cumple", "No cumple"], ["indeterminado", "Falta definir"]
 export function pestanasResultado(r) {
   const via = viaDeRegimen(r?.regimen);
   const x = r?.restricciones ?? [];
-  const pm = preguntasMinimas(r);
+  const pm = preguntasMinimas({ restricciones: porDefinir(r) });
   const conCap = (p) => ({ ...p, cap: capituloDeRestriccion(via, (p.ids ?? [p.id])[0]) });
   const pestanas = PESTANAS.map(([k, t]) => {
     const puntos = k === "indeterminado"
