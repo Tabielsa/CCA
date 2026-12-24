@@ -147,6 +147,7 @@ test("inicio: cada puerta lleva a la vista, el lado y el regimen correctos", () 
   assert.equal(destinoDePuerta("genero", "rec"), null);
   assert.equal(destinoDePuerta("genero"), null);
   assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
+  assert.deepEqual(destinoDePuerta("recibir", "busco"), { vista: "candidatas", lado: "receptor", regimen: "rec" });
   assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null, foco: null });
   assert.equal(destinoDePuerta("consulta", "  25-2-10 ").foco, "25-2-10");
   assert.equal(destinoDePuerta("consulta", "   ").foco, null);
@@ -382,7 +383,7 @@ test("resultado: el aviso corto queda entero entre las dos partes", () => {
 });
 
 // ---------------- candidatas (etapa 5.2, paso 5) ----------------
-import { barraCandidatas, mensajeEje, notaSinMedir, notaFrente, sugerenciaFrente, recorteFicha, nombreCortoEje, ejeInicial } from "../../6_interfaz/calculadora/src/flujo.js";
+import { barraCandidatas, mensajeEje, notaSinMedir, notaFrente, sugerenciaFrente, recorteFicha, nombreCortoEje, ejeInicial, alzados } from "../../6_interfaz/calculadora/src/flujo.js";
 const GEO = JSON.parse(readFileSync(new URL("../../3_territorio/visor/candidatas.json", import.meta.url), "utf8"));
 const DEST = motor.destinosPorEje(M, { cca_m2: 2000 });
 
@@ -399,11 +400,30 @@ test("candidatas: cada candidata de destinosPorEje tiene su forma en candidatas.
 
 test("candidatas: la suma de la barra coincide con el total", () => {
   const b = barraCandidatas(DEST);
-  assert.equal(b.total, DEST.reduce((s, d) => s + d.candidatas.length, 0));
-  assert.equal(b.segmentos.reduce((s, x) => s + x.n, 0), b.total);
+  // el total cuenta parcelas distintas; las que estan en dos tramos figuran en los dos ejes
+  const todas = DEST.flatMap((d) => d.candidatas.map((c) => c.smp));
+  assert.equal(b.total, new Set(todas).size);
+  assert.equal(b.segmentos.reduce((s, x) => s + x.n, 0), todas.length);
+  assert.equal(b.total + b.repetidas.length, todas.length);
+  assert.deepEqual([b.total, [...b.repetidas].sort().join()], [44, "033-066B-012b,060-054-003m,095-034-022e"]);
   assert.equal(b.segmentos.length, DEST.length);
   assert.equal(nombreCortoEje("Av. Rivadavia 2"), "Rivadavia 2");
   assert.equal(ejeInicial(DEST), "Av. Cabildo");
+});
+
+test("candidatas: los alzados de un eje van a la misma escala y entran en el ancho", () => {
+  for (const d of DEST.filter((x) => x.candidatas.length)) {
+    const A = alzados(d, GEO.ejes[d.eje]);
+    assert.equal(A.lista.length, d.candidatas.length);
+    assert.ok(Math.abs(A.lista.reduce((s, x) => s + x.celda, 0) - 100) < 1e-6, d.eje);
+    for (const { c, ancho, ue, suma, x } of A.lista) {
+      assert.ok(Math.abs(ancho / A.k - c.frente_geom_m) < 1e-6);
+      assert.ok(x >= 0 && x <= 100, c.smp);
+      if (c.altura_sobre_ue_m === null) assert.equal(ue, null);          // sin dato: contorno, no una altura inventada
+      else assert.ok(Math.abs((ue + suma) / A.k - c.plano_limite_m) < 0.06, c.smp);
+    }
+  }
+  assert.equal(alzados({ candidatas: [] }, {}), null);
 });
 
 test("candidatas: un eje sin frente medido muestra el mensaje y no la fila", () => {

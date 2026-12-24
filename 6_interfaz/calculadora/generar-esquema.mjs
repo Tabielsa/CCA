@@ -56,16 +56,17 @@ for (const [k, c] of celdas) { const [x, y] = k.split(" "); paths[c] += `M${x} $
 const plano = JSON.parse(leer("3_territorio/visor/plano_10_1.geojson"));
 const r1 = (v) => Math.round(v * 10) / 10;
 const linea = (cs, cerrar) => "M" + cs.map(([lo, la]) => `${r1(px(lo))} ${r1(py(la))}`).join(" L") + (cerrar ? "Z" : "");
-const ejes = [], labels = {};
+const ejes = [], porEje = {}, labels = {};
 const centro = (cs) => { const m = cs[Math.floor(cs.length / 2)]; return [r1(px(m[0])), r1(py(m[1]))]; };
 for (const f of plano.features) {
   const { capa, id } = f.properties, g = f.geometry;
   if (capa === "eje_receptor") {
     const partes = g.type === "LineString" ? [g.coordinates] : g.coordinates;
-    partes.forEach((cs) => ejes.push(linea(cs)));
+    partes.forEach((cs) => { ejes.push(linea(cs)); porEje[id] = (porEje[id] ?? "") + linea(cs); });
     labels[id] ??= centro(partes[0]);
   } else if (capa === "poligonos_receptores") {
     ejes.push(linea(g.coordinates[0], true));
+    porEje[id] = linea(g.coordinates[0], true);
     labels[id] = centro(g.coordinates[0]);
   } else if (capa === "poligonos_emisores_adps") {
     const cs = g.coordinates[0];
@@ -73,7 +74,7 @@ for (const f of plano.features) {
   }
 }
 
-const salida = { W, H, cell: CELDA, paths, ejes, labels };
+const salida = { W, H, cell: CELDA, paths, ejes, porEje, labels };
 writeFileSync(new URL("./src/esquema.gen.json", import.meta.url), JSON.stringify(salida));
 const cuenta = Object.fromEntries(PRIORIDAD.map((c) => [c, [...celdas.values()].filter((x) => x === c).length]));
 console.log(`esquema del inicio: ${W}x${H} celdas de ${CELDA} m`, cuenta);

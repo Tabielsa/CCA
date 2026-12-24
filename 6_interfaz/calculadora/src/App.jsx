@@ -9,7 +9,7 @@ import { Isotipo, Icono } from "./marca.jsx";
 import { conOtraParcela, cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES, capituloInicial, capituloDeAncla, primerCapituloEnFalta, capitulos } from "./flujo.js";
 import Capitulos from "./Capitulos.jsx";
 import { medirSuperficie, buscarParcela } from "./parcelaGeo.js";
-import Destinos from "./Destinos.jsx";
+import Candidatas from "./Candidatas.jsx";
 import Inicio from "./Inicio.jsx";
 import { verificarContiguidad, linderasSobreEje } from "@proyecto/3_territorio/englobamiento.js";
 import { destinosPorEje } from "@proyecto/motor/index.js";
@@ -197,7 +197,6 @@ export default function App() {
     ? ejesParaCifra(M, { ...entradas.rec, plano_limite_ue_m: entradas.rec.plano_limite_ue_m ?? sug.plano_limite_ue_m?.valor }, cifra)
     : null), [M, via, entradas.rec, sug, cifra.valor]);
 
-  // L1 "¿Hacia dónde?": receptora sin parcela elegida
   // "Resolver" en el resultado: abre el capitulo (o el del campo) y lo enfoca (Resultado.jsx emite el evento)
   useEffect(() => {
     const h = (ev) => { const c = capituloDeAncla(ev.detail) ?? (capitulos(via).some((x) => x.id === ev.detail) ? ev.detail : null); if (c) irCap(c); };
@@ -206,8 +205,7 @@ export default function App() {
   }, [via]);
   // El pedido de datos abre en el primer capitulo en falta
   const enlacePedido = useMemo(() => (M ? armarEnlace({ smp: smpNorm, via, e, huella: M.version.params.sha256, capitulo: primerCapituloEnFalta(via, e, resultado) ?? capActual }) : ""), [M, smpNorm, via, e, resultado, capActual]);
-  const destinos = useMemo(() => (M && via === "rec" && !smp ? destinosPorEje(M, { cca_m2: cifra.valor }) : null), [M, via, smp, cifra.valor]);
-  const elegirDestino = (s) => { setEntradas((x) => ({ ...x, rec: conOtraParcela(x.rec, s, M?.normalizarSMP) })); irCap("parcela"); };
+  const destinos = useMemo(() => (M && vista === "candidatas" ? destinosPorEje(M, { cca_m2: cifra.valor }) : null), [M, vista, cifra.valor]);
 
   return (
     <div className="app">
@@ -216,15 +214,17 @@ export default function App() {
         <nav>
           <button aria-current={vista === "inicio"} onClick={() => setVista("inicio")}><Icono.inicio />Inicio</button>
           <button aria-current={vista === "calculadora"} onClick={() => setVista("calculadora")}><Icono.calc />Calculadora</button>
+          <button aria-current={vista === "candidatas"} onClick={() => { setLado("receptor"); setVista("candidatas"); }}><Icono.candidatas />Candidatas</button>
           <button aria-current={vista === "mapa"} onClick={() => { setFoco(smpNorm ?? null); setVista("mapa"); }} disabled={!visor}><Icono.mapa />Mapa</button>
           <button aria-current={vista === "metodo"} onClick={() => setVista("metodo")}><Icono.doc />Método</button>
         </nav>
       </aside>
 
-      <main className={M && vista === "inicio" ? "lleno" : undefined}>
+      <main className={M && ["inicio", "candidatas"].includes(vista) ? "lleno" : undefined}>
         {errorCarga && <p className="error">No se pudo cargar el modelo: {errorCarga}</p>}
         {!M && !errorCarga && <p className="cargando">Cargando parámetros, territorio e índice parcelario.</p>}
         {M && vista === "inicio" && <Inicio M={M} onIr={irDesdeInicio} hayMapa={!!visor} />}
+        {destinos && <Candidatas destinos={destinos} cifra={cifra} onEvaluar={(s) => abrir(s, "rec")} />}
         {M && vista === "metodo" && <Metodo M={M} />}
         {M && visor && vista === "mapa" && <Suspense fallback={<p className="cargando">Cargando el mapa.</p>}><Mapa visor={visor} M={M} foco={foco} onEvaluar={(s, v) => { setFoco(null); abrir(s, v); }} /></Suspense>}
         {M && vista === "calculadora" && (
@@ -250,7 +250,7 @@ export default function App() {
                   </div>
                 )}
 
-                <Capitulos via={via} e={e} r={resultado} actual={capActual} ir={irCap} resultado={angosto ? (destinos ? "¿Hacia dónde?" : "Resultado") : null}>
+                <Capitulos via={via} e={e} r={resultado} actual={capActual} ir={irCap} resultado={angosto ? "Resultado" : null}>
                   {capActual === "parcela" && <>
                 <div className="campo grande">
                   <label><Icono.pin className="ico" />Parcela<span className="art">SMP (por ejemplo 045-086-009) o dirección (Av. Cabildo 1996)</span></label>
@@ -269,18 +269,16 @@ export default function App() {
                 )}
                 {!smp && <Silueta geo={null} onMapa={visor ? verEnMapa : null} />}
                 <Ficha M={M} smp={smp} via={via} geo={geo} onMapa={visor ? verEnMapa : null} />
-                {via === "rec" && smp && (
-                  <button type="button" className="volver" onClick={() => set(conOtraParcela(e, undefined, M.normalizarSMP))}>Volver a ¿Hacia dónde? y ver otras candidatas</button>
-                )}
+                {via === "rec" && <button type="button" className="volver" onClick={() => setVista("candidatas")}>Ver parcelas candidatas</button>}
 
                   </>}
                 <R.F cap={capActual} M={M} op={op} e={e} set={set} sug={sug} cifra={cifra} traspaso={traspaso} ejes={ejes} res={resultado}
                   englobe={via === "rec" ? { contiguidad, linderas: visor && smp ? linderasSobreEje(visor.receptoras.features, [smp, ...englobe], M.parcela(smp)?.poligono_receptor ?? M.parcela(smp)?.ejes?.[0]) : [] } : null} />
                 </Capitulos>
               </section>
-              {destinos ? <Destinos destinos={destinos} cifra={cifra} onElegir={elegirDestino} /> : <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} enlace={enlace} enlacePedido={enlacePedido}
+              <Resultado r={resultado} error={error} visor={visor} M={M} cifra={via === "rec" ? cifra : null} enlace={enlace} enlacePedido={enlacePedido}
                 recibido={recibido?.via === via ? recibido : null} onCerrarRecibido={() => setRecibido(null)}
-                onReceptora={via !== "rec" && cifraTraspaso({ via, r: resultado }) ? () => { setLado("receptor"); setCaps((x) => ({ ...x, rec: "cca" })); } : null} />}
+                onReceptora={via !== "rec" && cifraTraspaso({ via, r: resultado }) ? () => { setLado("receptor"); setCaps((x) => ({ ...x, rec: "cca" })); } : null} />
             </div>
           </>
         )}

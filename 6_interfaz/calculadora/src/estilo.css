@@ -224,54 +224,74 @@ input.sugerido, select.sugerido { background: var(--arena-3); color: var(--terra
 .mapa-caido { background: var(--terracota-claro); color: var(--carbon); padding: 8px 12px; font-size: 12px; margin-bottom: 4px; }
 .mapa-col { display: flex; flex-direction: column; min-width: 0; }
 
-/* ---------- ¿Hacia dónde? (etapa 5.2, paso 5) ---------- */
-.destinos { gap: 4px; }
-.cab-destinos { background: var(--pizarra); color: var(--arena); padding: 18px 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; align-items: end; }
-.cab-destinos .n { font-size: 56px; font-weight: 900; line-height: .9; }
-.cab-destinos h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--arena); }
-.cab-destinos h2::after { display: none; }
-.cab-destinos p { font-size: 12px; color: var(--arena-4); margin-top: 4px; }
-.barra-ejes { display: flex; flex-wrap: wrap; gap: 3px; background: var(--arena-2); padding: 10px; }
-.barra-ejes button { flex: var(--w) 1 0; min-width: 64px; border: 0; background: var(--oliva-medio); color: var(--carbon); padding: 7px 8px 9px; display: flex; flex-direction: column; gap: 2px; text-align: left; font: inherit; cursor: pointer; }
-.barra-ejes button b { font-size: 18px; font-weight: 800; line-height: 1; }
-.barra-ejes button span { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.barra-ejes button:hover { background: var(--oliva-claro); }
-.barra-ejes button.on { background: var(--oliva); color: var(--arena); }
-.barra-ejes button.cero { flex: 0 0 84px; background: repeating-linear-gradient(45deg, var(--arena-3) 0 4px, var(--arena-4) 4px 8px); color: var(--pizarra-2); }
-.barra-ejes button.cero.on { box-shadow: inset 0 -4px 0 var(--pizarra); }
-.eje-destino { background: var(--arena-2); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
-.ejecab { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: end; justify-content: space-between; }
-.ejecab h3 { margin: 0; font-size: 20px; font-weight: 800; color: var(--pizarra); line-height: 1.05; }
-.ejecab .datos { display: flex; gap: 3px; flex-wrap: wrap; }
-.ejecab .datos span { background: var(--arena-3); padding: 5px 9px; font-size: 12px; }
-.ejecab .datos b { font-weight: 800; color: var(--pizarra); }
-.franja { background: var(--arena); padding: 8px 10px; }
-.franja svg { width: 100%; height: auto; max-height: 120px; display: block; }
-.franja .o { fill: var(--arena-4); }
-.franja .k { fill: var(--oliva); cursor: pointer; }
-.franja .k.bd { fill: #d9b99a; }
-.franja .k.hi { fill: var(--terracota); }
-.franja .ej, .ficha .ej { fill: none; stroke: var(--pizarra); stroke-width: 1.4; stroke-dasharray: 4 3; opacity: .6; }
-.fila-fichas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 62%); gap: 4px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
-.ficha { scroll-snap-align: start; background: var(--arena); display: flex; flex-direction: column; }
-.ficha:hover, .ficha.hi { background: var(--oliva-claro); }
-.ficha svg { width: 100%; aspect-ratio: 1; display: block; background: var(--arena-3); }
-.ficha .nb { fill: var(--arena); stroke: var(--arena-4); stroke-width: 1; }
-.ficha .pc { fill: var(--oliva); }
-.ficha.alerta .pc { fill: var(--terracota); }
-.ficha .fd { padding: 10px 12px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
-.ficha .smp { grid-column: 1 / -1; font-size: 16px; font-weight: 800; color: var(--pizarra); }
-.ficha .bar { grid-column: 1 / -1; font-size: 12px; color: var(--pizarra-2); margin-top: -6px; }
-.ficha .fd div small { display: block; font-size: 11.5px; color: var(--pizarra-2); }
-.ficha .fd div b { font-size: 14px; font-weight: 800; }
-.ficha .chip { grid-column: 1 / -1; justify-self: start; font-size: 11.5px; font-weight: 700; background: var(--terracota-claro); padding: 3px 8px; }
-.ficha .ev { grid-column: 1 / -1; border: 0; background: var(--pizarra); color: var(--arena); font: inherit; font-weight: 700; font-size: 13px; padding: 9px 12px; margin-top: 4px; cursor: pointer; text-align: left; }
-.ficha .ev:hover { background: var(--oliva); }
-.nav-fichas { display: flex; gap: 4px; justify-content: flex-end; }
-.nav-fichas button { border: 0; background: var(--pizarra); color: var(--arena); width: 40px; height: 40px; font-size: 17px; font-weight: 800; cursor: pointer; }
-.eje-destino .vacio { background: var(--arena); padding: 14px; font-size: 13px; }
-.destinos > .aviso-corto { margin-top: 0; }
-@media (prefers-reduced-motion: reduce) { .fila-fichas { scroll-behavior: auto; } }
+/* ---------- parcelas candidatas ---------- */
+.candidatas { display: grid; grid-template-columns: minmax(300px, .42fr) minmax(0, 1fr); min-height: 100vh; }
+.can-ejes { background: var(--arena-2); display: flex; flex-direction: column; padding: 26px 0 0; color: var(--pizarra); }
+.can-ejes h1 { padding: 0 26px; font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+.can-cifra, .can-nota { padding: 8px 26px; font-size: 12.5px; color: var(--pizarra-2); }
+.esq { width: 100%; flex: 1 1 0; min-height: 250px; padding: 0 20px; display: block; }
+.esq .cel { fill: #e0d9cc; }
+.esq .tramo { fill: none; stroke: #a5b290; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; cursor: pointer; }
+.esq .tramo.on { stroke: #4b5a3c; stroke-width: 4; }
+.can-lista button { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 40px; padding: 0 26px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.can-lista button:hover { background: var(--arena-3); }
+.can-lista button[aria-pressed="true"] { background: var(--oliva); color: #fff; }
+.can-lista button:focus-visible { outline: 3px solid var(--carbon); outline-offset: -3px; }
+.can-lista i { height: 14px; width: calc(var(--n) * 10px - 3px); max-width: 100%; background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 10px); }
+.can-lista b { font-weight: 800; font-size: 16px; }
+.can-fig { display: flex; flex-direction: column; color: var(--pizarra); min-width: 0; }
+.can-fig header { padding: 26px 32px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
+.can-fig h2 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+.can-fig header p { font-size: 14px; font-weight: 600; }
+.can-desliza { flex: 1; overflow-x: auto; padding: 14px 32px 0; display: flex; flex-direction: column; justify-content: center; min-height: 340px; }
+.can-escala { container-type: inline-size; flex: none; }
+.planta { display: block; width: 100%; }
+.planta .o { fill: #d3cabb; } .planta .ej { fill: none; stroke: var(--pizarra); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.planta .k { fill: #7c9163; stroke: #7c9163; stroke-width: 2; cursor: pointer; } .planta .k.on { fill: var(--pizarra); stroke: var(--pizarra); }
+.guias { display: block; width: 100%; height: 34px; }
+.guias path { fill: none; stroke: #a5b290; stroke-width: 1.5; } .guias .on { stroke: var(--pizarra); stroke-width: 2.5; }
+.alzados { display: flex; align-items: flex-end; }
+.alzados button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: none; border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; }
+.alzados button:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
+.alzados em { font-style: normal; font-weight: 800; font-size: 14px; padding-bottom: 5px; white-space: nowrap; }
+.alzados span { display: block; }
+.alzados .v { background: #8fa377; } .alzados .u { background: #cbc2b1; }
+.alzados .sd { outline: 2px dashed #7c8f66; outline-offset: -2px; }
+.alzados button:hover .v { background: #7c9163; }
+.alzados [aria-pressed="true"] .v { background: var(--oliva); } .alzados [aria-pressed="true"] .u { background: var(--pizarra); }
+.alzados [aria-pressed="true"] .sd { background: var(--oliva-medio); outline-color: var(--oliva); }
+.suelo { height: 6px; background: var(--pizarra); }
+.can-pie { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 14px 32px 0; font-size: 13px; }
+.can-pie span:not(.sin)::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; background: var(--c); }
+.can-pie p { flex: 1 1 100%; font-size: 12.5px; }
+.can-aviso { padding: 6px 32px 16px; font-size: 12.5px; color: var(--pizarra-2); }
+.can-aviso .mas { margin-left: 6px; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--pizarra); text-decoration: underline; cursor: pointer; }
+.can-vacio { margin: 16px 32px 6px; background: var(--terracota-claro); padding: 14px 16px; font-size: 15px; font-weight: 600; }
+.can-espera { flex: 1; padding: 30px 32px; }
+.can-elegida { background: var(--pizarra); color: #fff; display: grid; grid-template-columns: 210px minmax(0, 1fr) auto; gap: 28px; align-items: stretch; }
+.can-elegida > svg { width: 210px; height: 210px; display: block; background: var(--pizarra-2); }
+.can-elegida .nb { fill: #5d6c74; stroke: var(--pizarra-2); stroke-width: 1.5; } .can-elegida .pc { fill: #a9bb93; }
+.can-elegida .ej { fill: none; stroke: var(--arena); stroke-width: 2; stroke-dasharray: 6 5; }
+.can-datos { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 16px 0; }
+.can-datos h3 { font-size: 26px; font-weight: 800; line-height: 1.1; } .can-datos h3 small { font-size: 16px; font-weight: 500; margin-left: 10px; }
+.chips-aviso { display: flex; flex-wrap: wrap; gap: 4px; } .chips-aviso span { background: var(--terracota-claro); color: var(--carbon); font-size: 12px; font-weight: 700; padding: 3px 8px; }
+.can-datos dl { display: flex; flex-wrap: wrap; gap: 8px 32px; } .can-datos dt { font-size: 13px; } .can-datos dd { font-size: 24px; font-weight: 800; line-height: 1.15; } .can-datos .g dd { color: #b9cba2; }
+.can-elegida > button { background: var(--oliva); color: #fff; border: 0; font: inherit; font-weight: 700; font-size: 17px; padding: 0 30px; cursor: pointer; }
+.can-elegida > button:hover { background: #6b7f57; }
+.can-elegida > button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+@media (max-width: 1000px) {
+  .candidatas { grid-template-columns: minmax(0, 1fr); }
+  .esq { flex: none; height: 300px; }
+  .can-ejes h1, .can-lista button, .can-cifra, .can-nota { padding-left: 16px; padding-right: 16px; }
+  .can-fig header, .can-desliza, .can-pie, .can-aviso { padding-left: 16px; padding-right: 16px; }
+  .can-vacio { margin-left: 16px; margin-right: 16px; }
+  .can-elegida { grid-template-columns: 130px minmax(0, 1fr); gap: 16px; }
+  .can-elegida > svg { width: 130px; height: 100%; }
+  .can-elegida > button { grid-column: 1 / -1; min-height: 52px; }
+  .can-datos h3 small { display: block; margin: 2px 0 0; }
+  .can-datos dl { gap: 8px 18px; } .can-datos dd { font-size: 20px; }
+}
+
 .volver { border: 0; background: var(--arena-3); color: var(--pizarra); font-family: inherit; font-size: 12px; font-weight: 600; padding: 8px 12px; cursor: pointer; margin: 2px 0 8px; width: 100%; text-align: left; }
 .volver:hover { background: var(--oliva-claro); }
 
@@ -530,10 +550,6 @@ details.englobe[open] summary::before { content: "− "; }
 .procedencia-det p { font-size: 12px; color: var(--pizarra-2); }
 .pasar .acciones { flex-wrap: nowrap; }
 .pasar .acciones button { flex: 1 1 0; min-width: 0; padding: 8px 8px; font-size: 11.5px; line-height: 1.25; text-align: center; }
-.destinos { grid-template-columns: minmax(0, 1fr); }
-.destinos > *, .eje-destino > * { min-width: 0; }
-.fila-fichas { width: 100%; }
-.barra-ejes button { min-width: 84px; }
 
 /* ---------- panel del mapa (etapa 5.2, paso 5 bis) ---------- */
 .mapa-marco { position: relative; }
@@ -576,7 +592,6 @@ p.fuente-parcelario { display: block; }
 .nota-frente { background: var(--terracota-claro); padding: 7px 9px; font-size: 11.5px; line-height: 1.45; color: var(--pizarra); margin: -4px 0 4px; }
 .fecha-invalida { background: var(--terracota-claro); padding: 7px 9px; font-size: 11.5px; line-height: 1.45; color: var(--pizarra); }
 .fecha-invalida button { border: 0; background: var(--arena-3); color: var(--pizarra); font-size: 10.5px; font-weight: 700; padding: 2px 8px; cursor: pointer; }
-.sin-medir { font-size: 11.5px; color: var(--pizarra-2); background: var(--arena-2); padding: 7px 9px; margin-top: 8px; }
 
 /* Aviso de carga del parcelario, sobre el mapa */
 .cargando-mapa { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: var(--pizarra); color: var(--arena); font-size: 12px; font-weight: 600; pointer-events: none; z-index: 3; }

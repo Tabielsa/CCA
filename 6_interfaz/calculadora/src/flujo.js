@@ -238,6 +238,7 @@ export const PUERTAS = ["genero", "recibir", "consulta"];
  *  En "consulta", el segundo argumento es lo que se escribio en el buscador (SMP o direccion): el mapa abre con eso. */
 export function destinoDePuerta(puerta, regimen) {
   if (puerta === "genero") return VIAS_EMISORAS[regimen] ? { vista: "calculadora", lado: "emisor", regimen } : null;
+  if (puerta === "recibir" && regimen === "busco") return { vista: "candidatas", lado: "receptor", regimen: "rec" };
   if (puerta === "recibir") return { vista: "calculadora", lado: "receptor", regimen: "rec" };
   if (puerta === "consulta") return { vista: "mapa", lado: null, regimen: null, foco: (typeof regimen === "string" && regimen.trim()) || null };
   return null;
@@ -602,11 +603,13 @@ export const nombreVisible = (s) => String(s ?? "").replace(RE_TILDES, (w) => TI
 /** Nombre corto de un eje para la barra: sin "Av." ni "Entorno". */
 export const nombreCortoEje = (eje) => nombreVisible(eje).replace(/^(Av\.|Entorno)\s+/, "");
 
-/** Barra por eje: un segmento por eje con su numero de candidatas. Los ejes sin candidatas van rayados
- *  y con ancho fijo (Entorno Azopardo: sin frente medido). La suma de la barra es el total. */
+/** Candidatas por eje. El total cuenta parcelas distintas: una parcela en dos tramos figura en los dos ejes
+ *  y suma una vez (repetidas dice cuales). Cada eje conserva su numero. */
 export function barraCandidatas(destinos) {
   const segmentos = (destinos ?? []).map((d) => ({ eje: d.eje, corto: nombreCortoEje(d.eje), n: d.candidatas.length, rayado: d.candidatas.length === 0, tramo: d.tramo }));
-  return { total: segmentos.reduce((s, x) => s + x.n, 0), segmentos };
+  const todas = (destinos ?? []).flatMap((d) => d.candidatas.map((c) => c.smp));
+  const distintas = new Set(todas);
+  return { total: distintas.size, repetidas: [...distintas].filter((s) => todas.indexOf(s) !== todas.lastIndexOf(s)), segmentos };
 }
 
 /** Eje que se abre primero: el de mas candidatas. */
@@ -642,6 +645,28 @@ export function recorteFicha(d, aire = 1.6, minimo = 40) {
   const lado = Math.max(x1 - x0, y1 - y0, minimo / aire) * aire;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return [cx - lado / 2, cy - lado / 2, lado, lado].map((v) => Math.round(v * 10) / 10).join(" ");
+}
+
+/**
+ * Alzados de las candidatas de un eje, todos a la misma escala: ancho por el frente, altura de la UE abajo y lo
+ * que podria sumar arriba. En centesimas del ancho disponible (k por metro), ordenados como estan sobre el eje.
+ *   g: el eje en candidatas.json. Cada alzado: { c, x: centro en planta, medio: centro en el alzado, celda, ancho, ue, suma }
+ *   ue null: sin dato de la UE; suma lleva entonces el plano limite entero, para el contorno punteado.
+ */
+export function alzados(d, g, { kMax = 0.44, aireMin = 5 } = {}) {
+  if (!d?.candidatas.length || !g) return null;
+  const cs = d.candidatas.map((c) => { const b = cajaTrazo(g.parcelas[c.smp]); return { c, x: ((b[0] + b[2]) / 2 / g.w) * 100 }; }).sort((a, b) => a.x - b.x);
+  const frentes = cs.reduce((s, { c }) => s + c.frente_geom_m, 0);
+  const k = Math.min(kMax, 100 / (frentes + cs.length * aireMin));
+  const aire = (100 - frentes * k) / cs.length;
+  let x0 = 0;
+  const lista = cs.map(({ c, x }) => {
+    const ancho = c.frente_geom_m * k, celda = ancho + aire, medio = x0 + celda / 2;
+    x0 += celda;
+    const sinUE = c.altura_sobre_ue_m === null;
+    return { c, x, medio, celda, ancho, ue: sinUE ? null : c.plano_l_ue * k, suma: (sinUE ? c.plano_limite_m : c.altura_sobre_ue_m) * k };
+  });
+  return { k, alto: d.plano_limite_max_m * k, lista };
 }
 
 // ---------------- panel del mapa (etapa 5.2, paso 5 bis) ----------------
