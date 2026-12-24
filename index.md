@@ -216,6 +216,7 @@ Tests en `motor/test/hallazgos.test.js`.
 - **Altura sobre la UE** (CUR 10.1.4): con un caso habilitado, `altura_sobre_ue` da `no_cumple` si el plano límite de la UE alcanza o supera el del caso, porque no queda envolvente para CCA (el criterio de `conciliarEjes`). En el caso B se usa el plano límite ya topeado por la manzana. Si falta el plano límite de la UE, es informativa. Si el declarado difiere del parcelario, `ue_vs_parcelario` informa los dos valores sin cambiar el veredicto. La pantalla no muestra alturas negativas ni dibuja volumen cuando no queda envolvente.
 - **Superficie proyectada y edificable** (CUR 10.1.3.1; Res. 98/26 art. 1): en Emisor Sur, si se cargó la superficie edificable y la proyectada (que no incluye balcones) es mayor, `proyectada_vs_edificable` queda `indeterminado` con los dos valores. Sin tolerancia. Si la edificable no está cargada, la restricción no aparece.
 - **Emisión previa del catalogado** (CUR 10.1.3.2, párrafo 4): el campo entrega AAAA-MM-DD. Si llega algo que no es una fecha real (un enlace viejo), `recupera_condicion` queda `indeterminado` y pide la fecha (`esFecha`, en `5_calculo/fechas.js`).
+- **Catalogado sin SupC** (CUR 10.1.3.2.2): el motor sigue evaluando coeficientes y condiciones y devuelve `resultado_m2: null`. El resultado y "Pedir los datos que faltan" (`lineasPedido`) listan todo desde el principio, y un incumplimiento declarado se muestra aunque falte la SupC.
 
 ## Escenarios de usuario
 

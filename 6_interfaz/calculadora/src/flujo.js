@@ -286,6 +286,12 @@ export function preguntasMinimas(r) {
   return { minimas, preguntas, otras: ind.filter((x) => !PREGUNTA_MINIMA[x.id]) };
 }
 
+/** Renglones de "Pedir los datos que faltan": cada pendiente con su detalle cuando dice que dato es. */
+export function lineasPedido(r) {
+  return agrupar((r?.restricciones ?? []).filter((x) => x.estado === "indeterminado"))
+    .map((x) => (x.detalle && !x.ids && x.detalle !== "Sin declarar" ? `${x.regla}: ${x.detalle}` : x.regla));
+}
+
 // Atribucion del parcelario (licencia declarada en el dataset Codigo Urbanistico de BA Data: CC-BY-2.5-AR).
 export const ATRIBUCION_BA_DATA = 'Parcelario: <a href="https://data.buenosaires.gob.ar/dataset/codigo-urbanistico" target="_blank" rel="noopener">Buenos Aires Data</a> (GCBA), <a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a>';
 

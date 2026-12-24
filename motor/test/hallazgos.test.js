@@ -84,3 +84,22 @@ for (const [f, estado] of [["2010-05-10", "cumple"], ["2020-01-01", "no_cumple"]
     if (estado === "indeterminado") assert.match(restr(r, "recupera_condicion").detalle, /cargá la fecha/);
   });
 }
+
+// ---------------- 5. Catalogado: pedir todo desde el principio (CUR 10.1.3.2.2) ----------------
+test("5. 002-012-025 vacía: el resultado y el pedido listan todos los faltantes", () => {
+  const r = calcularEmisorCatalogado(M, { parcela: { smp: "002-012-025" } });
+  assert.equal(r.resultado_m2, null);
+  assert.equal(r.validacion.estado, "indeterminado");
+  const enPantalla = flujo.pestanasResultado(r).pestanas.find((p) => p.k === "indeterminado").puntos.map((x) => `${x.regla} ${x.detalle ?? ""}`).join("\n");
+  for (const texto of [enPantalla, flujo.lineasPedido(r).join("\n")])
+    for (const dato of [/SupC/, /nivel de protección/, /tipología/i, /\buso\b/, /ubicación/, /particularidad/, /tipo de intervención/, /totalidad/, /[Cc]onvenio/]) assert.match(texto, dato);
+});
+test("5. sin SupC un incumplimiento declarado se muestra", () => {
+  const vacia = calcularEmisorCatalogado(M, { parcela: { smp: "002-012-025" }, convenio_urbanistico: true });
+  assert.equal(vacia.validacion.estado, "no_admisible");
+  const r = calcularEmisorCatalogado(M, cat({ supC_m2: undefined, nivel_proteccion: "Integral", intervencion_total: false }));
+  assert.equal(r.validacion.estado, "no_admisible");
+  assert.equal(r.resultado_m2, null);
+  assert.equal(r.operaciones.length, 0);
+  assert.equal(restr(r, "supC").estado, "indeterminado");
+});

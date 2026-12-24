@@ -5,7 +5,7 @@ import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
+import { lineasPedido, partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -94,7 +94,7 @@ function Pasar({ r, vt, enlace, enlacePedido, fallan, onReceptora }) {
       setHecho(clave);
     } catch { setHecho(null); }
   };
-  const pedido = `Para estimar la CCA de la parcela ${r.parcela?.smp ?? ""} falta confirmar:\n${faltan.map((x) => `- ${x.regla}`).join("\n")}\n${r.validacion.aviso?.corto ?? r.validacion.alcance}\nCompletalo en el enlace y devolvémelo:`;
+  const pedido = `Para estimar la CCA de la parcela ${r.parcela?.smp ?? ""} falta confirmar:\n${lineasPedido(r).map((x) => `- ${x}`).join("\n")}\n${r.validacion.aviso?.corto ?? r.validacion.alcance}\nCompletalo en el enlace y devolvémelo:`;
   return (
     <div className="pasar" title="El enlace lleva la parcela y todo lo declarado: quien lo abre ve este mismo cálculo y puede completarlo.">
       <div className="acciones">

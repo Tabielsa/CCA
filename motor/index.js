@@ -62,11 +62,11 @@ export function calcularEmisorCatalogado(M, e, opts = {}) {
   const t = nuevaTraza({ M, regimen: "emisor_catalogado", parcela: e.parcela, entradas: e, fecha: opts.fecha });
   { const cp = completarDesdeParcelario(M, "emisor_catalogado", e, t); e = cp.e; t.adjuntar("elegibilidad_territorial", cp.territorial); }
   const supC = Number(e.supC_m2);
-  if (!(supC > 0)) {
-    // dato faltante: indeterminado, no error
+  const conSupC = supC > 0;
+  if (!conSupC) {
+    // dato faltante: indeterminado, no error. Se sigue evaluando para pedir todo junto y mostrar los incumplimientos
     t.faltante("SupC, superficie del inmueble catalogado", "Sin ella no hay CCAPEC", C.supC._art);
-    t.restriccion({ id: "supC", regla: C.supC.regla, estado: R.INDETERMINADO, detalle: "Falta la superficie del inmueble", art: C.supC._art });
-    return t.cerrar(null);
+    t.restriccion({ id: "supC", regla: C.supC.regla, estado: R.INDETERMINADO, detalle: "Falta la SupC, superficie del inmueble catalogado", art: C.supC._art });
   }
   const ip = C.ind_prot;
   const orden = ip._orden_intervencion;
@@ -76,10 +76,10 @@ export function calcularEmisorCatalogado(M, e, opts = {}) {
   const ubiK = Object.keys(C.ubi).find((k) => !k.startsWith("_") && norm(k) === norm(e.ubicacion));
   const parK = Object.keys(C.par).find((k) => !k.startsWith("_") && norm(k) === norm(e.particularidad));
   const indProt = nivel && uso && idx >= 0 ? ip[nivel]?.[uso]?.[idx] : undefined;
-  const faltan = [[!nivel, "nivel de protección"], [!uso, "uso"], [!(idx >= 0 && idx < orden.length), "intervencion"], [!ubiK, "ubicacion"], [!parK, "particularidad"]].filter(([f]) => f).map(([, x]) => x);
+  const faltan = [[!nivel, "nivel de protección"], [!uso, "uso"], [!(idx >= 0 && idx < orden.length), "tipo de intervención"], [!ubiK, "ubicación"], [!parK, "particularidad"]].filter(([f]) => f).map(([, x]) => x);
   if (faltan.length || !Number.isFinite(indProt)) {
     t.faltante("Coeficiente para: " + faltan.join(", "), "No se calcula", C._art_formula);
-    t.restriccion({ id: "coeficientes", regla: "La combinación debe existir en params", estado: R.INDETERMINADO, detalle: faltan.join(", "), art: C._art_formula });
+    t.restriccion({ id: "coeficientes", regla: "Faltan datos para elegir el coeficiente", estado: R.INDETERMINADO, detalle: faltan.join(", "), art: C._art_formula });
     reglasEmisorCatalogado(M, e, { nivel, uso }, t);   // las condiciones se evaluan igual: un incumplimiento decide
     return t.cerrar(null);
   }
@@ -87,16 +87,22 @@ export function calcularEmisorCatalogado(M, e, opts = {}) {
   // Origen de cada dato del inmueble, por prioridad: catalogo > aph > relevamiento (index.md)
   const FUENTES = ["catalogo", "aph", "relevamiento", "constitucion_estado_parcelario", "parcelario_cur", "estimacion_propia"];
   for (const campo of ["nivel_proteccion", "supC_m2", "tipologia", "ubicacion", "particularidad"]) {
+    if (campo === "supC_m2" && !conSupC) continue;
     const f = e.fuentes?.[campo];
     t.param(`fuente.${campo}`, FUENTES.includes(f) ? f : "sin fuente declarada", "Prioridad de fuentes de catalogados (index.md)");
     if (!FUENTES.includes(f)) t.faltante(`Fuente del dato ${campo}`, "Prioridad: Catálogo de Inmuebles Protegidos > documentación APH > relevamiento", null);
     if (f === "estimacion_propia") t.supuesto(`El dato ${campo} es una estimación propia (por ejemplo, a partir de imágenes): orienta, pero no sirve para el trámite. ${campo === "supC_m2" ? "La SupC sale de la Constitución del Estado Parcelario (Dec. 129/25 Anexo I art. 8)." : ""}`);
   }
-  t.param("SupC_m2", supC, C.supC._art);
+  if (conSupC) t.param("SupC_m2", supC, C.supC._art);
   t.param(`IndProt.${nivel}.${uso}.${idx + 1}`, indProt, ip._art);
   const ubi = t.param(`Ubi.${ubiK}`, C.ubi[ubiK].valor, C.ubi._art);
   const par = t.param(`Par.${parK}`, C.par[parK].valor, C.par._art);
   t.supuesto("Ubicación elegida como categoría única; la norma no fija precedencia si concurren conjunto y APH.");
+
+  if (!conSupC) {
+    reglasEmisorCatalogado(M, e, { nivel, uso }, t);
+    return t.cerrar(null);
+  }
 
   const bruto = t.op(ccapec({ supC, indProt, ubi, par }), C._art_formula);
   let cca = bruto;
