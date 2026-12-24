@@ -136,7 +136,10 @@ test("textoResultado: lleva el aviso corto en emisor y en receptora", () => {
 // ---------------- entrada por recorrido ----------------
 test("inicio: con enlace se salta el inicio; sin enlace se abre", () => {
   assert.equal(vistaInicial({ smp: "024-022-001", via: "sur", datos: null }), "calculadora");
-  assert.equal(vistaInicial({ smp: null, via: null, datos: { superficies: {} } }), "calculadora");
+  assert.equal(vistaInicial({ smp: null, via: "cat", datos: { superficies: {} } }), "calculadora");
+  // la receptora tiene su propia pagina; un enlace sin regimen tambien es de la receptora
+  assert.equal(vistaInicial({ smp: "060-088-002c", via: "rec", datos: null }), "recibir");
+  assert.equal(vistaInicial({ smp: null, via: null, datos: { superficies: {} } }), "recibir");
   assert.equal(vistaInicial({ smp: null, via: null, datos: null }), "inicio");
   assert.equal(vistaInicial(null), "inicio");
 });
@@ -146,7 +149,7 @@ test("inicio: cada puerta lleva a la vista, el lado y el regimen correctos", () 
   assert.deepEqual(destinoDePuerta("genero", "apev"), { vista: "calculadora", lado: "emisor", regimen: "apev" });
   assert.equal(destinoDePuerta("genero", "rec"), null);
   assert.equal(destinoDePuerta("genero"), null);
-  assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
+  assert.deepEqual(destinoDePuerta("recibir"), { vista: "recibir", lado: "receptor", regimen: "rec" });
   assert.deepEqual(destinoDePuerta("recibir", "busco"), { vista: "candidatas", lado: "receptor", regimen: "rec" });
   assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null, foco: null });
   assert.equal(destinoDePuerta("consulta", "  25-2-10 ").foco, "25-2-10");
@@ -213,7 +216,8 @@ test("APEV: Unidad de Edificabilidad desde el parcelario, sin calcular m2", () =
 // ---------------- capitulos (etapa 5.2, paso 1) ----------------
 // Campos que escribe cada formulario, leidos del codigo de formularios.jsx (y los que pone App: el SMP).
 function camposDeFormularios() {
-  const src = readFileSync(new URL("../../6_interfaz/calculadora/src/formularios.jsx", import.meta.url), "utf8");
+  const leer = (f) => readFileSync(new URL("../../6_interfaz/calculadora/src/" + f, import.meta.url), "utf8");
+  const src = leer("formularios.jsx"), recibir = leer("Recibir.jsx");
   const trozo = (desde, hasta) => src.slice(src.indexOf(desde), hasta ? src.indexOf(hasta) : undefined);
   const sacar = (t) => {
     const out = new Set(["parcela.smp"]);
@@ -231,8 +235,9 @@ function camposDeFormularios() {
   return {
     sur: sacar(trozo("export function FormSur", "export function FormCatalogado")),
     cat: sacar(trozo("export function FormCatalogado", "const fmtM =")),
-    apev: sacar(trozo("export function FormApev", "const RESP =")),
-    rec: [...sacar(trozo("function CifraCCA")), "parcela.englobe"],
+    apev: sacar(trozo("export function FormApev")),
+    // la receptora es una sola pagina; sus exclusiones salen de EXCLUSIONES_REC
+    rec: [...sacar(recibir), "parcela.englobe", ...EXCLUSIONES_REC.map(([k]) => `exclusiones.${k}`)],
   };
 }
 
@@ -383,7 +388,7 @@ test("resultado: el aviso corto queda entero entre las dos partes", () => {
 });
 
 // ---------------- candidatas (etapa 5.2, paso 5) ----------------
-import { barraCandidatas, mensajeEje, notaSinMedir, notaFrente, sugerenciaFrente, recorteFicha, nombreCortoEje, ejeInicial, alzados } from "../../6_interfaz/calculadora/src/flujo.js";
+import { barraCandidatas, mensajeEje, notaSinMedir, notaFrente, sugerenciaFrente, recorteFicha, nombreCortoEje, ejeInicial, alzados, EXCLUSIONES_REC } from "../../6_interfaz/calculadora/src/flujo.js";
 const GEO = JSON.parse(readFileSync(new URL("../../3_territorio/visor/candidatas.json", import.meta.url), "utf8"));
 const DEST = motor.destinosPorEje(M, { cca_m2: 2000 });
 

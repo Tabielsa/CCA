@@ -22,13 +22,14 @@ const NOMBRE_ESTADO = { no_cumple: "No cumple", indeterminado: "Indeterminado", 
 const fmt = (n, d = 0) => (n === null || n === undefined ? "s/d" : Number(n).toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
 // Abre el capitulo (App escucha "ir-campo": un campo o un capitulo) y, ya dibujado, lleva el campo a la vista
-const irAlCampo = (id) => {
+export const irAlCampo = (id) => {
   dispatchEvent(new CustomEvent("ir-campo", { detail: id }));
   setTimeout(() => {
     const el = document.getElementById(id) ?? document.querySelector(".capitulos");
     if (!el) return;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (el.id === id) el.querySelector("select, input, button")?.focus({ preventScroll: true });
+    if (el.tagName === "DETAILS") el.open = true;
+    if (el.id === id) (el.matches("select, input, button") ? el : el.querySelector("select, input, button"))?.focus({ preventScroll: true });
   }, 60);
 };
 
@@ -108,7 +109,7 @@ function Pasar({ r, vt, enlace, enlacePedido, onReceptora }) {
 }
 
 /** Aviso al abrir un calculo recibido por enlace. */
-function Recibido({ recibido, M, aviso, onCerrar }) {
+export function Recibido({ recibido, M, aviso, onCerrar }) {
   if (!recibido) return null;
   const otraVersion = recibido.huella && M.version.params.sha256 && !M.version.params.sha256.startsWith(recibido.huella);
   return (

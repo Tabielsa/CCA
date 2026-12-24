@@ -1,9 +1,7 @@
 import { useState } from "react";
 // Formularios por regimen. Cada uno arma la entrada del motor; ninguno calcula.
-import { Num, numero, Texto, Fecha, Sel, Tri, Campo, Fuente } from "./campos.jsx";
-import { unidadEdificabilidad, notaFrente, nombreVisible, conEnglobe } from "./flujo.js";
-
-const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+import { Num, numero, Fecha, Sel, Tri, Campo, Fuente } from "./campos.jsx";
+import { unidadEdificabilidad, nombreVisible } from "./flujo.js";
 
 const art = (x) => x?._art;
 
@@ -200,125 +198,6 @@ export function FormApev({ M, op, e, set, sug = {}, cap }) {
       <Sel etiqueta="Característica prioritaria" nota={A.prioridades._art} valor={e.prioridad} set={(v) => set({ ...e, prioridad: v })} opciones={A.prioridades.lista} vacio="Ninguna" />
       <Raras nota="CUR 10.1" items={[{ id: "convenio", t: "Parcela objeto de Convenio Urbanístico", valor: e.convenio_urbanistico }]}
         elegir={(v) => set({ ...e, convenio_urbanistico: v === undefined ? undefined : v === "convenio" })} />
-      </>}
-    </>
-  );
-}
-
-const RESP = { indeterminado: "Indeterminado", no_cabe: "No cabe", cabe: "Cabe" };
-
-/** Cifra de CCA a ubicar: del calculo emisor anterior (sugerida) o cargada a mano. Estado vacio si no hay ninguna. */
-function CifraCCA({ e, set, cifra, traspaso }) {
-  if (cifra.origen === "vacio") {
-    return (
-      <div className="cifra-cca vacia">
-        <b>Sin cifra de CCA</b>
-        <p>Nadie calculó un emisor en esta sesión. Cargá a mano los m² de CCA a ubicar, o calculá primero un emisor.</p>
-        <Num etiqueta="CCA a ubicar" nota="Cifra de un certificado o de un cálculo propio" valor={e.cca_m2} unidad="m²" set={(v) => set({ ...e, cca_m2: v })} />
-      </div>
-    );
-  }
-  return (
-    <div className={"cifra-cca " + cifra.origen}>
-      <Num etiqueta="CCA a ubicar" nota="Se usa para filtrar los ejes; no cambia la envolvente" valor={e.cca_m2} unidad="m²" set={(v) => set({ ...e, cca_m2: v })}
-        sug={traspaso ?? undefined} />
-      {cifra.origen === "usuario" && traspaso && Number(e.cca_m2) !== traspaso.valor && (
-        <p className="nota-cifra">Cargada a mano. El cálculo anterior daba {fmtM2(traspaso.valor)} m².</p>
-      )}
-    </div>
-  );
-}
-
-function Englobamiento({ M, e, set, englobe }) {
-  const lista = e.parcela?.englobe ?? [];
-  const [nuevo, setNuevo] = useState("");
-  if (!e.parcela?.smp) return null;
-  const poner = (l) => set(conEnglobe(e, l));
-  const agregar = (s) => { const n = M.normalizarSMP?.(s); if (n && n !== M.normalizarSMP(e.parcela.smp) && !lista.includes(n)) poner([...lista, n]); setNuevo(""); };
-  const c = englobe?.contiguidad;
-  return (
-    <details className="englobe" open={lista.length > 0}>
-      <summary>Englobar con linderas{lista.length ? ` (${lista.length})` : ", opcional"}</summary>
-      <p className="ayuda">Sumá parcelas linderas para evaluarlas como una sola receptora. Que se puedan unificar es un supuesto tuyo.</p>
-      {lista.length > 0 && (
-        <ul className="chips">
-          {lista.map((s) => <li key={s}>{s}<button type="button" onClick={() => poner(lista.filter((x) => x !== s))} aria-label={`Quitar ${s}`}>Quitar</button></li>)}
-        </ul>
-      )}
-      {c && <p className={"contiguidad " + (c.contiguas ? "ok" : "no")}>{c.contiguas === null ? `Sin geometría para: ${c.faltan.join(", ")}` : c.contiguas ? "Las parcelas lindan entre sí (parcelario CUR)" : `No forman un solo bloque: ${c.componentes.map((g) => g.join(" + ")).join(" | ")}`}</p>}
-      {englobe?.linderas?.length > 0 && (
-        <div className="linderas">
-          <span>Linderas sobre el mismo eje:</span>
-          {englobe.linderas.map((f) => (
-            <button type="button" key={f.properties.smp} onClick={() => agregar(f.properties.smp)}>
-              Sumar {f.properties.smp}{M.parcela(f.properties.smp)?.frente_geom_m ? `, ${M.parcela(f.properties.smp).frente_geom_m.toLocaleString("es-AR")} m` : ""}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="agregar">
-        <input type="text" value={nuevo} placeholder="Otro SMP" onChange={(x) => setNuevo(x.target.value)} onKeyDown={(x) => { if (x.key === "Enter") agregar(nuevo); }} aria-label="SMP a englobar" />
-        <button type="button" onClick={() => agregar(nuevo)}>Sumar</button>
-      </div>
-    </details>
-  );
-}
-
-export function FormReceptora({ M, op, e, set, sug = {}, cifra, traspaso, ejes, englobe, cap }) {
-  const ver = (id) => !cap || cap === id;
-  const ex = e.exclusiones ?? {};
-  const setX = (k) => (v) => set({ ...e, exclusiones: { ...ex, [k]: v } });
-  const visibles = ejes?.visibles ?? op.ejesReceptores.map((x) => ({ eje: x.id, tramo: x.tramo, respuesta: "indeterminado" }));
-  const elegidoDescartado = e.eje ? ejes?.descartados.find((x) => x.eje === e.eje) : null;
-  const opcionesEje = [...visibles, ...(elegidoDescartado ? [elegidoDescartado] : [])]
-    .map((x) => ({ v: x.eje, t: `${nombreVisible(x.eje)}: ${RESP[x.respuesta]}${x.plano_limite_m ? `, hasta ${x.plano_limite_m} m` : ""}` }));
-  return (
-    <>
-      {ver("cca") && <CifraCCA e={e} set={set} cifra={cifra} traspaso={traspaso} />}
-      {ver("parcela") && <>
-      <Englobamiento M={M} e={e} set={set} englobe={englobe} />
-      </>}
-      {ver("frente") && <>
-      <Num etiqueta={e.parcela?.englobe?.length ? "Frente del conjunto" : "Frente de la parcela"} nota="Define el caso, CUR 10.1.4.1" valor={e.parcela?.frente_m} paso={0.1} unidad="m"
-        set={(v) => set({ ...e, parcela: { ...e.parcela, frente_m: v } })} sug={sug["parcela.frente_m"]} />
-      {notaFrente(M, e) && <p className="nota-frente">{notaFrente(M, e)}</p>}
-      <Sel ancla="campo-linderos" etiqueta="Linderos consolidados" nota="CUR 10.1.4.1" valor={e.contexto} set={(v) => set({ ...e, contexto: v })} opciones={op.contextosReceptora} />
-      <Num etiqueta="Plano límite de la UE o AEI" nota="CUR 10.1.4" valor={e.plano_limite_ue_m} paso={0.1} unidad="m" set={(v) => set({ ...e, plano_limite_ue_m: v })} sug={sug["plano_limite_ue_m"]} />
-      <Sel etiqueta="Eje receptor" nota="CUR 10.1.4.2. La lista deja solo los ejes que podrían absorber la cifra" valor={e.eje} set={(v) => set({ ...e, eje: v })}
-        opciones={opcionesEje} sug={sug["eje"]} />
-      {elegidoDescartado && <p className="eje-descartado-elegido">El eje elegido no cabe: {elegidoDescartado.motivo}. {elegidoDescartado._art}</p>}
-      {ejes?.descartados.length > 0 && (
-        <div className="descartados">
-          <b>Ejes descartados para esta parcela</b>
-          <ul>{ejes.descartados.map((x) => <li key={x.eje}><span>{x.eje}</span> {x.motivo}. <small>{x._art}</small></li>)}</ul>
-        </div>
-      )}
-      <Tri etiqueta="Frentista al eje" nota="CUR 10.1.4" valor={e.frente_sobre_eje} set={(v) => set({ ...e, frente_sobre_eje: v })} sug={sug["frente_sobre_eje"]} />
-      {e.contexto && /Semilibre/.test(e.contexto) && (
-        <Num etiqueta="Plano límite del consolidado más alto de la manzana" nota="Tope del caso B, CUR 10.1.4.1.2" valor={e.plano_limite_consolidado_mas_alto_m} paso={0.1} unidad="m"
-          set={(v) => set({ ...e, plano_limite_consolidado_mas_alto_m: v })} />
-      )}
-      </>}
-      {ver("volumetria") && <>
-      <Sel etiqueta="Categoría de la Unidad de Edificabilidad" nota="Separaciones laterales, CUR 6.5.2.1.3" valor={e.unidad_edificabilidad} set={(v) => set({ ...e, unidad_edificabilidad: v })}
-        opciones={Object.keys(M.p.receptoras.separacion_ejes_medianeros.por_unidad_edificabilidad_m)} />
-      {e.contexto && /Semilibre/.test(e.contexto) && (
-        <>
-          <Sel etiqueta="Lado del lindero Entre Medianeras, mirando desde la calle" nota="Caso B: separación de 3 m de esa LDP" valor={e.lado_lindero_em} set={(v) => set({ ...e, lado_lindero_em: v })}
-            opciones={[{ v: "izquierda", t: "Izquierda" }, { v: "derecha", t: "Derecha" }]} />
-          <Num etiqueta="Plano límite del lindero Entre Medianeras" nota="Caso B: base del volumen con retiro" valor={e.altura_lindero_em_m} paso={0.1} unidad="m" set={(v) => set({ ...e, altura_lindero_em_m: v })} />
-        </>
-      )}
-      <Texto etiqueta="Lindero catalogado (nivel)" nota="CUR 10.1.4: requiere consulta" valor={e.lindero_catalogado} set={(v) => set({ ...e, lindero_catalogado: v })} ph="Integral, Estructural, Cautelar" />
-      </>}
-      {ver("exclusiones") && <>
-      <Tri etiqueta="Tiene bienes catalogados" nota="CUR 10.1.4" valor={ex.tiene_catalogado} set={setX("tiene_catalogado")} sug={sug["exclusiones.tiene_catalogado"]} />
-      <Raras nota="CUR 10.1.4 y 10.1" items={[
-          { id: "aloja_emisor", t: "Aloja un proyecto emisor", valor: ex.aloja_emisor },
-          { id: "emite_y_recibe", t: "Emitiría y recibiría CCA a la vez", valor: ex.emite_y_recibe },
-          { id: "convenio_urbanistico", t: "Objeto de Convenio Urbanístico", valor: ex.convenio_urbanistico },
-        ]}
-        elegir={(v) => set({ ...e, exclusiones: { ...ex, ...Object.fromEntries(["aloja_emisor", "emite_y_recibe", "convenio_urbanistico"].map((k) => [k, v === undefined ? undefined : v === k])) } })} />
       </>}
     </>
   );

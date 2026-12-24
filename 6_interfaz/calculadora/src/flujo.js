@@ -229,7 +229,8 @@ export function textoResultado(r, vt) {
 // ---------------- entrada por recorrido (etapa 5.1, paso 2) ----------------
 /** Que se abre al entrar: con un enlace (#p=… o datos) el calculo, como siempre; si no, el inicio. */
 export function vistaInicial(enlace) {
-  return enlace && (enlace.smp || enlace.datos) ? "calculadora" : "inicio";
+  if (!enlace || !(enlace.smp || enlace.datos)) return "inicio";
+  return VIAS_EMISORAS[enlace.via] ? "calculadora" : "recibir";
 }
 
 export const PUERTAS = ["genero", "recibir", "consulta"];
@@ -239,7 +240,7 @@ export const PUERTAS = ["genero", "recibir", "consulta"];
 export function destinoDePuerta(puerta, regimen) {
   if (puerta === "genero") return VIAS_EMISORAS[regimen] ? { vista: "calculadora", lado: "emisor", regimen } : null;
   if (puerta === "recibir" && regimen === "busco") return { vista: "candidatas", lado: "receptor", regimen: "rec" };
-  if (puerta === "recibir") return { vista: "calculadora", lado: "receptor", regimen: "rec" };
+  if (puerta === "recibir") return { vista: "recibir", lado: "receptor", regimen: "rec" };
   if (puerta === "consulta") return { vista: "mapa", lado: null, regimen: null, foco: (typeof regimen === "string" && regimen.trim()) || null };
   return null;
 }
@@ -250,7 +251,8 @@ export const GRUPOS = [
   { t: "¿Es obra nueva y agota su capacidad?", ids: ["obra_nueva", "agotar_capacidad"] },
   { t: "¿En qué punto está el trámite de obra?", ids: ["registro_o_permiso", "sin_inicio_obra_previo"] },
   { t: "Superficies: 60 % vivienda, hasta 30 % comunes y 40 % otros usos", ids: ["min_vivienda_60", "max_comunes_30", "max_otros_usos_40"] },
-  { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
+  { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico"] },
+  { t: "Exclusiones de la parcela receptora", ids: ["excl_catalogado", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
 ];
 /** La condicion tiene datos cargados y queda abierta por otra razon (los porcentajes cambian segun la base, por ejemplo). */
 const conDatos = (x) => / %|no son válidas/.test(x.detalle ?? "");
@@ -382,7 +384,7 @@ export const CAPITULOS = {
       [["es_estacionamiento_o_baldio"], ["cesion_en_condiciones"], ["convenio_urbanistico"]]),
   ],
   rec: [
-    CAP("cca", "CCA a ubicar", ["cca_m2"], [["cca_m2"]]),
+    CAP("cca", "CCA a ubicar", ["cca_m2"]),
     CAP("parcela", "Parcela y englobe", ["parcela.smp", "parcela.englobe"], [["parcela.smp"]]),
     CAP("frente", "Frente y eje", ["parcela.frente_m", "contexto", "plano_limite_ue_m", "eje", "frente_sobre_eje", "plano_limite_consolidado_mas_alto_m"],
       [["parcela.frente_m"], ["contexto"], ["plano_limite_ue_m"], ["eje"]]),
@@ -409,7 +411,7 @@ const RESTRICCION_CAPITULO = {
   cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
     cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
   apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", ejecucion_espacio_verde: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },
-  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", linderos: "frente", caso_admisible: "frente", altura_sobre_ue: "frente", ue_vs_parcelario: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", sobre_plano_limite: "frente",
+  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", linderos: "frente", caso_admisible: "frente", altura_sobre_ue: "frente", ue_vs_parcelario: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", tope_manzana_B: "frente", eje_vs_plano: "frente", sobre_plano_limite: "frente",
     englobamiento_parcelas: "parcela", englobamiento_contiguo: "parcela", englobamiento_eje: "parcela", linderos_catalogados: "volumetria",
     excl_catalogado: "exclusiones", excl_aloja_emisor: "exclusiones", excl_doble_condicion: "exclusiones", excl_convenio_urbanistico: "exclusiones" },
 };
@@ -540,6 +542,7 @@ export function capituloInicial(via, c) {
 
 /** Primer capitulo en falta (para el enlace de pedido de datos), o null si no falta ninguno. */
 export function primerCapituloEnFalta(via, e, r) {
+  if (via === "rec") return pestanasResultado(r).pestanas.find((p) => p.k === "indeterminado").puntos[0]?.cap ?? null;
   return capitulos(via).find((c) => estadoCapitulo(via, e, r, c.id) === "falta")?.id ?? null;
 }
 
@@ -548,6 +551,71 @@ export function vecinos(via, actual, conResultado = false) {
   const ids = [...capitulos(via).map((c) => c.id), ...(conResultado ? ["resultado"] : [])];
   const i = ids.indexOf(actual);
   return { anterior: i > 0 ? ids[i - 1] : null, siguiente: i >= 0 && i < ids.length - 1 ? ids[i + 1] : null };
+}
+
+// ---------------- "Recibir CCA": la receptora en una sola pagina ----------------
+// Los capitulos de la receptora quedan como grupos de campos: dicen que campo resuelve cada restriccion y a donde
+// llevan los enlaces guardados con c=cca, parcela, frente, volumetria o exclusiones.
+const ANCLA_GRUPO = { cca: "campo-cca", parcela: "campo-smp", frente: "campo-frente", volumetria: "campo-categoria", exclusiones: "campo-exclusiones" };
+const ANCLA_REC = { frentista_eje: "campo-frentista", eje_vs_plano: "campo-frentista", linderos: "campo-linderos", altura_sobre_ue: "campo-ue", ue_vs_parcelario: "campo-ue",
+  tope_manzana_B: "campo-consolidado", linderos_catalogados: "campo-lindero-catalogado", englobamiento_parcelas: "campo-englobe", englobamiento_contiguo: "campo-englobe", englobamiento_eje: "campo-englobe" };
+/** Campo de la pagina al que lleva un enlace con c=, o null. */
+export const anclaDeGrupo = (c) => ANCLA_GRUPO[c] ?? null;
+/** Campo de la pagina que resuelve una restriccion de la receptora. */
+export function anclaReceptora(x) {
+  const id = (x?.ids ?? [x?.id])[0];
+  if (id === "frentista_eje" && /^Falta el eje/.test(x.detalle ?? "")) return "campo-eje";
+  if (id === "caso_admisible") return /frente/.test(x.detalle ?? "") ? "campo-frente" : /eje|sin plano/.test(x.detalle ?? "") ? "campo-eje" : "campo-linderos";
+  return ANCLA_REC[id] ?? anclaDeGrupo(capituloDeRestriccion("rec", id));
+}
+
+/** Tipo de linderos segun el caso del 10.1.4.1 que los describe: em, mixto, pl; "otro" si la norma no lo tipifica. */
+export function tipoLinderos(M, contexto) {
+  if (!contexto) return null;
+  const K = M.p.receptoras.casos, n = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return n(contexto) === n(K["A.1"].contexto) ? "em" : n(contexto) === n(K.B.contexto) ? "mixto" : n(contexto) === n(K.C.contexto) ? "pl" : "otro";
+}
+
+// Exclusiones de la receptora (CUR 10.1 y 10.1.4), con el texto corto de su boton
+export const EXCLUSIONES_REC = [["tiene_catalogado", "Bienes catalogados"], ["aloja_emisor", "Aloja un emisor"], ["emite_y_recibe", "Emite y recibe a la vez"], ["convenio_urbanistico", "Convenio urbanístico"]];
+/** "Nada de esto": declara las cuatro en no. Tocarlo de nuevo las deja sin declarar. */
+export function nadaDeEsto(ex) {
+  const ya = EXCLUSIONES_REC.every(([k]) => ex?.[k] === false);
+  return Object.fromEntries(EXCLUSIONES_REC.map(([k]) => [k, ya ? undefined : false]));
+}
+/** Marca o desmarca una exclusion. No declara nada sobre las otras. */
+export const alternarExclusion = (ex, k) => ({ ...ex, [k]: ex?.[k] === true ? undefined : true });
+
+/** Numero escrito a mano en es-AR: "27,6", "27.6", "2.760" (miles, solo si se pide). null si no es un numero o es negativo. */
+export function leerNumero(texto, miles = false) {
+  let t = String(texto ?? "").trim().replace(/\s/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (miles && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  return /^\d+(\.\d*)?$|^\.\d+$/.test(t) ? Number(t) : null;
+}
+
+const PIDE = { "campo-linderos": "Qué hay a los lados", "campo-exclusiones": "Si tiene alguna exclusión", "campo-eje": "El eje receptor", "campo-consolidado": "El consolidado más alto de la manzana", "campo-frentista": "Si es frentista al eje" };
+/**
+ * Veredicto en una frase, con lo que falta. El estado es el del motor; aca solo se redacta.
+ * Devuelve { clase: ok | ind | no | vacio, titulo, texto, falta: [{ t, campo }] }
+ */
+export function veredictoReceptora(r, cca) {
+  if (!r || (!r.parcela?.smp && sinFrente(r))) return { clase: "vacio", titulo: "Elegí una parcela", texto: "Escribí el SMP o la dirección, o buscá una entre las candidatas.", falta: [] };
+  const P = pestanasResultado(r).pestanas;
+  const de = (k) => P.find((p) => p.k === k).puntos;
+  const falta = de("indeterminado").map((x) => ({ campo: x.campo, t: x.id === "caso_admisible" && sinFrente(r) ? "El frente" : PIDE[x.campo] && x.id !== "caso_admisible" ? PIDE[x.campo] : nombreVisible(x.regla) }));
+  const estado = r.validacion.estado;
+  if (estado === "no_admisible") {
+    const [x] = de("no_cumple");
+    const porque = x ? nombreVisible(x.detalle && !x.id.startsWith("excl_") ? x.detalle : x.regla).replace(/\.$/, "") : "";
+    return { clase: "no", titulo: "No puede recibir", texto: `No admisible. ${porque}${x?._art ? ` (${x._art})` : ""}.`, falta };
+  }
+  if (estado === "indeterminado") return { clase: "ind", titulo: falta.length ? textoRespuestas(falta.length) : "Indeterminado", texto: "Indeterminado hasta definir:", falta };
+  const hab = r.envolvente.casos.filter((c) => c.habilitado);
+  const art = r.restricciones.find((x) => x.id === "capacidad_por_factibilidad")?._art;
+  const h = textoAlturaUE(hab[0]);
+  return { clase: "ok", titulo: "Puede recibir, en principio", falta,
+    texto: `Admisible, en forma preliminar. ${hab.map((c) => `Caso ${c.caso} (${c._art})`).join(" o ")}: plano límite ${hab[0].plano_limite_efectivo_m.toLocaleString("es-AR")} m${h ? `, ${h.replace(/,0 m$/, " m")} sobre la UE` : ""}. ${cca > 0 ? `Si entran tus ${fmt0(cca)} m² lo define` : "La capacidad la define"} la Factibilidad (${art}).` };
 }
 
 // ---------------- resultado mas corto (etapa 5.2, paso 4) ----------------
@@ -565,7 +633,10 @@ export function pestanasResultado(r) {
   const via = viaDeRegimen(r?.regimen);
   const x = r?.restricciones ?? [];
   const pm = preguntasMinimas({ restricciones: porDefinir(r) });
-  const conCap = (p) => ({ ...p, cap: capituloDeRestriccion(via, (p.ids ?? [p.id])[0]) });
+  const conCap = (p) => {
+    const cap = capituloDeRestriccion(via, (p.ids ?? [p.id])[0]);
+    return via === "rec" ? { ...p, cap, campo: p.campo ?? anclaReceptora(p) ?? undefined } : { ...p, cap };
+  };
   const pestanas = PESTANAS.map(([k, t]) => {
     const puntos = k === "indeterminado"
       ? [...pm.preguntas, ...agrupar(pm.otras)].map(conCap)

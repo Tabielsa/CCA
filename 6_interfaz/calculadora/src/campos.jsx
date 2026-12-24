@@ -6,7 +6,8 @@
 // o elegir otro valor lo reemplaza. Nunca es un valor fijo.
 
 import { useEffect, useState } from "react";
-import { nombreVisible } from "./flujo.js";
+import { nombreVisible, leerNumero, conOtraParcela } from "./flujo.js";
+import { pareceDireccion } from "./direcciones.js";
 import { esFecha } from "@proyecto/motor/index.js";
 const ETIQ_TIPO = { oficial: "Dato oficial", estimado: "Estimación", indicio: "Indicio", calculo: "Cálculo anterior", medido: "Medición" };
 
@@ -46,6 +47,32 @@ export function Num({ etiqueta, nota, valor, set, paso = 1, unidad, sug, ancla }
         onChange={(e) => numero(e.target.value, set)} />
       {unidad && <span className="unidad">{unidad}</span>}
     </Campo>
+  );
+}
+
+/** Eventos del campo de parcela: SMP (se normaliza al salir) o direccion (Enter la busca en el mapa). */
+export function entradaParcela({ M, e, set, onBuscar }) {
+  const poner = (v) => set(conOtraParcela(e, v || undefined, M.normalizarSMP));
+  return {
+    type: "text", value: e.parcela?.smp ?? "", placeholder: "000-000-000",
+    onChange: (x) => poner(x.target.value),
+    onBlur: (x) => { const v = x.target.value.trim(), n = M.normalizarSMP?.(v); if ((n || v) !== x.target.value) poner(n || v); },
+    onKeyDown: (x) => { if (x.key !== "Enter") return; const v = x.target.value.trim(); if (!M.normalizarSMP?.(v) && pareceDireccion(v)) onBuscar?.(v); },
+  };
+}
+
+/** Numero escrito con coma dentro de una celda. En verde si viene del parcelario; vaciarlo vuelve a ese valor. */
+export function Medida({ id, etiqueta, valor, sug, set, unidad = "m", miles = false, ph }) {
+  const [texto, setTexto] = useState(null);   // lo que se esta tipeando
+  const sugerido = valor === undefined && sug?.valor != null;
+  const v = valor ?? (sugerido ? sug.valor : undefined);
+  const escribir = (t) => { setTexto(t); const n = leerNumero(t, miles); if (t.trim() === "") set(undefined); else if (n !== null) set(n); };
+  return (
+    <label className={"celda" + (sugerido ? " del-parcelario" : "")} htmlFor={id} title={sugerido ? sug.procedencia : undefined}>
+      <span>{etiqueta}</span>
+      <div><input id={id} type="text" inputMode="decimal" placeholder={ph} value={texto ?? (v === undefined ? "" : Number(v).toLocaleString("es-AR", { maximumFractionDigits: 2 }))}
+        onChange={(x) => escribir(x.target.value)} onBlur={() => setTexto(null)} />{unidad}</div>
+    </label>
   );
 }
 

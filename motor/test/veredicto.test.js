@@ -54,7 +54,7 @@ test("linderos: son una pregunta y Resolver lleva a su campo", () => {
   assert.deepEqual(p.map((x) => [x.id, x.campo]), [["linderos", "campo-linderos"]]);
   assert.equal(capituloDeAncla("campo-linderos"), "frente");
   assert.equal(capituloDeRestriccion("rec", "linderos"), "frente");
-  assert.match(readFileSync(new URL("../../6_interfaz/calculadora/src/formularios.jsx", import.meta.url), "utf8"), /ancla="campo-linderos"/);
+  assert.match(readFileSync(new URL("../../6_interfaz/calculadora/src/Recibir.jsx", import.meta.url), "utf8"), /id="campo-linderos"/);
 });
 test("englobe: sumar o quitar parcelas borra el frente y los linderos", () => {
   const e = { parcela: { smp: "025-002-010", frente_m: 16.78 }, contexto: EM, eje: "Av. Cabildo" };
