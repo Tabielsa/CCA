@@ -217,6 +217,7 @@ Tests en `motor/test/hallazgos.test.js`.
 - **Superficie proyectada y edificable** (CUR 10.1.3.1; Res. 98/26 art. 1): en Emisor Sur, si se cargó la superficie edificable y la proyectada (que no incluye balcones) es mayor, `proyectada_vs_edificable` queda `indeterminado` con los dos valores. Sin tolerancia. Si la edificable no está cargada, la restricción no aparece.
 - **Emisión previa del catalogado** (CUR 10.1.3.2, párrafo 4): el campo entrega AAAA-MM-DD. Si llega algo que no es una fecha real (un enlace viejo), `recupera_condicion` queda `indeterminado` y pide la fecha (`esFecha`, en `5_calculo/fechas.js`).
 - **Catalogado sin SupC** (CUR 10.1.3.2.2): el motor sigue evaluando coeficientes y condiciones y devuelve `resultado_m2: null`. El resultado y "Pedir los datos que faltan" (`lineasPedido`) listan todo desde el principio, y un incumplimiento declarado se muestra aunque falte la SupC.
+- **APEV, quién ejecuta el espacio verde** (CUR 10.13): sin respuesta, la cifra sigue siendo la base y el veredicto no cambia. La restricción informativa `ejecucion_espacio_verde` y `cca_si_ejecuta_espacio_verde_m2` dicen cuánto daría si lo ejecuta el solicitante; lo calcula el motor con el factor de `params.json` y se muestra junto a la cifra.
 
 ## Escenarios de usuario
 

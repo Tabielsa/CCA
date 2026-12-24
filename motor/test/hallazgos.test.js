@@ -103,3 +103,17 @@ test("5. sin SupC un incumplimiento declarado se muestra", () => {
   assert.equal(r.operaciones.length, 0);
   assert.equal(restr(r, "supC").estado, "indeterminado");
 });
+
+// ---------------- 6. APEV: quién ejecuta el espacio verde (CUR 10.13) ----------------
+for (const [v, m2, nota] of [[undefined, 3000, 3600], [true, 3600, undefined], [false, 3000, undefined]]) {
+  test(`6. APEV con 3.000 m², ejecuta ${v}: ${m2} m²`, () => {
+    const r = calcularEmisorApev(M, { parcela: { smp: "AP", superficie_parcela_m2: 700 }, poligono: "Boedo", capacidad_constructiva_em_m2: 3000, solicitante_ejecuta_espacio_verde: v,
+      es_estacionamiento_o_baldio: true, cesion_en_condiciones: true, convenio_urbanistico: false });
+    assert.equal(r.resultado_m2, m2);
+    assert.equal(r.validacion.estado, "admisible_preliminar");
+    assert.equal(r.cca_si_ejecuta_espacio_verde_m2, nota);
+    const x = restr(r, "ejecucion_espacio_verde");
+    assert.equal(x?.estado, nota && "informativa");
+    if (nota) assert.match(x.detalle, /3\.600 m²/);
+  });
+}

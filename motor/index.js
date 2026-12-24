@@ -142,6 +142,15 @@ export function calcularEmisorApev(M, e, opts = {}) {
   { const cp = completarDesdeParcelario(M, "emisor_apev", e, t); e = cp.e; t.adjuntar("elegibilidad_territorial", cp.territorial); }
   reglasEmisorApev(M, e, t);
   const cap = Number(e.capacidad_constructiva_em_m2);
+  // Sin respuesta sobre la ejecucion, la cifra es la base y se informa cuanto daria con el factor (CUR 10.13)
+  const FE = A.factor_ejecucion_espacio_verde;
+  let siEjecuta = {};
+  if (e.solicitante_ejecuta_espacio_verde === undefined || e.solicitante_ejecuta_espacio_verde === null) {
+    const m2 = cap > 0 ? ccaApev({ capacidadEM: cap, factor: FE.valor }).resultado : null;
+    if (m2 !== null) siEjecuta = { cca_si_ejecuta_espacio_verde_m2: t.intermedio("cca_si_ejecuta_espacio_verde", Math.round(m2 * 1e6) / 1e6) };
+    t.restriccion({ id: "ejecucion_espacio_verde", regla: FE.regla, estado: R.INFORMATIVA,
+      detalle: `Falta declarar si el solicitante ejecuta el espacio verde.${m2 !== null ? ` Si lo ejecuta, la CCA sería de ${nf(m2)} m²` : ""}`, art: FE._art });
+  }
   if (!(cap > 0)) {
     t.faltante("Capacidad constructiva Entre Medianeras de la parcela según su UE", A.capacidad_base.insumo, A.capacidad_base._art);
     t.restriccion({ id: "capacidad_base", regla: A.capacidad_base.regla, estado: R.INDETERMINADO, art: A.capacidad_base._art });
@@ -151,7 +160,7 @@ export function calcularEmisorApev(M, e, opts = {}) {
   t.supuesto("Capacidad constructiva Entre Medianeras cargada por el usuario; el Título 6 no esta extraido.");
   const f = e.solicitante_ejecuta_espacio_verde === true ? t.param("factor_ejecucion_espacio_verde", A.factor_ejecucion_espacio_verde.valor, A.factor_ejecucion_espacio_verde._art) : 1;
   const cca = t.op(ccaApev({ capacidadEM: cap, factor: f }), A._art);
-  return t.cerrar(cca);
+  return t.cerrar(cca, siEjecuta);
 }
 
 // ------------------------------------------------------------------ Parcela Receptora

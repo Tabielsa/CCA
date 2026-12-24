@@ -160,6 +160,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
           <>
             <div className="cifra">{r.resultado_m2 === null ? <span className="sin">Sin m²</span> : <>{fmt(r.resultado_m2)}<em>m²</em></>}</div>
             <p className="rotulo">CCA generada</p>
+            {r.resultado_m2 !== null && r.cca_si_ejecuta_espacio_verde_m2 > 0 && <p className="leyenda">Falta declarar si el solicitante ejecuta el espacio verde. Si lo ejecuta, daría {fmt(r.cca_si_ejecuta_espacio_verde_m2)} m².</p>}
             {r.cca_si_fuera_admisible_m2 > 0 && <p className="leyenda">No genera CCA. Si cumpliera las condiciones generaría {fmt(r.cca_si_fuera_admisible_m2)} m², solo como referencia.</p>}
           </>
         )}
