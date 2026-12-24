@@ -286,10 +286,14 @@ export function preguntasMinimas(r) {
   return { minimas, preguntas, otras: ind.filter((x) => !PREGUNTA_MINIMA[x.id]) };
 }
 
+/** Veredicto mientras faltan respuestas del usuario. */
+export const textoRespuestas = (n) => (n === 1 ? "Falta 1 respuesta" : `Faltan ${n} respuestas`);
+
 /** Renglones de "Pedir los datos que faltan": cada pendiente con su detalle cuando dice que dato es. */
 export function lineasPedido(r) {
   return agrupar((r?.restricciones ?? []).filter((x) => x.estado === "indeterminado"))
-    .map((x) => (x.detalle && !x.ids && x.detalle !== "Sin declarar" ? `${x.regla}: ${x.detalle}` : x.regla));
+    .map((x) => (x.detalle && !x.ids && x.detalle !== "Sin declarar" ? `${x.regla}: ${x.detalle}` : x.regla))
+    .map(nombreVisible);
 }
 
 // Atribucion del parcelario (licencia declarada en el dataset Codigo Urbanistico de BA Data: CC-BY-2.5-AR).
@@ -387,7 +391,7 @@ export function capituloDeCampo(via, ruta) {
 
 const ANCLA_CAPITULO = { "campo-obra": "proyecto", "campo-tramite": "proyecto", "campo-fachada": "proyecto", "campo-superficies": "superficies", "campo-intervencion": "intervencion", "campo-linderos": "frente" };
 const RESTRICCION_CAPITULO = {
-  sur: { adps_parcelario: "parcela", borde_reconstruido: "parcela", localizacion: "localizacion", superficies_sin_bucket: "superficies", proyectada_vs_edificable: "superficies", exclusiones: "raras", zona_vs_parcelario: "raras", convenio_urbanistico: "raras" },
+  sur: { adps_parcelario: "parcela", borde_reconstruido: "parcela", localizacion: "localizacion", superficies_sin_bucket: "superficies", superficies_invalidas: "superficies", proyectada_vs_edificable: "superficies", exclusiones: "raras", zona_vs_parcelario: "raras", convenio_urbanistico: "raras" },
   cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
     cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
   apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", ejecucion_espacio_verde: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },
@@ -571,10 +575,18 @@ export function partirAviso(texto) {
 // ---------------- candidatas como franja y fichas (etapa 5.2, paso 5) ----------------
 // Las cifras salen de destinosPorEje en vivo; candidatas.json (exportar_candidatas.py) solo trae las formas.
 
+/** Texto para mostrar: los identificadores y listas de los datos van sin tildes (Av. Cordoba 1, Perimetro Libre)
+ *  y asi se comparan y viajan en los enlaces. Aca se les pone la tilde, sin tocar el valor. */
+const TILDES_NOMBRES = { Cordoba: "Córdoba", Constitucion: "Constitución", Olimpica: "Olímpica", Cristobal: "Cristóbal",
+  Perimetro: "Perímetro", maquinas: "máquinas", modulos: "módulos", caracter: "carácter", minimo: "mínimo", simultanea: "simultánea",
+  Conservacion: "Conservación", Restauracion: "Restauración", Rehabilitacion: "Rehabilitación", tecnologicas: "tecnológicas",
+  Area: "Área", Proteccion: "Protección", Historica: "Histórica", jardin: "jardín", vestibulo: "vestíbulo", cajon: "cajón",
+  Cesion: "Cesión", baldios: "baldíos", publico: "público", poligonos: "polígonos", Aprobacion: "Aprobación", Declaracion: "Declaración",
+  Emision: "Emisión", Ejecucion: "Ejecución", prorroga: "prórroga" };
+const RE_TILDES = new RegExp(`\\b(${Object.keys(TILDES_NOMBRES).join("|")})\\b`, "g");
+export const nombreVisible = (s) => String(s ?? "").replace(RE_TILDES, (w) => TILDES_NOMBRES[w])
+  .replace(/\besta (?=condicionad|asociad)/g, "está ").replace(/^Que (?=hecho|pasa|superficie)/, "Qué ");
 /** Nombre corto de un eje para la barra: sin "Av." ni "Entorno". */
-/** Nombre de eje o poligono para mostrar: los identificadores de los datos van sin tildes (Av. Cordoba 1). */
-const TILDES_NOMBRES = { Cordoba: "Córdoba", Constitucion: "Constitución", Olimpica: "Olímpica", Cristobal: "Cristóbal" };
-export const nombreVisible = (s) => String(s ?? "").replace(/\b(Cordoba|Constitucion|Olimpica|Cristobal)\b/g, (w) => TILDES_NOMBRES[w]);
 export const nombreCortoEje = (eje) => nombreVisible(eje).replace(/^(Av\.|Entorno)\s+/, "");
 
 /** Barra por eje: un segmento por eje con su numero de candidatas. Los ejes sin candidatas van rayados

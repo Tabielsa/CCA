@@ -23,7 +23,7 @@ export function Campo({ etiqueta, nota, children, sug, usar, sugerido, ancla }) 
   return (
     <div id={ancla} className={"campo" + (sugerido ? " con-sugerencia" : "")}>
       <label>
-        {etiqueta}
+        {typeof etiqueta === "string" ? nombreVisible(etiqueta) : etiqueta}
         {nota && <span className="art">{nota}</span>}
         {sugerido && <Procedencia sug={sug} usar={usar} />}
       </label>
@@ -34,12 +34,15 @@ export function Campo({ etiqueta, nota, children, sug, usar, sugerido, ancla }) 
 
 const fmtSug = (v) => (typeof v === "boolean" ? (v ? "Sí" : "No") : v);
 
+/** Medidas y superficies: vacio borra el dato y un negativo no se acepta. */
+export const numero = (texto, set) => { if (texto === "") set(undefined); else if (Number(texto) >= 0) set(Number(texto)); };
+
 export function Num({ etiqueta, nota, valor, set, paso = 1, unidad, sug, ancla }) {
   const sugerido = valor === undefined && sug && sug.valor !== undefined && sug.valor !== null;
   return (
     <Campo ancla={ancla} etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(Number(sug.valor))}>
-      <input type="number" step={paso} className={sugerido ? "sugerido" : ""} value={valor ?? (sugerido ? sug.valor : "")}
-        onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />
+      <input type="number" min={0} step={paso} className={sugerido ? "sugerido" : ""} value={valor ?? (sugerido ? sug.valor : "")}
+        onChange={(e) => numero(e.target.value, set)} />
       {unidad && <span className="unidad">{unidad}</span>}
     </Campo>
   );
@@ -71,7 +74,7 @@ export function Sel({ etiqueta, nota, valor, set, opciones, vacio = "Sin declara
     <Campo ancla={ancla} etiqueta={etiqueta} nota={nota} sug={sug} sugerido={sugerido} usar={() => set(sug.valor)}>
       <select className={sugerido ? "sugerido" : ""} value={actual === false ? "" : actual} onChange={(e) => set(e.target.value === "" ? undefined : e.target.value)}>
         {vacio !== null && <option value="">{vacio}</option>}
-        {opciones.map((o) => (typeof o === "string" ? <option key={o} value={o}>{nombreVisible(o)}</option> : <option key={o.v} value={o.v}>{o.t}</option>))}
+        {opciones.map((o) => (typeof o === "string" ? <option key={o} value={o}>{nombreVisible(o)}</option> : <option key={o.v} value={o.v}>{nombreVisible(o.t)}</option>))}
       </select>
     </Campo>
   );

@@ -8,16 +8,17 @@ const op = (id, descripcion, formula, operacion, resultado) => ({ id, descripcio
 export function superficiesPorCategoria(buckets, sup) {
   const cat = {};
   let proyectada = 0;
+  const invalidas = [];
   for (const b of buckets) {
     const m2 = Number(sup[b.id] ?? 0);
-    if (!(m2 >= 0)) throw new RangeError(`Superficie invalida en ${b.id}`);
+    if (!(m2 >= 0)) { invalidas.push(b); continue; }   // negativa o no numerica: no se suma, la fachada lo informa
     if (b.computa) {
       proyectada += m2;
       cat[b.categoria_uso] = (cat[b.categoria_uso] ?? 0) + m2;
     }
   }
   const desconocidos = Object.keys(sup).filter((k) => !buckets.some((b) => b.id === k));
-  return { porCategoria: cat, proyectada, desconocidos };
+  return { porCategoria: cat, proyectada, desconocidos, invalidas };
 }
 
 export function ccaSur({ viv, otros, kViv, kOtros, factor }) {

@@ -370,7 +370,7 @@ test("visor: volumen A.1 con retiro de 6 m de la LO y separaciones solo con UE d
   const v1 = volumenReceptora(f, r1, o);
   assert.equal(v1.alturas.base, 39.2);
   assert.equal(v1.alturas.tope, 60);
-  assert.ok(v1.retiros.aplicados.some((x) => /6 m de la Linea Oficial/.test(x.t)));
+  assert.ok(v1.retiros.aplicados.some((x) => /6 m de la Línea Oficial/.test(x.t)));
   assert.ok(sup(v1, "cca") < sup(v1, "sin_retiros"));
   assert.ok(v1.retiros.faltantes.some((x) => /Unidad de Edificabilidad/.test(x)));
   const v2 = volumenReceptora(f, evaluarReceptora(M, { ...base, unidad_edificabilidad: "C.M." }, { fecha: FECHA }), o);

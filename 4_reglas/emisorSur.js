@@ -15,12 +15,12 @@ export function reglasEmisorSur(M, e, x, t) {
   // --- Localizacion: poligono emisor o manzana de parcela unica en ADPS ---
   if (e.localizacion === "manzana_parcela_unica") {
     t.restriccion({ id: "localizacion", regla: L.manzana_parcela_unica.regla, estado: R.CUMPLE, detalle: "Declarado; geometría del ADPS no disponible", art: L.manzana_parcela_unica._art });
-    t.supuesto("La manzana es de parcela única y esta dentro del ADPS (declarado).");
+    t.supuesto("La manzana es de parcela única y está dentro del ADPS (declarado).");
   } else {
     const pol = M.poligonoEmisor(e.poligono);
     t.restriccion({ id: "localizacion", regla: L.poligono_emisor.regla, estado: pol ? R.CUMPLE : e.poligono === undefined ? R.INDETERMINADO : R.NO_CUMPLE,
-      detalle: pol ? `${pol.id}: ${pol.delimitacion}` : e.poligono === undefined ? "Falta el polígono: no se declaro ni se pudo estimar desde el SMP" : `"${e.poligono}" no es un polígono emisor`, art: M.t.poligonos_emisores_adps._art });
-    if (pol) t.supuesto("Pertenencia al polígono declarada: el Plano 10.1 no esta incorporado.");
+      detalle: pol ? `${pol.id}: ${pol.delimitacion}` : e.poligono === undefined ? "Falta el polígono: no se declaró ni se pudo estimar desde el SMP" : `"${e.poligono}" no es un polígono emisor`, art: M.t.poligonos_emisores_adps._art });
+    if (pol) t.supuesto("Pertenencia al polígono declarada: el Plano 10.1 no está incorporado.");
   }
 
   // --- Exclusiones territoriales y generales ---
@@ -51,6 +51,7 @@ export function reglasEmisorSur(M, e, x, t) {
 
   const evaluar = (id, num, cmp) => {
     const a = A[id];
+    if (x.invalidas) return { id, regla: a.regla, estado: R.INDETERMINADO, detalle: "Hay superficies que no son válidas", art: a._art };
     const rs = Object.fromEntries(usar.map((b) => [b, ratio(num, bases[b])]));
     for (const [b, v] of Object.entries(rs)) t.intermedio(`${id}.sobre_${b}`, v);
     const oks = Object.values(rs).filter((v) => v !== null).map((v) => cmp(v, a.umbral));
@@ -62,7 +63,7 @@ export function reglasEmisorSur(M, e, x, t) {
   t.restriccion(evaluar("max_otros_usos_40", x.otros, (v, u) => v <= u));
 
   // La proyectada (sin balcones) sale de la edificable: no puede superarla. Se redondea solo el ruido de punto flotante.
-  if (e.superficie_edificable_m2 > 0) {
+  if (e.superficie_edificable_m2 > 0 && !x.invalidas) {
     const ed = Number(e.superficie_edificable_m2), pr = Math.round(x.proyectada * 1e6) / 1e6;
     t.restriccion({ id: "proyectada_vs_edificable", regla: "La superficie proyectada no supera la edificable de la parcela", estado: pr > ed ? R.INDETERMINADO : R.CUMPLE,
       detalle: `Proyectada, sin balcones: ${nf(pr)} m². Edificable: ${nf(ed)} m²${pr > ed ? ". Revisá las superficies cargadas" : ""}`, art: "CUR 10.1.3.1; Res. 98/26 art. 1" });
@@ -71,7 +72,7 @@ export function reglasEmisorSur(M, e, x, t) {
   // Comunes: si exceden, el efecto depende de la interpretacion vigente.
   const com = evaluar("max_comunes_30", x.comunes, (v, u) => v <= u);
   let resultadoAlternativo = null;
-  if (com.estado !== R.CUMPLE && x.comunes > 0) {
+  if (!x.invalidas && com.estado !== R.CUMPLE && x.comunes > 0) {
     const IE = M.interp("efecto_exceso_comunes");
     t.interpretacion(IE);
     const baseTope = bases[usar.find((b) => bases[b] > 0)] ?? 0;

@@ -7,7 +7,7 @@ import { C } from "./estiloBase.js";
 import { proyector, anilloExterior, centroide, recortar, lados } from "./geometria.js";
 
 export const NOTA_VOLUMEN =
-  "Volumen con los retiros que fija la norma. No incluye el fondo de la banda edificable ni la composicion del proyecto: la volumetria la aprueba la Factibilidad.";
+  "Volumen con los retiros que fija la norma. No incluye el fondo de la banda edificable ni la composición del proyecto: la volumetría la aprueba la Factibilidad.";
 
 const lineasDe = (geom) => (geom.type === "LineString" ? [geom.coordinates] : geom.type === "MultiLineString" ? geom.coordinates : []);
 
@@ -33,7 +33,7 @@ export function volumenReceptora(feature, r, o = {}) {
   // Base del volumen CCA: altura de la UE, o la del lindero Entre Medianeras en el caso B
   let base = ue;
   if (caso === "B") {
-    if (e.altura_lindero_em_m > 0) { base = Math.min(Number(e.altura_lindero_em_m), tope); aplicados.push({ t: `Base: plano limite del lindero Entre Medianeras, ${base} m`, _art: o.casos?.B?.retiros?._art }); }
+    if (e.altura_lindero_em_m > 0) { base = Math.min(Number(e.altura_lindero_em_m), tope); aplicados.push({ t: `Base: plano límite del lindero Entre Medianeras, ${base} m`, _art: o.casos?.B?.retiros?._art }); }
     else faltantes.push("Altura del lindero Entre Medianeras (caso B): se toma la UE como base");
   }
 
@@ -47,7 +47,7 @@ export function volumenReceptora(feature, r, o = {}) {
   const lineas = (o.ejes ?? []).flatMap(lineasDe).map((l) => l.map(P.aLocal));
   const ret = o.casos?.[caso]?.retiros;
   if (!lineas.length || !ret) {
-    faltantes.push(!lineas.length ? "Geometria del eje de la parcela: sin ella no se identifica la Linea Oficial y no se dibujan retiros" : `Retiros del caso ${caso} no cargados en params`);
+    faltantes.push(!lineas.length ? "Geometría del eje de la parcela: sin ella no se identifica la Línea Oficial y no se dibujan retiros" : `Retiros del caso ${caso} no cargados en params`);
   } else {
     const Ls = totales.map((t) => lados(t, lineas));
     // orden de los lotes a lo largo del frente, mirando desde la calle (izquierda -> derecha)
@@ -57,32 +57,32 @@ export function volumenReceptora(feature, r, o = {}) {
     const anotar = new Set();
     const nota = (texto, art) => { if (!anotar.has(texto)) { anotar.add(texto); aplicados.push({ t: texto, _art: art }); } };
     const lateral = (i, lado, d, texto, art) => {
-      if (!lado) { faltantes.push(`No se identifico el lateral para: ${texto}`); return; }
+      if (!lado) { faltantes.push(`No se identificó el lateral para: ${texto}`); return; }
       utiles[i] = recortar(utiles[i], lado.m, Ls[i].normalInterior(lado), d);
       nota(texto, art);
     };
     if (ret.linea_oficial_m) {
       totales.forEach((_, i) => { utiles[i] = recortar(utiles[i], Ls[i].frente.m, Ls[i].frente.n, ret.linea_oficial_m); });
-      nota(`Retiro de ${ret.linea_oficial_m} m de la Linea Oficial`, ret._art);
+      nota(`Retiro de ${ret.linea_oficial_m} m de la Línea Oficial`, ret._art);
     }
     if (ret.laterales) {
       const ueCat = e.unidad_edificabilidad;
       const sep = o.separaciones?.por_unidad_edificabilidad_m?.[ueCat];
       if (sep) {
-        lateral(iIzq, Ls[iIzq].izquierda, sep, `Separacion de ${sep} m al eje medianero izquierdo (${ueCat})`, o.separaciones._art);
-        lateral(iDer, Ls[iDer].derecha, sep, `Separacion de ${sep} m al eje medianero derecho (${ueCat})`, o.separaciones._art);
+        lateral(iIzq, Ls[iIzq].izquierda, sep, `Separación de ${sep} m al eje medianero izquierdo (${ueCat})`, o.separaciones._art);
+        lateral(iDer, Ls[iDer].derecha, sep, `Separación de ${sep} m al eje medianero derecho (${ueCat})`, o.separaciones._art);
       } else faltantes.push("Categoria de la Unidad de Edificabilidad: sin ella no se aplican las separaciones laterales del art. 6.5.2.1.3");
     }
     if (ret.ldp_lindero_em_m) {
       if (e.lado_lindero_em) {
         const i = e.lado_lindero_em === "izquierda" ? iIzq : iDer;
-        lateral(i, e.lado_lindero_em === "izquierda" ? Ls[i].izquierda : Ls[i].derecha, ret.ldp_lindero_em_m, `Separacion de ${ret.ldp_lindero_em_m} m de la LDP del lindero Entre Medianeras (${e.lado_lindero_em})`, ret._art);
-      } else faltantes.push("Lado del lindero Entre Medianeras (caso B): sin el no se aplica la separacion de 3 m");
+        lateral(i, e.lado_lindero_em === "izquierda" ? Ls[i].izquierda : Ls[i].derecha, ret.ldp_lindero_em_m, `Separación de ${ret.ldp_lindero_em_m} m de la LDP del lindero Entre Medianeras (${e.lado_lindero_em})`, ret._art);
+      } else faltantes.push("Lado del lindero Entre Medianeras (caso B): sin él no se aplica la separación de 3 m");
     }
     if (lotes.length > 1) nota(`Englobamiento de ${lotes.length} parcelas: separaciones laterales solo en los extremos del conjunto`, null);
-    if (caso === "A.2") faltantes.push("Disposicion de los volumenes Perimetro Libre y Semilibre y su separacion (4 m, o 6 m enfrentados): depende del proyecto");
-    if (caso === "C") faltantes.push("Linea de Edificacion promedio de los linderos (si difieren mas de 2 m): requiere datos de los linderos");
-    faltantes.push("Fondo de la banda edificable (L.F.I. / L.I.B.): no extraido, no se dibuja");
+    if (caso === "A.2") faltantes.push("Disposición de los volúmenes Perímetro Libre y Semilibre y su separación (4 m, o 6 m enfrentados): depende del proyecto");
+    if (caso === "C") faltantes.push("Línea de Edificación promedio de los linderos (si difieren más de 2 m): requiere datos de los linderos");
+    faltantes.push("Fondo de la banda edificable (L.F.I. / L.I.B.): no extraído, no se dibuja");
   }
   if (utiles.every((u) => !u.length)) { faltantes.push("Con estos retiros no queda superficie: se muestra la envolvente sin retiros"); totales.forEach((t, i) => (utiles[i] = t)); }
 

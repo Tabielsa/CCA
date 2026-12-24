@@ -117,3 +117,34 @@ for (const [v, m2, nota] of [[undefined, 3000, 3600], [true, 3600, undefined], [
     if (nota) assert.match(x.detalle, /3\.600 m²/);
   });
 }
+
+// ---------------- 7. Textos ----------------
+test("7. singular y plural de las respuestas que faltan", () => {
+  assert.equal(flujo.textoRespuestas(1), "Falta 1 respuesta");
+  assert.equal(flujo.textoRespuestas(3), "Faltan 3 respuestas");
+});
+test("7. el coeficiente que falta no habla de params", () => {
+  const x = restr(calcularEmisorCatalogado(M, { parcela: { smp: "002-012-025" }, supC_m2: 100 }), "coeficientes");
+  assert.equal(x.regla, "Faltan datos para elegir el coeficiente");
+});
+for (const v of [-5, "abc"]) test(`7. superficie ${v} por enlace: nombra la superficie y no tapa el resto`, () => {
+  const r = sur(2700, { unidades_vivienda: v, amenities_y_otros: 100 });
+  const x = restr(r, "superficies_invalidas");
+  assert.equal(x.estado, "indeterminado");
+  assert.match(x.detalle, /^Unidades de vivienda: /);
+  assert.doesNotMatch(JSON.stringify(r.restricciones), /unidades_vivienda|NaN/);
+  assert.equal(r.resultado_m2, null);
+  assert.equal(r.validacion.estado, "indeterminado");          // no se afirma un incumplimiento con datos invalidos
+  assert.equal(restr(r, "obra_nueva").estado, "cumple");
+  assert.equal(flujo.capituloDeRestriccion("sur", "superficies_invalidas"), "superficies");
+});
+test("7. las tildes se ponen al mostrar y los valores no cambian", () => {
+  assert.match(CASO_B, /Perimetro/);
+  assert.match(flujo.nombreVisible(CASO_B), /Perímetro Libre/);
+  assert.equal(flujo.nombreVisible("Area de Proteccion Historica"), "Área de Protección Histórica");
+  assert.equal(flujo.nombreVisible(M.p.emisor_catalogado.ind_prot._orden_intervencion[2]), "Conservación y Restauración; Readecuaciones tecnológicas; Rehabilitación");
+  const r = evaluarReceptora(M, { parcela: { smp: "060-088-002c", frente_m: 28 }, contexto: CASO_B });
+  assert.ok(r.envolvente.casos.length);
+  for (const f of [calcularEmisorSur, calcularEmisorCatalogado, calcularEmisorApev, evaluarReceptora])
+    assert.doesNotMatch(JSON.stringify(f(M, { parcela: { smp: "999-999-999" } }).restricciones), /no se declaro|no esta |ubicacion|proteccion"/);
+});

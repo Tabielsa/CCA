@@ -5,7 +5,7 @@ import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { lineasPedido, partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
+import { nombreVisible, textoRespuestas, lineasPedido, partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -38,8 +38,8 @@ function Chequeo({ x, sinEstado = false }) {
     <div className={"cond " + x.estado + (sinEstado ? " sin-estado" : "")}>
       {!sinEstado && <i>{NOMBRE_ESTADO[x.estado]}</i>}
       <div>
-        <p>{x.regla}</p>
-        {x.detalle && x.detalle !== "Sin declarar" && <small>{x.detalle}</small>}
+        <p>{nombreVisible(x.regla)}</p>
+        {x.detalle && x.detalle !== "Sin declarar" && <small>{nombreVisible(x.detalle)}</small>}
         {x._art && <span className="art-cond">{x._art}</span>}
         {sinEstado && destino && <button type="button" className="ir-campo" onClick={() => irAlCampo(destino)}>Resolver</button>}
       </div>
@@ -165,7 +165,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
           </>
         )}
         <div className={"veredicto " + vc}>
-          <b>{nPreg ? `Faltan ${nPreg} ${nPreg === 1 ? "respuesta" : "respuestas"}` : vt}</b>
+          <b>{nPreg ? textoRespuestas(nPreg) : vt}</b>
           <span>{pt.total ? `${nPreg ? vt + ", " : ""}${pt.total} ${pt.total === 1 ? "punto" : "puntos"}` : "Ninguna condición en contra"}</span>
         </div>
         <AvisoCorto texto={r.validacion.aviso?.corto ?? r.validacion.alcance} />
@@ -225,9 +225,9 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
               <p><b>{TERR[r.elegibilidad_territorial.estado]}</b>. La determina: {r.elegibilidad_territorial.determina.tramite}, {r.elegibilidad_territorial.determina._art}.</p>
             </div>
           )}
-          {r.interpretaciones.length > 0 && <div className="bloque-det"><h4>Interpretaciones adoptadas, sin confirmar</h4>{r.interpretaciones.map((i) => <p key={i.id}><b>{i.pregunta}.</b> {i.descripcion}. <small>{i._art}</small></p>)}</div>}
-          {r.supuestos.length > 0 && <div className="bloque-det"><h4>Supuestos</h4><ul>{r.supuestos.map((s, i) => <li key={i}>{s}</li>)}</ul></div>}
-          {r.faltantes.length > 0 && <div className="bloque-det"><h4>Datos faltantes</h4><ul>{r.faltantes.map((f, i) => <li key={i}>{f.dato}{f.efecto ? `: ${f.efecto}` : ""}</li>)}</ul></div>}
+          {r.interpretaciones.length > 0 && <div className="bloque-det"><h4>Interpretaciones adoptadas, sin confirmar</h4>{r.interpretaciones.map((i) => <p key={i.id}><b>{nombreVisible(i.pregunta)}.</b> {nombreVisible(i.descripcion)}. <small>{i._art}</small></p>)}</div>}
+          {r.supuestos.length > 0 && <div className="bloque-det"><h4>Supuestos</h4><ul>{r.supuestos.map((s, i) => <li key={i}>{nombreVisible(s)}</li>)}</ul></div>}
+          {r.faltantes.length > 0 && <div className="bloque-det"><h4>Datos faltantes</h4><ul>{r.faltantes.map((f, i) => <li key={i}>{nombreVisible(f.dato)}{f.efecto ? `: ${f.efecto}` : ""}</li>)}</ul></div>}
           <div className="bloque-det"><h4>Alcance</h4><p>{r.validacion.aviso?.largo ?? r.validacion.alcance}</p></div>
           <div className="bloque-det"><h4>Normas aplicadas</h4><ul>{r.normas.map((n) => <li key={n}>{n}</li>)}</ul></div>
           <div className="pie-resultado">

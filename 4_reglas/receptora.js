@@ -18,7 +18,7 @@ export function reglasReceptora(M, e, ctx, t) {
   // Ubicacion
   t.restriccion({ id: "frentista_eje", regla: G.frentista_eje.regla,
     estado: e.eje === undefined ? R.INDETERMINADO : !ctx.eje ? R.NO_CUMPLE : decl(e.frente_sobre_eje),
-    detalle: e.eje === undefined ? "Falta el eje: no se declaro ni se pudo estimar desde el SMP" : !ctx.eje ? `"${e.eje}" no es eje receptor del 10.1.4.2` : `${ctx.eje}: ${M.t.ejes_receptores[ctx.eje].tramo}${M.t.ejes_receptores[ctx.eje].excepcion ? ", excepto " + M.t.ejes_receptores[ctx.eje].excepcion : ""}. Declarado o estimado: lo determina la Factibilidad`,
+    detalle: e.eje === undefined ? "Falta el eje: no se declaró ni se pudo estimar desde el SMP" : !ctx.eje ? `"${e.eje}" no es eje receptor del 10.1.4.2` : `${ctx.eje}: ${M.t.ejes_receptores[ctx.eje].tramo}${M.t.ejes_receptores[ctx.eje].excepcion ? ", excepto " + M.t.ejes_receptores[ctx.eje].excepcion : ""}. Declarado o estimado: lo determina la Factibilidad`,
     art: G.frentista_eje._art });
 
   // Exclusiones
@@ -76,5 +76,5 @@ export function reglasReceptora(M, e, ctx, t) {
   for (const id of ["sobre_plano_limite", "solo_cca_sobre_plano", "condicionado_emisor", "consulta", "sin_basamento", "capacidad_por_factibilidad"]) {
     t.restriccion({ id, regla: G[id].regla, estado: R.INFORMATIVA, art: G[id]._art });
   }
-  if (M.t.catalogo.estado !== "incorporado") t.supuesto("Condición de catalogado declarada: el Catálogo vigente no esta incorporado.");
+  if (M.t.catalogo.estado !== "incorporado") t.supuesto("Condición de catalogado declarada: el Catálogo vigente no está incorporado.");
 }

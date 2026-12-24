@@ -73,7 +73,7 @@ export function nuevaTraza({ M, regimen, parcela, entradas, fecha }) {
         // Emisor no admisible: no genera CCA. La cifra queda solo como referencia (decision SUR-04, 13/11/2026).
         resultado_m2: resultadoM2 === null || (estado === "no_admisible" && regimen.startsWith("emisor_")) ? null : red(resultadoM2),
         ...(estado === "no_admisible" && regimen.startsWith("emisor_") && resultadoM2 !== null
-          ? { cca_si_fuera_admisible_m2: red(resultadoM2), resultado_m2_nota: "No admisible: no genera CCA. La cifra de referencia muestra cuanto generaría si cumpliera las condiciones." }
+          ? { cca_si_fuera_admisible_m2: red(resultadoM2), resultado_m2_nota: "No admisible: no genera CCA. La cifra de referencia muestra cuánto generaría si cumpliera las condiciones." }
           : {}),
         ...c.extra,
         ...extra,

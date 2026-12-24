@@ -51,5 +51,5 @@ export function reglasEmisorCatalogado(M, e, ctx, t) {
   const ra = reg("restriccion_ampliar");
   t.restriccion({ id: "restriccion_ampliar", regla: ra.regla, estado: R.INFORMATIVA, detalle: "Consecuencia de emitir", art: ra._art });
   t.restriccion({ id: "condicion_emision", regla: C.condicion_emision.regla, estado: R.INFORMATIVA, art: C.condicion_emision._art });
-  if (M.t.catalogo.estado !== "incorporado") t.supuesto("Nivel de protección declarado: el Catálogo vigente (con Leyes 6.920, 6.921, 6.922 y 6.985) no esta incorporado.");
+  if (M.t.catalogo.estado !== "incorporado") t.supuesto("Nivel de protección declarado: el Catálogo vigente (con Leyes 6.920, 6.921, 6.922 y 6.985) no está incorporado.");
 }

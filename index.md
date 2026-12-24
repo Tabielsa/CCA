@@ -218,6 +218,8 @@ Tests en `motor/test/hallazgos.test.js`.
 - **Emisión previa del catalogado** (CUR 10.1.3.2, párrafo 4): el campo entrega AAAA-MM-DD. Si llega algo que no es una fecha real (un enlace viejo), `recupera_condicion` queda `indeterminado` y pide la fecha (`esFecha`, en `5_calculo/fechas.js`).
 - **Catalogado sin SupC** (CUR 10.1.3.2.2): el motor sigue evaluando coeficientes y condiciones y devuelve `resultado_m2: null`. El resultado y "Pedir los datos que faltan" (`lineasPedido`) listan todo desde el principio, y un incumplimiento declarado se muestra aunque falte la SupC.
 - **APEV, quién ejecuta el espacio verde** (CUR 10.13): sin respuesta, la cifra sigue siendo la base y el veredicto no cambia. La restricción informativa `ejecucion_espacio_verde` y `cca_si_ejecuta_espacio_verde_m2` dicen cuánto daría si lo ejecuta el solicitante; lo calcula el motor con el factor de `params.json` y se muestra junto a la cifra.
+- **Superficies que no son válidas** (Emisor Sur): los campos no aceptan negativos. Si llega uno por enlace, `superficies_invalidas` nombra la superficie por su etiqueta, no hay cifra y lo demás se sigue evaluando.
+- **Textos:** `nombreVisible` pone la tilde al mostrar las listas de `params.json` y `territorio.json` (contextos, tipologías, intervenciones). Los valores que se comparan o viajan en enlaces no cambian, y `params.json` tampoco.
 
 ## Escenarios de usuario
 

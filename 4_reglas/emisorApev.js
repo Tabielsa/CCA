@@ -6,7 +6,7 @@ export function reglasEmisorApev(M, e, t) {
   const A = M.p.emisor_apev;
   const pol = M.poligonoApev(e.poligono);
   t.restriccion({ id: "poligono_apev", regla: "Parcela dentro de un polígono APEV", estado: pol ? R.CUMPLE : e.poligono === undefined ? R.INDETERMINADO : R.NO_CUMPLE,
-    detalle: pol ? `${pol.id}: ${pol.delimitacion} (declarado)` : e.poligono === undefined ? "Falta el polígono APEV: no se declaro ni se pudo estimar desde el SMP" : `"${e.poligono}" no es polígono APEV`, art: M.t.poligonos_apev._art });
+    detalle: pol ? `${pol.id}: ${pol.delimitacion} (declarado)` : e.poligono === undefined ? "Falta el polígono APEV: no se declaró ni se pudo estimar desde el SMP" : `"${e.poligono}" no es polígono APEV`, art: M.t.poligonos_apev._art });
 
   const sup = Number(e.parcela?.superficie_parcela_m2);
   const min = A.sup_min_parcela_m2.valor;

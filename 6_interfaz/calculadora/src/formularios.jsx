@@ -1,6 +1,6 @@
 import { useState } from "react";
 // Formularios por regimen. Cada uno arma la entrada del motor; ninguno calcula.
-import { Num, Texto, Fecha, Sel, Tri, Campo, Fuente } from "./campos.jsx";
+import { Num, numero, Texto, Fecha, Sel, Tri, Campo, Fuente } from "./campos.jsx";
 import { unidadEdificabilidad, notaFrente, nombreVisible, conEnglobe } from "./flujo.js";
 
 const fmtM2 = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
@@ -112,27 +112,27 @@ export function FormCatalogado({ M, op, e, set, sug = {}, cap }) {
   return (
     <>
       {ver("inmueble") && <>
-      <p className="aviso-fuente">Prioridad de fuentes: Catálogo de Inmuebles Protegidos, documentacion APH, relevamiento. El campo catalogado del parcelario es solo indicio.</p>
+      <p className="aviso-fuente">Prioridad de fuentes: Catálogo de Inmuebles Protegidos, documentación APH, relevamiento. El campo catalogado del parcelario es solo indicio.</p>
       <Num etiqueta="Superficie de la parcela" nota="Tope del 10 % si supera 5.000 m²" valor={e.parcela?.superficie_parcela_m2} unidad="m²"
         set={(v) => set({ ...e, parcela: { ...e.parcela, superficie_parcela_m2: v } })} />
       <Campo etiqueta="SupC, superficie del catalogado" nota={C.supC._art}>
-        <input type="number" value={e.supC_m2 ?? ""} onChange={(x) => set({ ...e, supC_m2: x.target.value === "" ? undefined : Number(x.target.value) })} />
+        <input type="number" min={0} value={e.supC_m2 ?? ""} onChange={(x) => numero(x.target.value, (v) => set({ ...e, supC_m2: v }))} />
         <span className="unidad">m²</span><Fuente valor={f.supC_m2} set={setF("supC_m2")} />
       </Campo>
-      <Campo etiqueta="Nivel de proteccion" nota={C.ind_prot._art}>
+      <Campo etiqueta="Nivel de protección" nota={C.ind_prot._art}>
         <select value={e.nivel_proteccion ?? ""} onChange={(x) => set({ ...e, nivel_proteccion: x.target.value || undefined })}>
-          <option value="">Sin declarar</option>{op.nivelesProteccion.map((n) => <option key={n}>{n}</option>)}
+          <option value="">Sin declarar</option>{op.nivelesProteccion.map((n) => <option key={n} value={n}>{nombreVisible(n)}</option>)}
         </select><Fuente valor={f.nivel_proteccion} set={setF("nivel_proteccion")} />
       </Campo>
       <Campo etiqueta="Tipología (uso actual)" nota={C.uso._art}>
         <select value={e.tipologia ?? ""} onChange={(x) => set({ ...e, tipologia: x.target.value || undefined })}>
-          <option value="">Sin declarar</option>{tip.map((n) => <option key={n}>{n}</option>)}
+          <option value="">Sin declarar</option>{tip.map((n) => <option key={n} value={n}>{nombreVisible(n)}</option>)}
         </select><Fuente valor={f.tipologia} set={setF("tipologia")} />
       </Campo>
       <Sel etiqueta="Uso" nota="Uso actual, Dec. 129/25 Anexo I art. 8" valor={e.uso} set={(v) => set({ ...e, uso: v })} opciones={[{ v: "residencial", t: "Residencial" }, { v: "no_residencial", t: "No residencial" }]} sug={sug["uso"]} />
       <Campo etiqueta="Ubicación" nota={C.ubi._art}>
         <select value={e.ubicacion ?? ""} onChange={(x) => set({ ...e, ubicacion: x.target.value || undefined })}>
-          <option value="">Sin declarar</option>{op.ubicaciones.map((n) => <option key={n}>{n}</option>)}
+          <option value="">Sin declarar</option>{op.ubicaciones.map((n) => <option key={n} value={n}>{nombreVisible(n)}</option>)}
         </select><Fuente valor={f.ubicacion} set={setF("ubicacion")} />
       </Campo>
       <Campo etiqueta="Particularidades (cúpula, remate, patologías)" nota={C.par._art}>

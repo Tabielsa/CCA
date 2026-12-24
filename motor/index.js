@@ -29,10 +29,15 @@ export function calcularEmisorSur(M, e, opts = {}) {
 
   t.supuesto("Superficies cargadas: sobre rasante, dentro del área edificable y hasta el plano límite. El motor no lo verifica.");
   for (const b of SC.buckets) t.param(`computa.${b.id}`, b.computa ? b.categoria_uso : "no computa", b._art);
-  const { porCategoria, proyectada, desconocidos } = superficiesPorCategoria(SC.buckets, sup);
+  const { porCategoria, proyectada, desconocidos, invalidas } = superficiesPorCategoria(SC.buckets, sup);
   if (desconocidos.length) {
-    t.faltante("Categoría de computo para: " + desconocidos.join(", "), "No se incluyen: la Res. 98/26 no tiene bucket para esas superficies", SC._art);
+    t.faltante("Categoría de cómputo para: " + desconocidos.join(", "), "No se incluyen: la Res. 98/26 no tiene bucket para esas superficies", SC._art);
     t.restriccion({ id: "superficies_sin_bucket", regla: "Toda superficie encuadra en un criterio de la Res. 98/26", estado: R.INDETERMINADO, detalle: desconocidos.join(", "), art: SC._art });
+  }
+  if (invalidas.length) {
+    t.faltante("Superficie válida para: " + invalidas.map((b) => b.etiqueta).join("; "), "No se calcula la CCA", SC._art);
+    t.restriccion({ id: "superficies_invalidas", regla: "Las superficies son números iguales o mayores a cero", estado: R.INDETERMINADO,
+      detalle: invalidas.map((b) => `${b.etiqueta}: ${nf(sup[b.id])} no es una superficie válida`).join("; "), art: SC._art });
   }
   const viv = porCategoria.vivienda_colectiva ?? 0;
   const otros = porCategoria.otros_usos ?? 0;
@@ -46,12 +51,15 @@ export function calcularEmisorSur(M, e, opts = {}) {
   const fk = pol && S.factor_poligono[pol.id] ? pol.id : "default";
   const factor = t.param(`factor_poligono.${fk}`, S.factor_poligono[fk].valor, S.factor_poligono[fk]._art);
 
-  const [o1, o2] = ccaSur({ viv, otros, kViv, kOtros, factor });
-  t.op(o1, S._art);
-  const cca = t.op(o2, S._art);
+  let cca = null;
+  if (!invalidas.length) {
+    const [o1, o2] = ccaSur({ viv, otros, kViv, kOtros, factor });
+    t.op(o1, S._art);
+    cca = t.op(o2, S._art);
+  }
 
   const { resultadoAlternativo } = reglasEmisorSur(M, e, {
-    viv, otros, unidades: Number(sup.unidades_vivienda ?? 0), comunes: Number(sup.comunes_vivienda ?? 0), proyectada, kViv, kOtros, factor,
+    viv, otros, unidades: Number(sup.unidades_vivienda ?? 0), comunes: Number(sup.comunes_vivienda ?? 0), proyectada, kViv, kOtros, factor, invalidas: invalidas.length > 0,
   }, t);
   return t.cerrar(resultadoAlternativo ?? cca);
 }
@@ -157,7 +165,7 @@ export function calcularEmisorApev(M, e, opts = {}) {
     return t.cerrar(null);
   }
   t.param("capacidad_constructiva_em_m2", cap, A.capacidad_base._art);
-  t.supuesto("Capacidad constructiva Entre Medianeras cargada por el usuario; el Título 6 no esta extraido.");
+  t.supuesto("Capacidad constructiva Entre Medianeras cargada por el usuario; el Título 6 no está extraído.");
   const f = e.solicitante_ejecuta_espacio_verde === true ? t.param("factor_ejecucion_espacio_verde", A.factor_ejecucion_espacio_verde.valor, A.factor_ejecucion_espacio_verde._art) : 1;
   const cca = t.op(ccaApev({ capacidadEM: cap, factor: f }), A._art);
   return t.cerrar(cca, siEjecuta);

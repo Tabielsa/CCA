@@ -52,9 +52,9 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
     t.faltante(`SMP ${e.parcela.smp} sin atributos CCA en el índice`, `Estimación: fuera de todo polígono, eje y franja de borde del Plano 10.1 reconstruido, SMP inexistente o parcela posterior al parcelario (${fecha})`, ORIGEN);
     // L9: el indice trae todas las catalogadas del parcelario, asi que no figurar es un indicio de no catalogada
     if (regimen === "emisor_catalogado" && M.parcelario?.indice_incluye_catalogados) {
-      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble esta en el Catálogo de Inmuebles Protegidos (CUR 10.1.3.2)",
+      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble está en el Catálogo de Inmuebles Protegidos (CUR 10.1.3.2)",
         estado: e.nivel_proteccion ? R.INFORMATIVA : R.INDETERMINADO,
-        detalle: `El SMP no figura entre las parcelas catalogadas del parcelario CUR (${fecha}): no lo registra como catalogado, el SMP no existe o la parcela es posterior. Si no esta en el Catálogo vigente, no puede emitir por esta vía. Verificar en el Catálogo`,
+        detalle: `El SMP no figura entre las parcelas catalogadas del parcelario CUR (${fecha}): no lo registra como catalogado, el SMP no existe o la parcela es posterior. Si no está en el Catálogo vigente, no puede emitir por esta vía. Verificar en el Catálogo`,
         art: INDICIO });
     }
     return { e, territorial };
@@ -90,7 +90,7 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
     }
     if (e.localizacion === "manzana_parcela_unica") {
       // el campo adps es del parcelario oficial: no es reconstruccion
-      t.restriccion({ id: "adps_parcelario", regla: "La parcela esta dentro del ADPS", estado: P.adps ? R.CUMPLE : R.NO_CUMPLE, detalle: "Campo adps del parcelario CUR (BA Data)", art: "CUR 7.2.13.1" });
+      t.restriccion({ id: "adps_parcelario", regla: "La parcela está dentro del ADPS", estado: P.adps ? R.CUMPLE : R.NO_CUMPLE, detalle: "Campo adps del parcelario CUR (BA Data)", art: "CUR 7.2.13.1" });
     }
     const d = (e.declaraciones ??= {});
     if (P.distrito) {
@@ -108,7 +108,7 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
       if (e.eje === undefined) {
         const cand = P.poligono_receptor ? [P.poligono_receptor] : P.ejes;
         if (cand.length === 1) tomar("eje", cand[0], (v) => (e.eje = v));
-        else if (cand.length > 1) t.supuesto("La parcela es frentista a más de un eje: " + cand.join(", ") + ". Indicar cual.");
+        else if (cand.length > 1) t.supuesto("La parcela es frentista a más de un eje: " + cand.join(", ") + ". Indicar cuál.");
       }
       if (e.frente_sobre_eje === undefined && e.eje) {
         tomar("frente_sobre_eje", P.ejes.includes(e.eje) || P.poligono_receptor === e.eje, (v) => (e.frente_sobre_eje = v));
@@ -154,9 +154,9 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
     if (permitirPertenencia && e.en_microcentro === undefined) tomar("en_microcentro", P.poligono_apev === "Microcentro", (v) => (e.en_microcentro = v));
     if (P.catalogado === 0) {
       // indicio, no fuente: si el usuario declaro un nivel, solo se informa; si no, queda indeterminado con la razon
-      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble esta en el Catálogo de Inmuebles Protegidos (CUR 10.1.3.2)",
+      t.restriccion({ id: "catalogado_indicio", regla: "El inmueble está en el Catálogo de Inmuebles Protegidos (CUR 10.1.3.2)",
         estado: e.nivel_proteccion ? R.INFORMATIVA : R.INDETERMINADO,
-        detalle: `El parcelario CUR (${fechaParcelario(M.parcelario)}) no lo registra como catalogado. Si no esta en el Catálogo vigente, no puede emitir por esta vía. Verificar en el Catálogo`,
+        detalle: `El parcelario CUR (${fechaParcelario(M.parcelario)}) no lo registra como catalogado. Si no está en el Catálogo vigente, no puede emitir por esta vía. Verificar en el Catálogo`,
         art: INDICIO });
     }
   } else if (regimen === "emisor_apev") {
@@ -185,7 +185,7 @@ function agregarEnglobe(M, P0, e, t) {
   }
   const validas = Ps.filter(Boolean);
   const c = e.parcela.englobe_contiguo;
-  t.restriccion({ id: "englobamiento_contiguo", regla: "Las parcelas del conjunto son linderas entre si", estado: c === true ? R.CUMPLE : c === false ? R.NO_CUMPLE : R.INDETERMINADO,
+  t.restriccion({ id: "englobamiento_contiguo", regla: "Las parcelas del conjunto son linderas entre sí", estado: c === true ? R.CUMPLE : c === false ? R.NO_CUMPLE : R.INDETERMINADO,
     detalle: c === undefined ? "Sin verificar con la geometría del parcelario" : c ? "Verificado sobre el parcelario CUR" : "Hay parcelas que no lindan con el resto", art: ORIGEN_E });
   // eje comun
   const ejesDe = (P) => (P.poligono_receptor ? [P.poligono_receptor] : P.ejes);
