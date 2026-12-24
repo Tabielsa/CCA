@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cargarModelo } from "../node.js";
 import { calcularEmisorSur, evaluarReceptora } from "../index.js";
-import { conEnglobe, rotuloSinCaso, lineaSinCasos, preguntasMinimas, capituloDeRestriccion, capituloDeAncla, pestanasResultado } from "../../6_interfaz/calculadora/src/flujo.js";
+import { conOtraParcela, conEnglobe, rotuloSinCaso, lineaSinCasos, preguntasMinimas, capituloDeRestriccion, capituloDeAncla, pestanasResultado } from "../../6_interfaz/calculadora/src/flujo.js";
 import { armarEnlace, parsearEnlace } from "../../6_interfaz/calculadora/src/recientes.js";
 
 const M = cargarModelo();
@@ -101,4 +101,18 @@ test("exclusiones del Sur: vale en borde dudoso y no pisa una exclusión declara
   assert.equal(r.elegibilidad_territorial.estado, "indeterminada_por_borde");
   assert.equal(restr(r, "zona_vs_parcelario").estado, "indeterminado");
   assert.equal(restr(sur("024-005-019", "usab0"), "zona_vs_parcelario"), undefined);
+});
+
+// ---------------- datos del lindero y de la manzana ----------------
+test("los datos del lindero y de la manzana no pasan a otra parcela", () => {
+  const LINDERO = { lado_lindero_em: "izquierda", altura_lindero_em_m: 20, lindero_catalogado: "Integral" };
+  const e = { parcela: { smp: "045-075-027", frente_m: 28 }, contexto: EM, ...LINDERO, plano_limite_consolidado_mas_alto_m: 25, unidad_edificabilidad: "C.A." };
+  const claves = [...Object.keys(LINDERO), "plano_limite_consolidado_mas_alto_m"];
+  const otra = conOtraParcela(e, "045-086-007", M.normalizarSMP);
+  for (const k of claves) assert.ok(!(k in otra), k);
+  assert.deepEqual(conOtraParcela(e, "45-75-27", M.normalizarSMP), { ...e, parcela: { ...e.parcela, smp: "45-75-27" } });
+  const conjunto = conEnglobe(e, ["045-075-026"]);
+  for (const k of Object.keys(LINDERO)) assert.ok(!(k in conjunto), k);
+  assert.equal(conjunto.plano_limite_consolidado_mas_alto_m, 25);   // misma manzana
+  assert.equal(e.lindero_catalogado, "Integral");                    // no muta
 });

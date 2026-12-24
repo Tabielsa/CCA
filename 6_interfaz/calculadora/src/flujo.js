@@ -45,14 +45,17 @@ const CAMPO = {
 };
 const TIPO = (art) => (/oficial/i.test(art) ? "oficial" : /indicio/i.test(art) ? "indicio" : "estimado");
 
+// Lo que se declara sobre los linderos: vale para una parcela (o un englobe) y para ninguna otra
+const DE_LINDEROS = ["contexto", "lado_lindero_em", "altura_lindero_em_m", "lindero_catalogado"];
+
 /** Cambia la parcela principal. Si es otra parcela, se descarta lo que era de la anterior: englobe, frente,
- *  superficie, linderos (contexto) y los valores tomados de su registro (eje, poligono, plano limite...), aunque se hubieran confirmado.
+ *  superficie, linderos, consolidado mas alto de la manzana y los valores tomados de su registro (eje, poligono, plano limite...), aunque se hubieran confirmado.
  *  El mismo SMP escrito de otra forma (45-86-9 por 045-086-009) no borra nada. */
 export function conOtraParcela(e, smp, norm = (s) => s) {
   const antes = e?.parcela?.smp, misma = antes != null && smp != null && (norm(antes) ?? antes) === (norm(smp) ?? smp);
   if (misma || (antes == null && !e?.parcela?.englobe?.length)) return { ...e, parcela: { ...e?.parcela, smp } };
   const out = structuredClone({ ...e, parcela: { smp } });
-  for (const ruta of [...new Set([...Object.values(CAMPO), "calle_por_contexto", "contexto"])]) {
+  for (const ruta of [...new Set([...Object.values(CAMPO), "calle_por_contexto", "plano_limite_consolidado_mas_alto_m", ...DE_LINDEROS])]) {
     const ks = ruta.split("."), ult = ks.pop();
     const padre = ks.reduce((o, k) => (o == null ? undefined : o[k]), out);
     if (padre && ult in padre) delete padre[ult];
@@ -60,9 +63,9 @@ export function conOtraParcela(e, smp, norm = (s) => s) {
   return out;
 }
 
-/** Cambia las parcelas del englobe. El frente y los linderos eran de otro conjunto: se descartan. */
+/** Cambia las parcelas del englobe. El frente y los linderos eran de otro conjunto: se descartan. La manzana es la misma. */
 export function conEnglobe(e, lista) {
-  const { contexto, ...resto } = e;
+  const resto = Object.fromEntries(Object.entries(e).filter(([k]) => !DE_LINDEROS.includes(k)));
   return { ...resto, parcela: { ...e.parcela, englobe: lista.length ? lista : undefined, frente_m: undefined } };
 }
 
