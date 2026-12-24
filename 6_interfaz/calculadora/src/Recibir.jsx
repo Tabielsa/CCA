@@ -92,7 +92,7 @@ export default function Recibir({ M, op, e, set, sug = {}, entrada, r, cifra, tr
   const pie = useRef(null);
   const smp = e.parcela?.smp;
   // Un enlace guardado con c= abre la pagina y enfoca su grupo
-  useEffect(() => { const a = anclaDeGrupo(grupo); if (a) irAlCampo(a); }, []);
+  useEffect(() => { const a = anclaDeGrupo(grupo); if (a) irAlCampo(a, "auto"); }, []);   // sin animacion: mientras carga se cortaria
 
   const tipo = tipoLinderos(M, e.contexto);
   // Hasta donde podria llegar con cada contexto, segun el motor: se dibuja mientras el caso no esta definido

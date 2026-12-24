@@ -22,12 +22,12 @@ const NOMBRE_ESTADO = { no_cumple: "No cumple", indeterminado: "Indeterminado", 
 const fmt = (n, d = 0) => (n === null || n === undefined ? "s/d" : Number(n).toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
 // Abre el capitulo (App escucha "ir-campo": un campo o un capitulo) y, ya dibujado, lleva el campo a la vista
-export const irAlCampo = (id) => {
+export const irAlCampo = (id, behavior = "smooth") => {
   dispatchEvent(new CustomEvent("ir-campo", { detail: id }));
   setTimeout(() => {
     const el = document.getElementById(id) ?? document.querySelector(".capitulos");
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.scrollIntoView({ behavior, block: "center" });
     if (el.tagName === "DETAILS") el.open = true;
     if (el.id === id) (el.matches("select, input, button") ? el : el.querySelector("select, input, button"))?.focus({ preventScroll: true });
   }, 60);
