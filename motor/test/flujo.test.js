@@ -476,7 +476,9 @@ test("hallazgo 1: cambiar de parcela descarta el englobe, el frente y lo tomado 
   for (const k of ["eje", "frente_sobre_eje", "plano_limite_ue_m"]) assert.ok(!(k in n), k);
   assert.ok(!("tiene_catalogado" in n.exclusiones));
   assert.equal(n.exclusiones.aloja_emisor, false);   // lo declarado sobre el proyecto queda
-  assert.equal(n.contexto, "x");
+  assert.ok(!("contexto" in n));                      // los linderos son de cada parcela (CUR 10.1.4.1)
+  assert.equal(conOtraParcela(e, "25-2-10", M.normalizarSMP).contexto, "x");
+  assert.ok(!("contexto" in conOtraParcela(e, undefined, M.normalizarSMP)));   // volver a "¿Hacia dónde?"
   assert.equal(e.parcela.englobe.length, 1);          // no muta la entrada
   // el mismo SMP escrito de otra forma no borra nada
   assert.equal(conOtraParcela(e, "25-2-10", M.normalizarSMP).parcela.englobe.length, 1);

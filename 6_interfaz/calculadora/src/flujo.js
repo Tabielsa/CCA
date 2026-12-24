@@ -46,18 +46,24 @@ const CAMPO = {
 const TIPO = (art) => (/oficial/i.test(art) ? "oficial" : /indicio/i.test(art) ? "indicio" : "estimado");
 
 /** Cambia la parcela principal. Si es otra parcela, se descarta lo que era de la anterior: englobe, frente,
- *  superficie y los valores tomados de su registro (eje, poligono, plano limite...), aunque se hubieran confirmado.
+ *  superficie, linderos (contexto) y los valores tomados de su registro (eje, poligono, plano limite...), aunque se hubieran confirmado.
  *  El mismo SMP escrito de otra forma (45-86-9 por 045-086-009) no borra nada. */
 export function conOtraParcela(e, smp, norm = (s) => s) {
   const antes = e?.parcela?.smp, misma = antes != null && smp != null && (norm(antes) ?? antes) === (norm(smp) ?? smp);
   if (misma || (antes == null && !e?.parcela?.englobe?.length)) return { ...e, parcela: { ...e?.parcela, smp } };
   const out = structuredClone({ ...e, parcela: { smp } });
-  for (const ruta of [...new Set([...Object.values(CAMPO), "calle_por_contexto"])]) {
+  for (const ruta of [...new Set([...Object.values(CAMPO), "calle_por_contexto", "contexto"])]) {
     const ks = ruta.split("."), ult = ks.pop();
     const padre = ks.reduce((o, k) => (o == null ? undefined : o[k]), out);
     if (padre && ult in padre) delete padre[ult];
   }
   return out;
+}
+
+/** Cambia las parcelas del englobe. El frente y los linderos eran de otro conjunto: se descartan. */
+export function conEnglobe(e, lista) {
+  const { contexto, ...resto } = e;
+  return { ...resto, parcela: { ...e.parcela, englobe: lista.length ? lista : undefined, frente_m: undefined } };
 }
 
 /** Sugerencias editables a partir de lo que el motor infirio (parametros "parcelario.*" de la traza). */
@@ -183,11 +189,29 @@ export function notaFrente(M, e) {
 
 const fmtTxt = (n) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
+const estadoDe = (r, id) => r?.restricciones?.find((x) => x.id === id)?.estado;
+const sinFrente = (r) => !(Number(r?.entradas?.parcela?.frente_m) > 0);
+
+/** Receptora sin caso habilitado: distingue el dato que falta de lo que no cumple. */
+export function rotuloSinCaso(r) {
+  if (sinFrente(r)) return "Falta el frente";
+  if (estadoDe(r, "linderos") === "indeterminado") return "Faltan los linderos";
+  return estadoDe(r, "caso_admisible") === "indeterminado" ? "Caso a definir" : "Sin caso";
+}
+
+/** Linea del desglose cuando no hay casos: "ninguno admite" solo si el frente y los linderos estan. */
+export function lineaSinCasos(r) {
+  const falta = rotuloSinCaso(r);
+  return falta === "Sin caso" ? "Ningún caso admite este frente y contexto"
+    : falta === "Caso a definir" ? r.restricciones.find((x) => x.id === "caso_admisible").detalle
+    : `${falta}: no se sabe qué caso aplica`;
+}
+
 /** Resumen en texto para mandar junto con el enlace, con el aviso corto (vt: rotulo del veredicto). */
 export function textoResultado(r, vt) {
   const hab = r.regimen === "parcela_receptora" ? r.envolvente.casos.find((c) => c.habilitado) : null;
   const cifra = r.regimen === "parcela_receptora"
-    ? (hab ? `plano límite de ${hab.plano_limite_efectivo_m} m` : "sin caso receptor")
+    ? (hab ? `plano límite de ${hab.plano_limite_efectivo_m} m` : rotuloSinCaso(r) === "Sin caso" ? "sin caso receptor" : rotuloSinCaso(r).toLowerCase())
     : (r.resultado_m2 === null ? "sin m² de CCA" : `${fmtTxt(r.resultado_m2)} m² de CCA`);
   return `Parcela ${r.parcela?.smp ?? "sin SMP"}: ${cifra}. ${vt}. ${r.validacion.aviso?.corto ?? r.validacion.alcance}`;
 }
@@ -240,6 +264,7 @@ export const PREGUNTA_MINIMA = {
   min_vivienda_60: "campo-superficies", max_comunes_30: "campo-superficies", max_otros_usos_40: "campo-superficies",
   fachada_activa_pb: "campo-fachada",
   intervencion_total: "campo-intervencion",
+  linderos: "campo-linderos",
 };
 
 /** Separa las indeterminadas por falta de una declaracion del usuario de las indeterminadas por otra causa.
@@ -347,13 +372,13 @@ export function capituloDeCampo(via, ruta) {
   return capitulos(via).find((c) => c.campos.some((p) => cubre(p, ruta)))?.id ?? null;
 }
 
-const ANCLA_CAPITULO = { "campo-obra": "proyecto", "campo-tramite": "proyecto", "campo-fachada": "proyecto", "campo-superficies": "superficies", "campo-intervencion": "intervencion" };
+const ANCLA_CAPITULO = { "campo-obra": "proyecto", "campo-tramite": "proyecto", "campo-fachada": "proyecto", "campo-superficies": "superficies", "campo-intervencion": "intervencion", "campo-linderos": "frente" };
 const RESTRICCION_CAPITULO = {
   sur: { adps_parcelario: "parcela", borde_reconstruido: "parcela", localizacion: "localizacion", superficies_sin_bucket: "superficies", exclusiones: "raras", convenio_urbanistico: "raras" },
   cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
     cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
   apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },
-  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", caso_admisible: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", sobre_plano_limite: "frente",
+  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", linderos: "frente", caso_admisible: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", sobre_plano_limite: "frente",
     englobamiento_parcelas: "parcela", englobamiento_contiguo: "parcela", englobamiento_eje: "parcela", linderos_catalogados: "volumetria",
     excl_catalogado: "exclusiones", excl_aloja_emisor: "exclusiones", excl_doble_condicion: "exclusiones", excl_convenio_urbanistico: "exclusiones" },
 };

@@ -201,6 +201,12 @@ Siete hallazgos de los ocho recorridos en producción. Las cifras y los estados 
 6. **Leyenda del mapa** cerrada al abrir en pantallas angostas.
 7. **Parcelario**: la parcela buscada se dibuja antes de volar, las teselas de alrededor se bajan durante el vuelo y un aviso "Cargando el parcelario…" queda mientras haya teselas en camino.
 
+## Reglas de veredicto (24/12/2026)
+
+Validadas por el responsable del proyecto. No cambian fórmulas, coeficientes, geometría ni `params.json`. Tests en `motor/test/veredicto.test.js`.
+
+- **Linderos de la receptora** (CUR 10.1.4.1): definen el caso y los declara el usuario; no se suponen. Sin `contexto`, la restricción `linderos` y `caso_admisible` quedan `indeterminado`, no hay plano límite y la cifra dice "Faltan los linderos". "Contexto no tipificado" queda para un contexto declarado que la norma no contempla. Son de cada parcela: cambiar el SMP (`conOtraParcela`) o el englobe (`conEnglobe`) los borra.
+
 ## Escenarios de usuario
 
 Prueba del 15/11/2026, antes del despliegue: `motor/validacion/escenarios_usuario.md`. Incluye seis perfiles, los entornos, lo corregido y las limitaciones L1 a L8, que quedan como propuestas a validar.

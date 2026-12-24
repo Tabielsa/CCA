@@ -27,11 +27,16 @@ export function reglasReceptora(M, e, ctx, t) {
     t.restriccion({ id: `excl_${x.id}`, regla: "Excluida: " + x.texto, estado: decl(ex[mapa[x.id]], true), detalle: ex[mapa[x.id]] === undefined ? "Sin declarar" : null, art: x._art });
   }
 
+  // Linderos: definen el caso y los declara el usuario; no se suponen
+  t.restriccion({ id: "linderos", regla: "Linderos consolidados a cada lado de la parcela: definen el caso", estado: ctx.faltanLinderos ? R.INDETERMINADO : R.INFORMATIVA,
+    detalle: ctx.faltanLinderos ? "Sin declarar" : `Declarados: ${e.contexto}`, art: "CUR 10.1.4.1" });
+
   // Caso admisible
   const hab = ctx.envolventes.filter((v) => v.habilitado);
   let estado, detalle;
   if (!(ctx.frente > 0)) { estado = R.INDETERMINADO; detalle = "Falta el frente de la parcela: no se sabe qué caso aplica"; }
   else if (!ctx.eje) { estado = e.eje === undefined ? R.INDETERMINADO : R.NO_CUMPLE; detalle = "Sin eje receptor: no hay plano límite que aplicar"; }
+  else if (ctx.faltanLinderos) { estado = R.INDETERMINADO; detalle = "Faltan los linderos: no se sabe qué caso aplica"; }
   else if (!ctx.contextoValido) { estado = R.INDETERMINADO; detalle = "Contexto no tipificado por el 10.1.4.1 (solo linderos consolidados)"; }
   else if (!hab.length) { estado = R.NO_CUMPLE; detalle = ctx.casos.length ? `Casos ${ctx.casos.map((c) => c.id).join(", ")} sin plano límite en ${ctx.eje}` : `Ningún caso admite ${nf(ctx.frente)} m de frente en este contexto`; }
   else { estado = R.CUMPLE; detalle = "Casos habilitados: " + hab.map((h) => h.caso).join(", "); }

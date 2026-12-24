@@ -27,7 +27,7 @@ const INICIAL = {
   sur: { parcela: {}, superficies: {}, declaraciones: {} },
   cat: { parcela: {} },
   apev: { parcela: {} },
-  rec: { parcela: {}, contexto: "Flanqueada por dos edificios Entre Medianeras consolidados" },
+  rec: { parcela: {} },
 };
 
 /** Silueta de la parcela con su forma real; tocarla abre el mapa. Sin parcela, el plano invita a elegirla en el mapa. */
@@ -272,7 +272,7 @@ export default function App() {
                 {!smp && <Silueta geo={null} onMapa={visor ? verEnMapa : null} />}
                 <Ficha M={M} smp={smp} via={via} geo={geo} onMapa={visor ? verEnMapa : null} />
                 {via === "rec" && smp && (
-                  <button type="button" className="volver" onClick={() => set({ ...e, parcela: {} })}>Volver a ¿Hacia dónde? y ver otras candidatas</button>
+                  <button type="button" className="volver" onClick={() => set(conOtraParcela(e, undefined, M.normalizarSMP))}>Volver a ¿Hacia dónde? y ver otras candidatas</button>
                 )}
 
                   </>}

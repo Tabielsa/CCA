@@ -158,7 +158,9 @@ export function evaluarReceptora(M, e, opts = {}) {
   t.intermedio("frente_m", frente);
   const eje = M.eje(e.eje);
   const contextoValido = Object.values(Rc.casos).some((c) => norm(c.contexto) === norm(e.contexto));
-  if (!contextoValido) t.faltante(`Contexto "${e.contexto}"`, "El 10.1.4.1 solo tipifica linderos consolidados", Rc._art);
+  const faltanLinderos = !e.contexto;
+  if (faltanLinderos) t.faltante("Linderos de la parcela", "Sin los linderos no se sabe qué caso aplica", "CUR 10.1.4.1");
+  else if (!contextoValido) t.faltante(`Contexto "${e.contexto}"`, "El 10.1.4.1 solo tipifica linderos consolidados", Rc._art);
 
   const casos = casosPorFrente(M, frente, e.contexto);
   const tabla = eje ? Rc.plano_limite_m[eje] : {};
@@ -175,7 +177,7 @@ export function evaluarReceptora(M, e, opts = {}) {
   });
   if (!(e.plano_limite_ue_m > 0)) t.faltante("Plano límite de la UE / AEI de la parcela", "No se informa la altura de envolvente adicional", Rc._art);
 
-  reglasReceptora(M, e, { eje, frente, casos, envolventes, contextoValido }, t);
+  reglasReceptora(M, e, { eje, frente, casos, envolventes, contextoValido, faltanLinderos }, t);
   return t.cerrar(null, {
     resultado_m2_nota: "No aplica: el Código define una envolvente, no m2. La capacidad la fija la Factibilidad (Dec. 129/25 Anexo I art. 2 e).",
     envolvente: { eje: eje ?? null, tramo: eje ? M.t.ejes_receptores[eje].tramo : null, casos: envolventes },

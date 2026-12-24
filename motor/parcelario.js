@@ -122,7 +122,7 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
           const cDecl = cas(fd), cGeo = cas(P.frente_geom_m);
           t.restriccion({ id: "frente_vs_geometria", regla: `El frente declarado coincide con el medido sobre el parcelario (tolerancia ${nf(FG.tolerancia_m)} m)`,
             estado: cDecl !== cGeo ? R.INDETERMINADO : R.INFORMATIVA,   // cambio de caso -> indeterminado (decision 13/11/2026)
-            detalle: `Aviso: declarado ${nf(fd)} m, medido ${nf(P.frente_geom_m)} m. Caso con el frente declarado: ${cDecl}; con el medido: ${cGeo}.${cDecl !== cGeo ? " El caso cambia: verificar con la mensura." : ""}`,
+            detalle: `Aviso: declarado ${nf(fd)} m, medido ${nf(P.frente_geom_m)} m.${e.contexto ? ` Caso con el frente declarado: ${cDecl}; con el medido: ${cGeo}.` : ""}${cDecl !== cGeo ? " El caso cambia: verificar con la mensura." : ""}`,
             art: "Medición de gabinete sobre el parcelario CUR (3_territorio/parcelas_cca.csv)" });
           t.supuesto(`El cálculo usa el frente declarado (${nf(fd)} m). El medido sobre el parcelario es ${nf(P.frente_geom_m)} m. ${FG.naturaleza}.`);
         }

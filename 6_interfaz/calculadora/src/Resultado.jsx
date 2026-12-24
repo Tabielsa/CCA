@@ -5,7 +5,7 @@ import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso } from "./flujo.js";
+import { partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -107,12 +107,6 @@ function Pasar({ r, vt, enlace, enlacePedido, fallan, onReceptora }) {
   );
 }
 
-/** Sin caso habilitado: distingue lo que falta de lo que no cumple. */
-function sinCaso(r) {
-  if (!(Number(r.entradas?.parcela?.frente_m) > 0)) return "Falta el frente";
-  return r.restricciones?.find((x) => x.id === "caso_admisible")?.estado === "indeterminado" ? "Caso a definir" : "Sin caso";
-}
-
 /** Aviso al abrir un calculo recibido por enlace. */
 function Recibido({ recibido, M, aviso, onCerrar }) {
   if (!recibido) return null;
@@ -156,7 +150,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
         <h2>Resultado</h2>
         {esRec ? (
           <>
-            <div className="cifra">{hab.length ? <>{fmt(hab[0].plano_limite_efectivo_m, 1)}<em>m</em></> : <span className="sin">{sinCaso(r)}</span>}</div>
+            <div className="cifra">{hab.length ? <>{fmt(hab[0].plano_limite_efectivo_m, 1)}<em>m</em></> : <span className="sin">{rotuloSinCaso(r)}</span>}</div>
             <p className="rotulo">{hab.length ? `Plano límite, caso ${hab.map((c) => c.caso).join(" o ")}` : "Envolvente receptora"}</p>
           </>
         ) : (
@@ -199,7 +193,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
           {esRec ? (
             <div className="desglose">
               <h4>Envolvente por caso</h4>
-              {r.envolvente.casos.length === 0 && <div className="linea"><span>Ningún caso admite este frente y contexto</span></div>}
+              {r.envolvente.casos.length === 0 && <div className="linea"><span>{lineaSinCasos(r)}</span></div>}
               {r.envolvente.casos.map((c) => (
                 <div key={c.caso} className={"linea" + (c.habilitado ? "" : " apagada")}>
                   <span>Caso {c.caso}<small>{c.tipologia}</small></span>
