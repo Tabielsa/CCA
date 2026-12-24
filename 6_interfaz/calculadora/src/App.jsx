@@ -5,7 +5,7 @@ import { opciones, calcularEmisorSur, calcularEmisorCatalogado, calcularEmisorAp
 import { FormSur, FormCatalogado, FormApev, FormReceptora } from "./formularios.jsx";
 import Resultado from "./Resultado.jsx";
 import Metodo from "./Metodo.jsx";
-import { Logotipo, Icono } from "./marca.jsx";
+import { Isotipo, Icono } from "./marca.jsx";
 import { conOtraParcela, cifraTraspaso, cifraEfectiva, sugerenciasDesdeTraza, sugerenciaUso, sugerenciaFrente, entradaConSugerenciasUI, ejesParaCifra, vistaInicial, sugerenciaSuperficie, filasFicha, silueta, ejesCercanos, EMISORES, capituloInicial, capituloDeAncla, primerCapituloEnFalta, capitulos } from "./flujo.js";
 import Capitulos from "./Capitulos.jsx";
 import { medirSuperficie, buscarParcela } from "./parcelaGeo.js";
@@ -212,18 +212,16 @@ export default function App() {
   return (
     <div className="app">
       <aside className="lateral">
-        <Logotipo />
-        <p className="lema">Cartografía normativa.<br />Inteligencia urbana.</p>
+        <Isotipo size={40} titulo="Motor CCA" />
         <nav>
           <button aria-current={vista === "inicio"} onClick={() => setVista("inicio")}><Icono.inicio />Inicio</button>
           <button aria-current={vista === "calculadora"} onClick={() => setVista("calculadora")}><Icono.calc />Calculadora</button>
           <button aria-current={vista === "mapa"} onClick={() => { setFoco(smpNorm ?? null); setVista("mapa"); }} disabled={!visor}><Icono.mapa />Mapa</button>
-          <button aria-current={vista === "metodo"} onClick={() => setVista("metodo")}><Icono.doc />Método y fuentes</button>
+          <button aria-current={vista === "metodo"} onClick={() => setVista("metodo")}><Icono.doc />Método</button>
         </nav>
-        <p className="territorio">Ciudad Autónoma<br />de Buenos Aires</p>
       </aside>
 
-      <main>
+      <main className={M && vista === "inicio" ? "lleno" : undefined}>
         {errorCarga && <p className="error">No se pudo cargar el modelo: {errorCarga}</p>}
         {!M && !errorCarga && <p className="cargando">Cargando parámetros, territorio e índice parcelario.</p>}
         {M && vista === "inicio" && <Inicio M={M} onIr={irDesdeInicio} hayMapa={!!visor} />}
