@@ -467,6 +467,7 @@ kbd { font-family: inherit; font-size: 10.5px; font-weight: 700; background: var
 .capitulos .banda { list-style: none; margin: 0 0 4px; padding: 0; display: flex; gap: 3px; flex-wrap: wrap; }
 .capitulos .banda li { flex: 1 1 0; min-width: 92px; }
 .capitulos .cap { width: 100%; height: 100%; border: 0; cursor: pointer; text-align: left; padding: 8px 10px 9px; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; font: inherit; color: var(--pizarra); background: var(--arena-3); box-shadow: inset 0 -4px 0 var(--arena-4); }
+.capitulos .cap { margin: 0; }  /* .falta trae un margen que corria la pestaña sobre el boton de abajo */
 .capitulos .cap b { font-size: 15px; font-weight: 800; }
 .capitulos .cap span { font-size: 11.5px; font-weight: 600; line-height: 1.25; }
 .capitulos .cap.completo { box-shadow: inset 0 -4px 0 var(--oliva); }
@@ -591,3 +592,15 @@ p.fuente-parcelario { display: block; }
 
 /* Aviso de carga del parcelario, sobre el mapa */
 .cargando-mapa { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: var(--pizarra); color: var(--arena); font-size: 12px; font-weight: 600; pointer-events: none; z-index: 3; }
+
+/* ---------- celular: la etiqueta arriba y el control abajo, a todo el ancho ---------- */
+@media (max-width: 560px) {
+  .campo { flex-direction: column; align-items: stretch; gap: 6px; }
+  .campo label { flex: none; }
+  .control { max-width: none; flex-wrap: wrap; justify-content: flex-start; }
+  .control > select, .control > input { flex: 1 1 100%; width: 100%; max-width: none; min-width: 0; padding: 11px 10px; }
+  .control:has(> .unidad) > input { flex: 1 1 0; }
+  .control > select.fuente { max-width: none; }
+  .control .tri { flex: 1 1 100%; }
+  .control .tri button { flex: 1 1 auto; padding: 10px; }
+}
