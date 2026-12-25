@@ -166,7 +166,7 @@ test("recorrido emisor catalogado: 002-012-025, puesta en valor de todo el edifi
 });
 
 test("recorrido comprador: 025-002-010 solo no tiene caso; con 011c entra en A.1; con 009 y 011c queda afuera", () => {
-  assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
+  assert.deepEqual(destinoDePuerta("recibir"), { vista: "recibir", lado: "receptor", regimen: "rec" });
   const casos = (r) => r.envolvente.casos.filter((c) => c.habilitado).map((c) => c.caso);
   const solo = evaluarReceptora(M, { parcela: { smp: "025-002-010", frente_m: 16.78 }, contexto: EMc });
   assert.deepEqual(casos(solo), []);

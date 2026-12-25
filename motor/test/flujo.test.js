@@ -136,7 +136,10 @@ test("textoResultado: lleva el aviso corto en emisor y en receptora", () => {
 // ---------------- entrada por recorrido ----------------
 test("inicio: con enlace se salta el inicio; sin enlace se abre", () => {
   assert.equal(vistaInicial({ smp: "024-022-001", via: "sur", datos: null }), "calculadora");
-  assert.equal(vistaInicial({ smp: null, via: null, datos: { superficies: {} } }), "calculadora");
+  assert.equal(vistaInicial({ smp: null, via: "cat", datos: { superficies: {} } }), "calculadora");
+  // la receptora tiene su propia pagina; un enlace sin regimen tambien es de la receptora
+  assert.equal(vistaInicial({ smp: "060-088-002c", via: "rec", datos: null }), "recibir");
+  assert.equal(vistaInicial({ smp: null, via: null, datos: { superficies: {} } }), "recibir");
   assert.equal(vistaInicial({ smp: null, via: null, datos: null }), "inicio");
   assert.equal(vistaInicial(null), "inicio");
 });
@@ -146,7 +149,8 @@ test("inicio: cada puerta lleva a la vista, el lado y el regimen correctos", () 
   assert.deepEqual(destinoDePuerta("genero", "apev"), { vista: "calculadora", lado: "emisor", regimen: "apev" });
   assert.equal(destinoDePuerta("genero", "rec"), null);
   assert.equal(destinoDePuerta("genero"), null);
-  assert.deepEqual(destinoDePuerta("recibir"), { vista: "calculadora", lado: "receptor", regimen: "rec" });
+  assert.deepEqual(destinoDePuerta("recibir"), { vista: "recibir", lado: "receptor", regimen: "rec" });
+  assert.deepEqual(destinoDePuerta("recibir", "busco"), { vista: "candidatas", lado: "receptor", regimen: "rec" });
   assert.deepEqual(destinoDePuerta("consulta"), { vista: "mapa", lado: null, regimen: null, foco: null });
   assert.equal(destinoDePuerta("consulta", "  25-2-10 ").foco, "25-2-10");
   assert.equal(destinoDePuerta("consulta", "   ").foco, null);
@@ -212,7 +216,8 @@ test("APEV: Unidad de Edificabilidad desde el parcelario, sin calcular m2", () =
 // ---------------- capitulos (etapa 5.2, paso 1) ----------------
 // Campos que escribe cada formulario, leidos del codigo de formularios.jsx (y los que pone App: el SMP).
 function camposDeFormularios() {
-  const src = readFileSync(new URL("../../6_interfaz/calculadora/src/formularios.jsx", import.meta.url), "utf8");
+  const leer = (f) => readFileSync(new URL("../../6_interfaz/calculadora/src/" + f, import.meta.url), "utf8");
+  const src = leer("formularios.jsx"), recibir = leer("Recibir.jsx");
   const trozo = (desde, hasta) => src.slice(src.indexOf(desde), hasta ? src.indexOf(hasta) : undefined);
   const sacar = (t) => {
     const out = new Set(["parcela.smp"]);
@@ -230,8 +235,9 @@ function camposDeFormularios() {
   return {
     sur: sacar(trozo("export function FormSur", "export function FormCatalogado")),
     cat: sacar(trozo("export function FormCatalogado", "const fmtM =")),
-    apev: sacar(trozo("export function FormApev", "const RESP =")),
-    rec: [...sacar(trozo("function CifraCCA")), "parcela.englobe"],
+    apev: sacar(trozo("export function FormApev")),
+    // la receptora es una sola pagina; sus exclusiones salen de EXCLUSIONES_REC
+    rec: [...sacar(recibir), "parcela.englobe", ...EXCLUSIONES_REC.map(([k]) => `exclusiones.${k}`)],
   };
 }
 
@@ -382,7 +388,7 @@ test("resultado: el aviso corto queda entero entre las dos partes", () => {
 });
 
 // ---------------- candidatas (etapa 5.2, paso 5) ----------------
-import { barraCandidatas, mensajeEje, notaSinMedir, notaFrente, sugerenciaFrente, recorteFicha, nombreCortoEje, ejeInicial } from "../../6_interfaz/calculadora/src/flujo.js";
+import { barraCandidatas, mensajeEje, notaSinMedir, notaFrente, sugerenciaFrente, recorteFicha, nombreCortoEje, ejeInicial, alzados, EXCLUSIONES_REC } from "../../6_interfaz/calculadora/src/flujo.js";
 const GEO = JSON.parse(readFileSync(new URL("../../3_territorio/visor/candidatas.json", import.meta.url), "utf8"));
 const DEST = motor.destinosPorEje(M, { cca_m2: 2000 });
 
@@ -399,11 +405,30 @@ test("candidatas: cada candidata de destinosPorEje tiene su forma en candidatas.
 
 test("candidatas: la suma de la barra coincide con el total", () => {
   const b = barraCandidatas(DEST);
-  assert.equal(b.total, DEST.reduce((s, d) => s + d.candidatas.length, 0));
-  assert.equal(b.segmentos.reduce((s, x) => s + x.n, 0), b.total);
+  // el total cuenta parcelas distintas; las que estan en dos tramos figuran en los dos ejes
+  const todas = DEST.flatMap((d) => d.candidatas.map((c) => c.smp));
+  assert.equal(b.total, new Set(todas).size);
+  assert.equal(b.segmentos.reduce((s, x) => s + x.n, 0), todas.length);
+  assert.equal(b.total + b.repetidas.length, todas.length);
+  assert.deepEqual([b.total, [...b.repetidas].sort().join()], [44, "033-066B-012b,060-054-003m,095-034-022e"]);
   assert.equal(b.segmentos.length, DEST.length);
   assert.equal(nombreCortoEje("Av. Rivadavia 2"), "Rivadavia 2");
   assert.equal(ejeInicial(DEST), "Av. Cabildo");
+});
+
+test("candidatas: los alzados de un eje van a la misma escala y entran en el ancho", () => {
+  for (const d of DEST.filter((x) => x.candidatas.length)) {
+    const A = alzados(d, GEO.ejes[d.eje]);
+    assert.equal(A.lista.length, d.candidatas.length);
+    assert.ok(Math.abs(A.lista.reduce((s, x) => s + x.celda, 0) - 100) < 1e-6, d.eje);
+    for (const { c, ancho, ue, suma, x } of A.lista) {
+      assert.ok(Math.abs(ancho / A.k - c.frente_geom_m) < 1e-6);
+      assert.ok(x >= 0 && x <= 100, c.smp);
+      if (c.altura_sobre_ue_m === null) assert.equal(ue, null);          // sin dato: contorno, no una altura inventada
+      else assert.ok(Math.abs((ue + suma) / A.k - c.plano_limite_m) < 0.06, c.smp);
+    }
+  }
+  assert.equal(alzados({ candidatas: [] }, {}), null);
 });
 
 test("candidatas: un eje sin frente medido muestra el mensaje y no la fila", () => {
@@ -474,8 +499,8 @@ test("hallazgo 1: cambiar de parcela descarta el englobe, el frente y lo tomado 
   const n = conOtraParcela(e, "045-086-009", M.normalizarSMP);
   assert.deepEqual(n.parcela, { smp: "045-086-009" });
   for (const k of ["eje", "frente_sobre_eje", "plano_limite_ue_m"]) assert.ok(!(k in n), k);
-  assert.ok(!("tiene_catalogado" in n.exclusiones));
-  assert.equal(n.exclusiones.aloja_emisor, false);   // lo declarado sobre el proyecto queda
+  // las cuatro exclusiones son de cada parcela (decision del 25/12/2026; antes solo se borraba tiene_catalogado)
+  for (const [k] of EXCLUSIONES_REC) assert.ok(!(k in n.exclusiones), k);
   assert.ok(!("contexto" in n));                      // los linderos son de cada parcela (CUR 10.1.4.1)
   assert.equal(conOtraParcela(e, "25-2-10", M.normalizarSMP).contexto, "x");
   assert.ok(!("contexto" in conOtraParcela(e, undefined, M.normalizarSMP)));   // volver a "¿Hacia dónde?"

@@ -49,13 +49,13 @@ const TIPO = (art) => (/oficial/i.test(art) ? "oficial" : /indicio/i.test(art) ?
 const DE_LINDEROS = ["contexto", "lado_lindero_em", "altura_lindero_em_m", "lindero_catalogado"];
 
 /** Cambia la parcela principal. Si es otra parcela, se descarta lo que era de la anterior: englobe, frente,
- *  superficie, linderos, consolidado mas alto de la manzana y los valores tomados de su registro (eje, poligono, plano limite...), aunque se hubieran confirmado.
+ *  superficie, linderos, exclusiones de la receptora, consolidado mas alto de la manzana y los valores tomados de su registro (eje, poligono, plano limite...), aunque se hubieran confirmado.
  *  El mismo SMP escrito de otra forma (45-86-9 por 045-086-009) no borra nada. */
 export function conOtraParcela(e, smp, norm = (s) => s) {
   const antes = e?.parcela?.smp, misma = antes != null && smp != null && (norm(antes) ?? antes) === (norm(smp) ?? smp);
   if (misma || (antes == null && !e?.parcela?.englobe?.length)) return { ...e, parcela: { ...e?.parcela, smp } };
   const out = structuredClone({ ...e, parcela: { smp } });
-  for (const ruta of [...new Set([...Object.values(CAMPO), "calle_por_contexto", "plano_limite_consolidado_mas_alto_m", ...DE_LINDEROS])]) {
+  for (const ruta of [...new Set([...Object.values(CAMPO), "calle_por_contexto", "plano_limite_consolidado_mas_alto_m", ...DE_LINDEROS, ...EXCLUSIONES_REC.map(([k]) => `exclusiones.${k}`)])]) {
     const ks = ruta.split("."), ult = ks.pop();
     const padre = ks.reduce((o, k) => (o == null ? undefined : o[k]), out);
     if (padre && ult in padre) delete padre[ult];
@@ -229,7 +229,8 @@ export function textoResultado(r, vt) {
 // ---------------- entrada por recorrido (etapa 5.1, paso 2) ----------------
 /** Que se abre al entrar: con un enlace (#p=… o datos) el calculo, como siempre; si no, el inicio. */
 export function vistaInicial(enlace) {
-  return enlace && (enlace.smp || enlace.datos) ? "calculadora" : "inicio";
+  if (!enlace || !(enlace.smp || enlace.datos)) return "inicio";
+  return VIAS_EMISORAS[enlace.via] ? "calculadora" : "recibir";
 }
 
 export const PUERTAS = ["genero", "recibir", "consulta"];
@@ -238,7 +239,8 @@ export const PUERTAS = ["genero", "recibir", "consulta"];
  *  En "consulta", el segundo argumento es lo que se escribio en el buscador (SMP o direccion): el mapa abre con eso. */
 export function destinoDePuerta(puerta, regimen) {
   if (puerta === "genero") return VIAS_EMISORAS[regimen] ? { vista: "calculadora", lado: "emisor", regimen } : null;
-  if (puerta === "recibir") return { vista: "calculadora", lado: "receptor", regimen: "rec" };
+  if (puerta === "recibir" && regimen === "busco") return { vista: "candidatas", lado: "receptor", regimen: "rec" };
+  if (puerta === "recibir") return { vista: "recibir", lado: "receptor", regimen: "rec" };
   if (puerta === "consulta") return { vista: "mapa", lado: null, regimen: null, foco: (typeof regimen === "string" && regimen.trim()) || null };
   return null;
 }
@@ -249,8 +251,11 @@ export const GRUPOS = [
   { t: "¿Es obra nueva y agota su capacidad?", ids: ["obra_nueva", "agotar_capacidad"] },
   { t: "¿En qué punto está el trámite de obra?", ids: ["registro_o_permiso", "sin_inicio_obra_previo"] },
   { t: "Superficies: 60 % vivienda, hasta 30 % comunes y 40 % otros usos", ids: ["min_vivienda_60", "max_comunes_30", "max_otros_usos_40"] },
-  { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
+  { t: "Situaciones poco frecuentes", ids: ["exclusiones", "convenio_urbanistico"] },
+  { t: "Exclusiones de la parcela receptora", ids: ["excl_catalogado", "excl_aloja_emisor", "excl_doble_condicion", "excl_convenio_urbanistico"] },
 ];
+/** La condicion tiene datos cargados y queda abierta por otra razon (los porcentajes cambian segun la base, por ejemplo). */
+const conDatos = (x) => / %|no son válidas/.test(x.detalle ?? "");
 export function agrupar(lista) {
   const out = [], usados = new Set();
   for (const x of lista) {
@@ -259,7 +264,7 @@ export function agrupar(lista) {
     const miembros = g ? lista.filter((y) => g.ids.includes(y.id)) : [];
     if (g && miembros.length > 1) {
       miembros.forEach((y) => usados.add(y));
-      out.push({ id: g.t, ids: miembros.map((y) => y.id), estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones sin declarar`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
+      out.push({ id: g.t, ids: miembros.map((y) => y.id), estado: x.estado, regla: g.t, detalle: `${miembros.length} condiciones ${miembros.some(conDatos) ? "por definir" : "sin declarar"}`, _art: [...new Set(miembros.map((y) => y._art).filter(Boolean))].join(", ") });
     } else { usados.add(x); out.push(x); }
   }
   return out;
@@ -289,12 +294,20 @@ export function preguntasMinimas(r) {
   return { minimas, preguntas, otras: ind.filter((x) => !PREGUNTA_MINIMA[x.id]) };
 }
 
+/** Lo que queda por definir, sin repetir: si faltan los linderos, el caso se define con esa misma respuesta. */
+export function porDefinir(r) {
+  const ind = (r?.restricciones ?? []).filter((x) => x.estado === "indeterminado");
+  const caso = ind.find((x) => x.id === "caso_admisible" && /^Faltan los linderos/.test(x.detalle ?? ""));
+  if (!caso || !ind.some((x) => x.id === "linderos")) return ind;
+  return ind.filter((x) => x !== caso).map((x) => (x.id === "linderos" ? { ...x, _art: `${x._art}, ${caso._art}` } : x));
+}
+
 /** Veredicto mientras faltan respuestas del usuario. */
 export const textoRespuestas = (n) => (n === 1 ? "Falta 1 respuesta" : `Faltan ${n} respuestas`);
 
 /** Renglones de "Pedir los datos que faltan": cada pendiente con su detalle cuando dice que dato es. */
 export function lineasPedido(r) {
-  return agrupar((r?.restricciones ?? []).filter((x) => x.estado === "indeterminado"))
+  return agrupar(porDefinir(r))
     .map((x) => (x.detalle && !x.ids && x.detalle !== "Sin declarar" ? `${x.regla}: ${x.detalle}` : x.regla))
     .map(nombreVisible);
 }
@@ -371,7 +384,7 @@ export const CAPITULOS = {
       [["es_estacionamiento_o_baldio"], ["cesion_en_condiciones"], ["convenio_urbanistico"]]),
   ],
   rec: [
-    CAP("cca", "CCA a ubicar", ["cca_m2"], [["cca_m2"]]),
+    CAP("cca", "CCA a ubicar", ["cca_m2"]),
     CAP("parcela", "Parcela y englobe", ["parcela.smp", "parcela.englobe"], [["parcela.smp"]]),
     CAP("frente", "Frente y eje", ["parcela.frente_m", "contexto", "plano_limite_ue_m", "eje", "frente_sobre_eje", "plano_limite_consolidado_mas_alto_m"],
       [["parcela.frente_m"], ["contexto"], ["plano_limite_ue_m"], ["eje"]]),
@@ -398,7 +411,7 @@ const RESTRICCION_CAPITULO = {
   cat: { catalogado_indicio: "inmueble", supC: "inmueble", tope_supC: "inmueble", tope_parcela_grande: "inmueble", uso_por_tipologia: "inmueble", coeficientes: "inmueble",
     cautelar_ampliado: "intervencion", recupera_condicion: "intervencion", restriccion_ampliar: "intervencion", convenio_urbanistico: "raras" },
   apev: { poligono_apev: "parcela", sup_min_parcela: "parcela", capacidad_base: "parcela", objeto: "condiciones", condiciones_cesion: "condiciones", ejecucion_espacio_verde: "condiciones", prioridad: "condiciones", convenio_urbanistico: "condiciones" },
-  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", linderos: "frente", caso_admisible: "frente", altura_sobre_ue: "frente", ue_vs_parcelario: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", sobre_plano_limite: "frente",
+  rec: { borde_reconstruido: "parcela", frentista_eje: "frente", linderos: "frente", caso_admisible: "frente", altura_sobre_ue: "frente", ue_vs_parcelario: "frente", frente_vs_geometria: "frente", plano_limite_por_contexto: "frente", tope_manzana_B: "frente", eje_vs_plano: "frente", sobre_plano_limite: "frente",
     englobamiento_parcelas: "parcela", englobamiento_contiguo: "parcela", englobamiento_eje: "parcela", linderos_catalogados: "volumetria",
     excl_catalogado: "exclusiones", excl_aloja_emisor: "exclusiones", excl_doble_condicion: "exclusiones", excl_convenio_urbanistico: "exclusiones" },
 };
@@ -529,6 +542,7 @@ export function capituloInicial(via, c) {
 
 /** Primer capitulo en falta (para el enlace de pedido de datos), o null si no falta ninguno. */
 export function primerCapituloEnFalta(via, e, r) {
+  if (via === "rec") return pestanasResultado(r).pestanas.find((p) => p.k === "indeterminado").puntos[0]?.cap ?? null;
   return capitulos(via).find((c) => estadoCapitulo(via, e, r, c.id) === "falta")?.id ?? null;
 }
 
@@ -537,6 +551,71 @@ export function vecinos(via, actual, conResultado = false) {
   const ids = [...capitulos(via).map((c) => c.id), ...(conResultado ? ["resultado"] : [])];
   const i = ids.indexOf(actual);
   return { anterior: i > 0 ? ids[i - 1] : null, siguiente: i >= 0 && i < ids.length - 1 ? ids[i + 1] : null };
+}
+
+// ---------------- "Recibir CCA": la receptora en una sola pagina ----------------
+// Los capitulos de la receptora quedan como grupos de campos: dicen que campo resuelve cada restriccion y a donde
+// llevan los enlaces guardados con c=cca, parcela, frente, volumetria o exclusiones.
+const ANCLA_GRUPO = { cca: "campo-cca", parcela: "campo-smp", frente: "campo-frente", volumetria: "campo-categoria", exclusiones: "campo-exclusiones" };
+const ANCLA_REC = { frentista_eje: "campo-frentista", eje_vs_plano: "campo-frentista", linderos: "campo-linderos", altura_sobre_ue: "campo-ue", ue_vs_parcelario: "campo-ue",
+  tope_manzana_B: "campo-consolidado", linderos_catalogados: "campo-lindero-catalogado", englobamiento_parcelas: "campo-englobe", englobamiento_contiguo: "campo-englobe", englobamiento_eje: "campo-englobe" };
+/** Campo de la pagina al que lleva un enlace con c=, o null. */
+export const anclaDeGrupo = (c) => ANCLA_GRUPO[c] ?? null;
+/** Campo de la pagina que resuelve una restriccion de la receptora. */
+export function anclaReceptora(x) {
+  const id = (x?.ids ?? [x?.id])[0];
+  if (id === "frentista_eje" && /^Falta el eje/.test(x.detalle ?? "")) return "campo-eje";
+  if (id === "caso_admisible") return /frente/.test(x.detalle ?? "") ? "campo-frente" : /eje|sin plano/.test(x.detalle ?? "") ? "campo-eje" : "campo-linderos";
+  return ANCLA_REC[id] ?? anclaDeGrupo(capituloDeRestriccion("rec", id));
+}
+
+/** Tipo de linderos segun el caso del 10.1.4.1 que los describe: em, mixto, pl; "otro" si la norma no lo tipifica. */
+export function tipoLinderos(M, contexto) {
+  if (!contexto) return null;
+  const K = M.p.receptoras.casos, n = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return n(contexto) === n(K["A.1"].contexto) ? "em" : n(contexto) === n(K.B.contexto) ? "mixto" : n(contexto) === n(K.C.contexto) ? "pl" : "otro";
+}
+
+// Exclusiones de la receptora (CUR 10.1 y 10.1.4), con el texto corto de su boton
+export const EXCLUSIONES_REC = [["tiene_catalogado", "Bienes catalogados"], ["aloja_emisor", "Aloja un emisor"], ["emite_y_recibe", "Emite y recibe a la vez"], ["convenio_urbanistico", "Convenio urbanístico"]];
+/** "Nada de esto": declara las cuatro en no. Tocarlo de nuevo las deja sin declarar. */
+export function nadaDeEsto(ex) {
+  const ya = EXCLUSIONES_REC.every(([k]) => ex?.[k] === false);
+  return Object.fromEntries(EXCLUSIONES_REC.map(([k]) => [k, ya ? undefined : false]));
+}
+/** Marca o desmarca una exclusion. No declara nada sobre las otras. */
+export const alternarExclusion = (ex, k) => ({ ...ex, [k]: ex?.[k] === true ? undefined : true });
+
+/** Numero escrito a mano en es-AR: "27,6", "27.6", "2.760" (miles, solo si se pide). null si no es un numero o es negativo. */
+export function leerNumero(texto, miles = false) {
+  let t = String(texto ?? "").trim().replace(/\s/g, "");
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (miles && /^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  return /^\d+(\.\d*)?$|^\.\d+$/.test(t) ? Number(t) : null;
+}
+
+const PIDE = { "campo-linderos": "Qué hay a los lados", "campo-exclusiones": "Si tiene alguna exclusión", "campo-eje": "El eje receptor", "campo-consolidado": "El consolidado más alto de la manzana", "campo-frentista": "Si es frentista al eje" };
+/**
+ * Veredicto en una frase, con lo que falta. El estado es el del motor; aca solo se redacta.
+ * Devuelve { clase: ok | ind | no | vacio, titulo, texto, falta: [{ t, campo }] }
+ */
+export function veredictoReceptora(r, cca) {
+  if (!r || (!r.parcela?.smp && sinFrente(r))) return { clase: "vacio", titulo: "Elegí una parcela", texto: "Escribí el SMP o la dirección, o buscá una entre las candidatas.", falta: [] };
+  const P = pestanasResultado(r).pestanas;
+  const de = (k) => P.find((p) => p.k === k).puntos;
+  const falta = de("indeterminado").map((x) => ({ campo: x.campo, t: x.id === "caso_admisible" && sinFrente(r) ? "El frente" : PIDE[x.campo] && x.id !== "caso_admisible" ? PIDE[x.campo] : nombreVisible(x.regla) }));
+  const estado = r.validacion.estado;
+  if (estado === "no_admisible") {
+    const [x] = de("no_cumple");
+    const porque = x ? nombreVisible(x.detalle && !x.id.startsWith("excl_") ? x.detalle : x.regla).replace(/\.$/, "") : "";
+    return { clase: "no", titulo: "No puede recibir", texto: `No admisible. ${porque}${x?._art ? ` (${x._art})` : ""}.`, falta };
+  }
+  if (estado === "indeterminado") return { clase: "ind", titulo: falta.length ? textoRespuestas(falta.length) : "Indeterminado", texto: "Indeterminado hasta definir:", falta };
+  const hab = r.envolvente.casos.filter((c) => c.habilitado);
+  const art = r.restricciones.find((x) => x.id === "capacidad_por_factibilidad")?._art;
+  const h = textoAlturaUE(hab[0]);
+  return { clase: "ok", titulo: "Puede recibir, en principio", falta,
+    texto: `Admisible, en forma preliminar. ${hab.map((c) => `Caso ${c.caso} (${c._art})`).join(" o ")}: plano límite ${hab[0].plano_limite_efectivo_m.toLocaleString("es-AR")} m${h ? `, ${h.replace(/,0 m$/, " m")} sobre la UE` : ""}. ${cca > 0 ? `Si entran tus ${fmt0(cca)} m² lo define` : "La capacidad la define"} la Factibilidad (${art}).` };
 }
 
 // ---------------- resultado mas corto (etapa 5.2, paso 4) ----------------
@@ -553,8 +632,11 @@ const PESTANAS = [["no_cumple", "No cumple"], ["indeterminado", "Falta definir"]
 export function pestanasResultado(r) {
   const via = viaDeRegimen(r?.regimen);
   const x = r?.restricciones ?? [];
-  const pm = preguntasMinimas(r);
-  const conCap = (p) => ({ ...p, cap: capituloDeRestriccion(via, (p.ids ?? [p.id])[0]) });
+  const pm = preguntasMinimas({ restricciones: porDefinir(r) });
+  const conCap = (p) => {
+    const cap = capituloDeRestriccion(via, (p.ids ?? [p.id])[0]);
+    return via === "rec" ? { ...p, cap, campo: p.campo ?? anclaReceptora(p) ?? undefined } : { ...p, cap };
+  };
   const pestanas = PESTANAS.map(([k, t]) => {
     const puntos = k === "indeterminado"
       ? [...pm.preguntas, ...agrupar(pm.otras)].map(conCap)
@@ -592,11 +674,13 @@ export const nombreVisible = (s) => String(s ?? "").replace(RE_TILDES, (w) => TI
 /** Nombre corto de un eje para la barra: sin "Av." ni "Entorno". */
 export const nombreCortoEje = (eje) => nombreVisible(eje).replace(/^(Av\.|Entorno)\s+/, "");
 
-/** Barra por eje: un segmento por eje con su numero de candidatas. Los ejes sin candidatas van rayados
- *  y con ancho fijo (Entorno Azopardo: sin frente medido). La suma de la barra es el total. */
+/** Candidatas por eje. El total cuenta parcelas distintas: una parcela en dos tramos figura en los dos ejes
+ *  y suma una vez (repetidas dice cuales). Cada eje conserva su numero. */
 export function barraCandidatas(destinos) {
   const segmentos = (destinos ?? []).map((d) => ({ eje: d.eje, corto: nombreCortoEje(d.eje), n: d.candidatas.length, rayado: d.candidatas.length === 0, tramo: d.tramo }));
-  return { total: segmentos.reduce((s, x) => s + x.n, 0), segmentos };
+  const todas = (destinos ?? []).flatMap((d) => d.candidatas.map((c) => c.smp));
+  const distintas = new Set(todas);
+  return { total: distintas.size, repetidas: [...distintas].filter((s) => todas.indexOf(s) !== todas.lastIndexOf(s)), segmentos };
 }
 
 /** Eje que se abre primero: el de mas candidatas. */
@@ -632,6 +716,28 @@ export function recorteFicha(d, aire = 1.6, minimo = 40) {
   const lado = Math.max(x1 - x0, y1 - y0, minimo / aire) * aire;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   return [cx - lado / 2, cy - lado / 2, lado, lado].map((v) => Math.round(v * 10) / 10).join(" ");
+}
+
+/**
+ * Alzados de las candidatas de un eje, todos a la misma escala: ancho por el frente, altura de la UE abajo y lo
+ * que podria sumar arriba. En centesimas del ancho disponible (k por metro), ordenados como estan sobre el eje.
+ *   g: el eje en candidatas.json. Cada alzado: { c, x: centro en planta, medio: centro en el alzado, celda, ancho, ue, suma }
+ *   ue null: sin dato de la UE; suma lleva entonces el plano limite entero, para el contorno punteado.
+ */
+export function alzados(d, g, { kMax = 0.44, aireMin = 5 } = {}) {
+  if (!d?.candidatas.length || !g) return null;
+  const cs = d.candidatas.map((c) => { const b = cajaTrazo(g.parcelas[c.smp]); return { c, x: ((b[0] + b[2]) / 2 / g.w) * 100 }; }).sort((a, b) => a.x - b.x);
+  const frentes = cs.reduce((s, { c }) => s + c.frente_geom_m, 0);
+  const k = Math.min(kMax, 100 / (frentes + cs.length * aireMin));
+  const aire = (100 - frentes * k) / cs.length;
+  let x0 = 0;
+  const lista = cs.map(({ c, x }) => {
+    const ancho = c.frente_geom_m * k, celda = ancho + aire, medio = x0 + celda / 2;
+    x0 += celda;
+    const sinUE = c.altura_sobre_ue_m === null;
+    return { c, x, medio, celda, ancho, ue: sinUE ? null : c.plano_l_ue * k, suma: (sinUE ? c.plano_limite_m : c.altura_sobre_ue_m) * k };
+  });
+  return { k, alto: d.plano_limite_max_m * k, lista };
 }
 
 // ---------------- panel del mapa (etapa 5.2, paso 5 bis) ----------------

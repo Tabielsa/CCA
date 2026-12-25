@@ -5,7 +5,7 @@ import { Icono } from "./marca.jsx";
 import { lazy, Suspense, useState } from "react";
 import { urlCompleta } from "./recientes.js";
 const Volumen3D = lazy(() => import("./Volumen3D.jsx"));
-import { nombreVisible, textoRespuestas, lineasPedido, partirChequeos, lineaProcedencia, textoResultado, agrupar, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
+import { nombreVisible, textoRespuestas, lineasPedido, partirChequeos, lineaProcedencia, textoResultado, agrupar, porDefinir, preguntasMinimas, pestanasResultado, partirAviso, rotuloSinCaso, lineaSinCasos, textoAlturaUE } from "./flujo.js";
 
 const VAL = {
   admisible_preliminar: ["Admisible, en forma preliminar", "ok"],
@@ -22,13 +22,14 @@ const NOMBRE_ESTADO = { no_cumple: "No cumple", indeterminado: "Indeterminado", 
 const fmt = (n, d = 0) => (n === null || n === undefined ? "s/d" : Number(n).toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: d }));
 
 // Abre el capitulo (App escucha "ir-campo": un campo o un capitulo) y, ya dibujado, lleva el campo a la vista
-const irAlCampo = (id) => {
+export const irAlCampo = (id, behavior = "smooth") => {
   dispatchEvent(new CustomEvent("ir-campo", { detail: id }));
   setTimeout(() => {
     const el = document.getElementById(id) ?? document.querySelector(".capitulos");
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (el.id === id) el.querySelector("select, input, button")?.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior, block: "center" });
+    if (el.tagName === "DETAILS") el.open = true;
+    if (el.id === id) (el.matches("select, input, button") ? el : el.querySelector("select, input, button"))?.focus({ preventScroll: true });
   }, 60);
 };
 
@@ -81,11 +82,11 @@ function Pestanas({ pt }) {
 }
 
 /** El enlace como funcion: pasar el calculo o pedir lo que falta a quien tiene el dato. */
-function Pasar({ r, vt, enlace, enlacePedido, fallan, onReceptora }) {
+function Pasar({ r, vt, enlace, enlacePedido, onReceptora }) {
   const [hecho, setHecho] = useState(null);
   if (!enlace) return null;
   const url = urlCompleta(enlace);
-  const faltan = agrupar(fallan.filter((x) => x.estado === "indeterminado"));
+  const faltan = agrupar(porDefinir(r));
   const enviar = async (texto, clave, u = url) => {
     const completo = `${texto}\n${u}`;
     try {
@@ -108,7 +109,7 @@ function Pasar({ r, vt, enlace, enlacePedido, fallan, onReceptora }) {
 }
 
 /** Aviso al abrir un calculo recibido por enlace. */
-function Recibido({ recibido, M, aviso, onCerrar }) {
+export function Recibido({ recibido, M, aviso, onCerrar }) {
   if (!recibido) return null;
   const otraVersion = recibido.huella && M.version.params.sha256 && !M.version.params.sha256.startsWith(recibido.huella);
   return (
@@ -129,13 +130,14 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
 
   const [vt, vc] = VAL[r.validacion.estado];
   const esRec = r.regimen === "parcela_receptora";
-  const { fallan, pasan, otras } = partirChequeos(r);
+  const { pasan, otras } = partirChequeos(r);
   const pt = pestanasResultado(r);
   const hab = esRec ? r.envolvente.casos.filter((c) => c.habilitado) : [];
   const sinEnvolvente = r.restricciones.some((x) => x.id === "altura_sobre_ue" && x.estado === "no_cumple");
   const ueDistinta = r.restricciones.find((x) => x.id === "ue_vs_parcelario");
   // Mientras falten declaraciones del usuario, el veredicto las pide primero. El estado del motor no cambia.
-  const nPreg = r.validacion.estado === "indeterminado" ? preguntasMinimas(r).preguntas.length : 0;
+  // El numero es el de todo lo que se pide abajo, en "Falta definir".
+  const nPreg = r.validacion.estado === "indeterminado" && preguntasMinimas(r).preguntas.length ? pt.pestanas.find((p) => p.k === "indeterminado").puntos.length : 0;
   const cumplen = pasan.filter((x) => x.estado === "cumple");
   const descargar = () => {
     const a = document.createElement("a");
@@ -171,7 +173,7 @@ export default function Resultado({ r, error, visor, M, cifra, enlace, enlacePed
         <AvisoCorto texto={r.validacion.aviso?.corto ?? r.validacion.alcance} />
       </div>
 
-      <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} fallan={fallan} onReceptora={onReceptora} />
+      <Pasar r={r} vt={vt} enlace={enlace} enlacePedido={enlacePedido} onReceptora={onReceptora} />
       <Pestanas key={r.regimen} pt={pt} />
 
       {/* ---------- lo que pasa: resumido ---------- */}

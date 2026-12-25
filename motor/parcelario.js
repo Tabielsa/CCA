@@ -99,7 +99,7 @@ export function completarDesdeParcelario(M, regimen, entrada, t) {
       else if (z && d.zona_excluida === false) {
         // lo declarado no se borra: la contradiccion con el distrito oficial deja el resultado indeterminado
         const EX = M.p.emisor_sur.exclusiones;
-        t.restriccion({ id: "zona_vs_parcelario", regla: "Lo declarado sobre las exclusiones coincide con el distrito del parcelario oficial", estado: R.INDETERMINADO,
+        t.restriccion({ id: "zona_vs_parcelario", regla: "Lo declarado contradice el distrito del parcelario oficial", estado: R.INDETERMINADO,
           detalle: `Declarado: ninguna exclusión. Distrito del parcelario: ${P.distrito}, que corresponde a ${EX.lista.find((x) => x.id === z).texto}. Fuente: ${oficial(M)}`, art: EX._art });
       }
     }

@@ -6,7 +6,7 @@ const NOMBRE = { completo: "completo", falta: "falta", no_aplica: "no aplica" };
 
 /**
  * via: regimen. e: lo cargado. r: resultado del motor. actual / ir: capitulo abierto.
- * resultado: rotulo del capitulo final en pantallas angostas ("Resultado" o "¿Hacia dónde?"), o null.
+ * resultado: rotulo del capitulo final en pantallas angostas ("Resultado"), o null.
  */
 export default function Capitulos({ via, e, r, actual, ir, resultado, children }) {
   const caps = capitulos(via);
