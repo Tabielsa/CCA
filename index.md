@@ -194,7 +194,7 @@ La lógica vive en `flujo.js`, con tests en `motor/test/flujo.test.js`; los comp
 
 Siete hallazgos de los ocho recorridos en producción. Las cifras y los estados de `casos.json` no cambian.
 
-1. **Cambiar de parcela** (`conOtraParcela`): si el SMP es otro, se descartan el englobe, el frente, la superficie y lo tomado del registro de la anterior (eje, polígono, plano límite, catalogado), aunque se hubieran confirmado. El mismo SMP escrito de otra forma no borra nada.
+1. **Cambiar de parcela** (`conOtraParcela`): si el SMP es otro, se descartan el englobe, el frente, la superficie y lo tomado del registro de la anterior (eje, polígono, plano límite, catalogado), aunque se hubieran confirmado. Desde el 25/12/2026 también las otras tres exclusiones de la receptora (aloja un emisor, emite y recibe, convenio urbanístico): la parcela nueva las pregunta de nuevo. El mismo SMP escrito de otra forma no borra nada.
 2. **"Ubicar en una receptora"**: en un resultado emisor con cifra, la fila "Pasar este cálculo" lleva a la receptora con la cifra como cálculo anterior.
 3. **Cifra sin caso**: dice "Falta el frente" si no hay frente y "Caso a definir" si el caso es indeterminado; "Sin caso" queda para cuando ninguno cumple.
 4. **Textos del motor**: con tildes y coma decimal (`nf` en `4_reglas/comun.js`). Solo cambian los textos que se muestran, no los ids ni los valores que se comparan. La huella de `params.json` cambia: los enlaces anteriores avisan que los parámetros son otros.

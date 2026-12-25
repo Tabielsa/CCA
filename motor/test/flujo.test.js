@@ -499,8 +499,8 @@ test("hallazgo 1: cambiar de parcela descarta el englobe, el frente y lo tomado 
   const n = conOtraParcela(e, "045-086-009", M.normalizarSMP);
   assert.deepEqual(n.parcela, { smp: "045-086-009" });
   for (const k of ["eje", "frente_sobre_eje", "plano_limite_ue_m"]) assert.ok(!(k in n), k);
-  assert.ok(!("tiene_catalogado" in n.exclusiones));
-  assert.equal(n.exclusiones.aloja_emisor, false);   // lo declarado sobre el proyecto queda
+  // las cuatro exclusiones son de cada parcela (decision del 25/12/2026; antes solo se borraba tiene_catalogado)
+  for (const [k] of EXCLUSIONES_REC) assert.ok(!(k in n.exclusiones), k);
   assert.ok(!("contexto" in n));                      // los linderos son de cada parcela (CUR 10.1.4.1)
   assert.equal(conOtraParcela(e, "25-2-10", M.normalizarSMP).contexto, "x");
   assert.ok(!("contexto" in conOtraParcela(e, undefined, M.normalizarSMP)));   // volver a "¿Hacia dónde?"

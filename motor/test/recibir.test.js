@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { cargarModelo } from "../node.js";
 import { evaluarReceptora, opciones } from "../index.js";
 import { frenteReceptora } from "../../7_visualizacion/frente.js";
-import { veredictoReceptora, tipoLinderos, nadaDeEsto, alternarExclusion, EXCLUSIONES_REC, leerNumero, anclaDeGrupo, pestanasResultado } from "../../6_interfaz/calculadora/src/flujo.js";
+import { veredictoReceptora, tipoLinderos, nadaDeEsto, alternarExclusion, conOtraParcela, EXCLUSIONES_REC, leerNumero, anclaDeGrupo, pestanasResultado } from "../../6_interfaz/calculadora/src/flujo.js";
 
 const M = cargarModelo();
 const [EM, MIXTO, PL] = ["em", "mixto", "pl"].map((t) => opciones(M).contextosReceptora.find((c) => tipoLinderos(M, c) === t));
@@ -52,6 +52,14 @@ test("exclusiones: nada de esto declara las cuatro en no; marcar una no declara 
   assert.deepEqual(alternarExclusion({}, "aloja_emisor"), { aloja_emisor: true });
   assert.equal(alternarExclusion({ aloja_emisor: true }, "aloja_emisor").aloja_emisor, undefined);
   for (const [k] of EXCLUSIONES_REC) assert.equal(ev({ contexto: EM, exclusiones: { ...no, [k]: true } }).validacion.estado, "no_admisible", k);
+});
+
+test("las exclusiones declaradas no pasan a otra parcela", () => {
+  const e = { parcela: { smp: "060-088-002c", frente_m: 27.63 }, contexto: EM, exclusiones: nadaDeEsto({}) };
+  const otra = conOtraParcela(e, "043-190-000", M.normalizarSMP);
+  for (const [k] of EXCLUSIONES_REC) assert.equal(otra.exclusiones?.[k], undefined, k);
+  assert.equal(veredictoReceptora(evaluarReceptora(M, otra)).falta.some((x) => x.campo === "campo-exclusiones"), true);
+  assert.deepEqual(conOtraParcela(e, "60-88-2c", M.normalizarSMP).exclusiones, e.exclusiones);   // misma parcela, otra escritura
 });
 
 test("cada pendiente y cada enlace con c= llevan a un campo que existe en la pagina", () => {
